@@ -6,6 +6,12 @@ use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::UI::Shell::{FOLDERID_Documents, SHGetKnownFolderPath};
 
+/// `ERROR_DISK_FULL` and `ERROR_HANDLE_DISK_FULL`.
+pub const DISK_FULL: &[i32] = &[112, 39];
+/// `ERROR_SHARING_VIOLATION` and `ERROR_LOCK_VIOLATION`.
+pub const IN_USE: &[i32] = &[32, 33];
+pub const NOT_ENOUGH_MEMORY: i32 = 8;
+
 /// Free bytes for the user on the disk of a folder that exists.
 pub fn free_space(folder: &Path) -> Option<u64> {
     let wide: Vec<u16> = folder.as_os_str().encode_wide().chain([0]).collect();

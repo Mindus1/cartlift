@@ -78,13 +78,9 @@ impl Error {
     }
 }
 
-const ERROR_HANDLE_DISK_FULL: i32 = 39;
-const ERROR_DISK_FULL: i32 = 112;
-
 impl From<io::Error> for Error {
     fn from(error: io::Error) -> Self {
-        // Other systems use these numbers for something else.
-        let is_full = cfg!(windows) && matches!(error.raw_os_error(), Some(ERROR_HANDLE_DISK_FULL | ERROR_DISK_FULL));
+        let is_full = error.raw_os_error().is_some_and(|number| crate::system::DISK_FULL.contains(&number));
         if is_full || matches!(error.kind(), io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded) {
             return Error::DiskFull;
         }

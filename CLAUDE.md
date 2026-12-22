@@ -25,7 +25,7 @@ On Linux, `linux/build.sh <version> <folder>` makes the AppImage and `linux/chec
 
 - Small functions, names that say what they mean, decisions apart from input and output. No speculative options or abstractions.
 - Comments say why. No banners, no comments that repeat the code.
-- The engine doesn't know the window. What differs between systems is in `src/system/` and nowhere else.
+- The engine doesn't know the window. What differs between systems is in `src/system/`.
 - The standard library and existing dependencies come before a new one.
 - GPUI: the UI thread never waits (`background_spawn`), a dropped `Task` is cancelled, no state changes in `render`. Register `gpui_kit::assets::AllAssets`, or most icons stay blank.
 - Every text the user sees is there in all five languages.

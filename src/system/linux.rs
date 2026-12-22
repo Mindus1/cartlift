@@ -2,6 +2,12 @@ use std::ffi::CString;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
+/// No space, or none left for this user.
+pub const DISK_FULL: &[i32] = &[libc::ENOSPC, libc::EDQUOT];
+/// An open file is in nobody's way here.
+pub const IN_USE: &[i32] = &[];
+pub const NOT_ENOUGH_MEMORY: i32 = libc::ENOMEM;
+
 /// Free bytes for the user on the disk of a folder that exists.
 pub fn free_space(folder: &Path) -> Option<u64> {
     let path = CString::new(folder.as_os_str().as_bytes()).ok()?;

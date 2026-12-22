@@ -253,9 +253,6 @@ pub struct Texts {
     pub size_units: [&'static str; 4],
 }
 
-const ERROR_SHARING_VIOLATION: i32 = 32;
-const ERROR_LOCK_VIOLATION: i32 = 33;
-
 impl Texts {
     pub fn error(&self, error: &Error) -> String {
         match error {
@@ -291,7 +288,7 @@ impl Texts {
 
     fn io_error(&self, error: &io::Error) -> String {
         match (error.kind(), error.raw_os_error()) {
-            (_, Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)) if cfg!(windows) => self.in_use.into(),
+            (_, Some(number)) if crate::system::IN_USE.contains(&number) => self.in_use.into(),
             (io::ErrorKind::NotFound, _) => self.not_found.into(),
             (io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem, _) => self.access_denied.into(),
             _ => (self.system_error)(&error.to_string()),

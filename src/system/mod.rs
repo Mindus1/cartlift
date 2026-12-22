@@ -1,4 +1,4 @@
-//! What differs between Windows, Linux and macOS, and nothing else does.
+//! What differs between Windows, Linux and macOS.
 
 #[cfg(windows)]
 #[path = "windows.rs"]
@@ -10,6 +10,8 @@ mod here;
 #[path = "macos.rs"]
 mod here;
 
+/// The numbers that this system gives its errors. The same number means something else on another one.
+pub use here::{DISK_FULL, IN_USE, NOT_ENOUGH_MEMORY};
 pub use here::{free_space, key_folders, language, results_folder, settings_folder};
 
 #[cfg(test)]

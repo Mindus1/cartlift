@@ -158,7 +158,7 @@ On the first start the app looks beside the program and where the table below sa
 
 ## What differs between systems
 
-All of it is in `src/system/`.
+Folders, language, free space and error numbers are in `src/system/`.
 
 | | Windows | Linux |
 |---|---|---|
