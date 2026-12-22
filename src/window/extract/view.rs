@@ -70,8 +70,7 @@ impl ExtractPage {
             );
         let list = v_flex()
             .id("files")
-            .flex_1()
-            .min_h_0()
+            .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .px_6()
@@ -127,7 +126,11 @@ impl ExtractPage {
                     this.child(remove_button(SharedString::from(format!("remove-{key}")), (texts.remove_file)(name), is_locked, remove))
                 })
         });
-        card(cx).child(h_flex().p_4().gap_4().child(icon).child(title)).children(rows)
+        let trouble = game.trouble.as_ref().map(|trouble| {
+            let trouble = note(Tone::Warning, texts.obstacle(trouble), cx);
+            trouble.px_4().py_2().border_t_1().border_color(cx.theme().border)
+        });
+        card(cx).child(h_flex().p_4().gap_4().child(icon).child(title)).children(rows).children(trouble)
     }
 
     /// Files that aren't on a card: those that are being read, that failed, and NX files.
@@ -168,7 +171,7 @@ impl ExtractPage {
                 Ok(size) => texts.size(*size),
                 Err(obstacle) => texts.obstacle(obstacle),
             };
-            div().w(px(220.)).flex_grow(1.0).child(
+            div().flex_1().min_w(px(170.)).child(
                 Checkbox::new(("part", index))
                     .label(label)
                     .accessibility_label(format!("{label}. {hint}"))

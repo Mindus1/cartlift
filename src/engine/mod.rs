@@ -1,5 +1,6 @@
 //! Everything that works on packages. It doesn't know the window.
 
+pub mod compressor;
 pub mod contents;
 pub mod control;
 pub mod convert;

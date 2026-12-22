@@ -1,6 +1,6 @@
 //! From the files on the page to a card for each game.
 
-use crate::engine::scan::Found;
+use crate::engine::scan::{Found, Obstacle, Offer};
 use crate::engine::titles::Kind;
 use gpui_kit::{Image, ImageFormat};
 use std::collections::BTreeMap;
@@ -13,6 +13,8 @@ pub struct Card {
     pub version: Option<String>,
     pub icon: Option<Arc<Image>>,
     pub rows: Vec<Row>,
+    /// Why not everything of this game can be extracted.
+    pub trouble: Option<Obstacle>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -75,7 +77,14 @@ fn card(id: u64, mut titles: Vec<(usize, &Found)>) -> Card {
         version: newest_first().find_map(|control| control.version.clone()),
         icon,
         rows,
+        trouble: trouble(&titles.iter().map(|(_, title)| *title).collect::<Vec<_>>()),
     }
+}
+
+/// That something isn't in the files is no trouble. The options tell that.
+fn trouble(titles: &[&Found]) -> Option<Obstacle> {
+    let Offer { exefs, romfs, control, dlc } = Offer::of(titles);
+    [exefs, romfs, control, dlc].into_iter().filter_map(Result::err).find(|obstacle| *obstacle != Obstacle::NotInFiles)
 }
 
 /// What the game calls its version, or the number that counts for the console.
@@ -129,6 +138,14 @@ mod tests {
                 row(What::Dlc(1), 2, false, false),
             ]
         );
+    }
+
+    #[test]
+    fn a_card_tells_what_is_in_the_way() {
+        let update = Found { needs_game: true, ..title(Kind::Update, 0x1800, 1, "Update") };
+        assert_eq!(cards(&[(0, &update)])[0].trouble, Some(Obstacle::GameMissing));
+        let game = title(Kind::Game, 0x1000, 0, "Game");
+        assert_eq!(cards(&[(0, &update), (0, &game)])[0].trouble, None);
     }
 
     #[test]

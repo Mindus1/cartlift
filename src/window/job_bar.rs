@@ -119,11 +119,16 @@ impl JobBar {
                     .when(!report.results.is_empty(), |this| this.child(open))
                     .child(close),
             )
-            .children(problems)
-            .when(hidden > 0, |this| this.child(muted((texts.more_problems)(hidden), cx)))
+            // The log has them, too.
+            .when(!self.shows_log && report.problems > 0, |this| {
+                let hidden = (hidden > 0).then(|| muted((texts.more_problems)(hidden), cx));
+                this.child(v_flex().gap_1().children(problems).children(hidden))
+            })
     }
 
-    fn log(&self, run: &Run, texts: &'static Texts, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn log(&self, run: &Run, texts: &'static Texts, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
+        // The page needs some room, too.
+        let height = if window.viewport_size().height < px(640.) { px(96.) } else { px(160.) };
         let monitor = run.monitor.clone();
         let count = monitor.report().log.len();
         let colors: [Hsla; 3] = [cx.theme().muted_foreground, cx.theme().foreground, Tone::Warning.color(cx)];
@@ -144,7 +149,7 @@ impl JobBar {
         });
         div()
             .id("log-area")
-            .h(px(160.))
+            .h(height)
             .w_full()
             .px_4()
             .py_2()
@@ -164,7 +169,7 @@ fn problem_text(problem: &Problem, texts: &Texts) -> SharedString {
 }
 
 impl Render for JobBar {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let session = self.session.read(cx);
         let texts = session.texts();
         let Some(run) = &session.run else { return div() };
@@ -182,6 +187,6 @@ impl Render for JobBar {
             .border_color(cx.theme().border)
             .bg(cx.theme().sidebar)
             .child(state)
-            .when(self.shows_log, |this| this.child(self.log(run, texts, cx)))
+            .when(self.shows_log, |this| this.child(self.log(run, texts, window, cx)))
     }
 }

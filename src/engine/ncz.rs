@@ -1,6 +1,7 @@
 //! NCZ: an NCA whose content is decrypted and compressed.
 
 use super::Source;
+use super::compressor::Compressor;
 use super::crypto::{Ctr, Key};
 use super::error::{Error, Result};
 use super::monitor::Monitor;
@@ -216,24 +217,23 @@ pub fn pack(nca: &Nca, level: i32, writer: &mut dyn Write, monitor: &Monitor) ->
     writer.write_all(&table)?;
 
     let mut hasher = Sha256::new_with_prefix(&kept);
-    let mut encoder = zstd::Encoder::new(writer, level)?;
-    encoder.multithread(workers(level))?;
-    encoder.set_pledged_src_size(Some(size - KEPT))?;
+    let mut compressor = Compressor::new(level, size - KEPT)?;
+    let mut reader = RangeReader::new(source.clone(), KEPT..size);
+    let mut buffer = vec![0; stream::STEP];
     let mut at = KEPT;
-    stream::in_steps(&mut RangeReader::new(source.clone(), KEPT..size), monitor, |bytes| {
+    while at < size {
+        let length = stream::fill(&mut reader, &mut buffer)?;
+        let bytes = &mut buffer[..length];
+        if bytes.is_empty() {
+            return Err(Error::damaged("NCA ends too early"));
+        }
         hasher.update(&bytes);
         apply(&sections, at, bytes);
-        at += bytes.len() as u64;
-        Ok(encoder.write_all(bytes)?)
-    })?;
-    encoder.finish()?;
+        at += length as u64;
+        compressor.feed(bytes, writer, monitor)?;
+    }
+    compressor.finish(writer, monitor)?;
     Ok(hasher.finalize().into())
-}
-
-/// The highest levels need more than half a gigabyte for each thread.
-fn workers(level: i32) -> u32 {
-    let threads = std::thread::available_parallelism().map_or(1, |count| count.get() as u32);
-    if level >= 20 { threads.min(4) } else { threads }
 }
 
 /// The sections of the NCA in order, with plain ones where nothing is said about the bytes.

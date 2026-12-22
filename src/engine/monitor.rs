@@ -98,9 +98,16 @@ impl Monitor {
     }
 
     pub fn problem(&self, file: impl Into<String>, error: Error) {
+        let file = file.into();
         let mut report = self.report();
+        // One missing key is in the way of the program and of the data. Once is enough.
+        let is_repeated = matches!(report.log.last(), Some(Entry::Problem(last))
+            if last.file == file && format!("{:?}", last.error) == format!("{error:?}"));
+        if is_repeated {
+            return;
+        }
         report.problems += 1;
-        report.note(Entry::Problem(Problem { file: file.into(), error }));
+        report.note(Entry::Problem(Problem { file, error }));
     }
 
     pub fn wrote(&self, path: PathBuf) {
@@ -198,6 +205,16 @@ mod tests {
         assert_eq!(monitor.report().problems, 1);
         monitor.cancel();
         assert!(matches!(monitor.advance(1), Err(Error::Cancelled)));
+    }
+
+    #[test]
+    fn the_same_problem_is_told_once() {
+        let monitor = Monitor::default();
+        monitor.problem("a", Error::MissingKey("x".into()));
+        monitor.problem("a", Error::MissingKey("x".into()));
+        monitor.problem("a", Error::MissingKey("y".into()));
+        monitor.problem("b", Error::MissingKey("y".into()));
+        assert_eq!(monitor.report().problems, 3);
     }
 
     #[test]
