@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Merges and commits that a rebase will fold away keep the titles Git gives them.
+title=$(head -n 1 "$1")
+case $title in
+  "Merge "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+exec "$(git rev-parse --show-toplevel)/.github/commit-title.sh" "$title"

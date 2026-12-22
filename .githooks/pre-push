@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# main and dev change through pull requests only.
+while read -r _ _ remote_ref _; do
+  case $remote_ref in
+    refs/heads/main | refs/heads/dev)
+      echo "Don't push to ${remote_ref#refs/heads/} directly. Open a pull request, see CLAUDE.md." >&2
+      exit 1
+      ;;
+  esac
+done

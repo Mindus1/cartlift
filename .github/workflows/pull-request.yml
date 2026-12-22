@@ -1,0 +1,35 @@
+name: Pull request
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conventions:
+    name: Title and branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The title and the branch names come from outside, so they reach the shell only as variables.
+    env:
+      TITLE: ${{ github.event.pull_request.title }}
+      HEAD: ${{ github.head_ref }}
+      BASE: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Title follows the convention
+        run: .github/commit-title.sh "$TITLE"
+      - name: Only dev and hotfixes go to main
+        run: |
+          if [[ $BASE == main && $HEAD != dev && $HEAD != hotfix/* ]]; then
+            echo "::error::Only dev and hotfix/* are merged into main. Point this pull request at dev."
+            exit 1
+          fi
