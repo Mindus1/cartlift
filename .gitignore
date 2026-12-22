@@ -1,0 +1,16 @@
+/target/
+# checksums and results of tests with real games
+/_local/
+*.keys
+*.nsp
+*.nsz
+*.xci
+*.xcz
+*.nca
+*.ncz
+*.nup
+*.nx
+*.tik
+*.cert
+.claude/
+.superpowers/

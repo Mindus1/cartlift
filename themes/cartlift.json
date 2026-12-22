@@ -1,0 +1,73 @@
+{
+  "name": "Cartlift",
+  "themes": [
+    {
+      "name": "Cartlift Light",
+      "mode": "light",
+      "colors": {
+        "background": "#FBFBFC",
+        "foreground": "#1A1C20",
+        "border": "#E0E2E7",
+        "input.border": "#C6CAD2",
+        "ring": "#2857C9",
+        "muted.background": "#F0F1F4",
+        "muted.foreground": "#5A606B",
+        "accent.background": "#E6ECFA",
+        "accent.foreground": "#1A1C20",
+        "primary.background": "#2857C9",
+        "primary.hover.background": "#224CB2",
+        "primary.active.background": "#1C4098",
+        "primary.foreground": "#FFFFFF",
+        "progress.bar.background": "#2857C9",
+        "secondary.background": "#ECEEF2",
+        "secondary.hover.background": "#E2E5EB",
+        "secondary.active.background": "#D7DBE3",
+        "secondary.foreground": "#1A1C20",
+        "success.background": "#1E7A46",
+        "warning.background": "#8F5A00",
+        "danger.background": "#B3261E",
+        "popover.background": "#FFFFFF",
+        "popover.foreground": "#1A1C20",
+        "sidebar.background": "#F4F5F7",
+        "sidebar.border": "#E0E2E7",
+        "scrollbar.background": "#00000000",
+        "title_bar.background": "#F4F5F7",
+        "title_bar.border": "#E0E2E7"
+      }
+    },
+    {
+      "name": "Cartlift Dark",
+      "mode": "dark",
+      "colors": {
+        "background": "#17181B",
+        "foreground": "#E8E9EC",
+        "border": "#2D3036",
+        "input.border": "#41454E",
+        "ring": "#8FB0FF",
+        "muted.background": "#22242A",
+        "muted.foreground": "#9DA3AF",
+        "accent.background": "#25304A",
+        "accent.foreground": "#E8E9EC",
+        "primary.background": "#8FB0FF",
+        "primary.hover.background": "#A5C0FF",
+        "primary.active.background": "#7A9EF5",
+        "primary.foreground": "#0D1A3A",
+        "progress.bar.background": "#8FB0FF",
+        "secondary.background": "#272A30",
+        "secondary.hover.background": "#30333B",
+        "secondary.active.background": "#393D46",
+        "secondary.foreground": "#E8E9EC",
+        "success.background": "#6CCB93",
+        "warning.background": "#E5B25A",
+        "danger.background": "#F2938C",
+        "popover.background": "#1F2125",
+        "popover.foreground": "#E8E9EC",
+        "sidebar.background": "#1C1D21",
+        "sidebar.border": "#2D3036",
+        "scrollbar.background": "#00000000",
+        "title_bar.background": "#1C1D21",
+        "title_bar.border": "#2D3036"
+      }
+    }
+  ]
+}
