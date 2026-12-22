@@ -6,7 +6,7 @@
 
 **Take Nintendo Switch game packages apart, convert them, and make copies for older firmware.**
 
-One program for Windows. No installer, no command line, nothing is sent anywhere.
+A single Windows program, without an installer or a command line. It doesn't send anything anywhere.
 
 [![CI](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml/badge.svg)](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
@@ -22,17 +22,17 @@ One program for Windows. No installer, no command line, nothing is sent anywhere
 
 </div>
 
-- **Extract** a game with its updates and DLC into plain folders. The newest update is merged into the game.
-- **Convert** between NSP and NSZ, and between extracted games, NUP and NX.
-- **Lower the firmware** that a game asks for.
-- **Checked results.** Damaged files are reported, and compressed ones are read again and compared.
-- **Your language:** English, German, French, Spanish and Japanese, in light and dark.
+- [Extract](#extract) a game with its updates and DLC into plain folders. The newest update is merged into the game.
+- [Convert](#convert) between NSP and NSZ, and between extracted games, NUP and NX.
+- [Lower the firmware](#lower-the-firmware) that a game asks for.
+
+Cartlift reports damaged files, and reads compressed ones again to compare them. The window speaks English, German, French, Spanish and Japanese, and comes in light and dark.
 
 > [!IMPORTANT]
-> Cartlift is meant for games that you own, with the keys of your own console. It brings no keys and no games.
+> Cartlift is meant for games that you own, with the keys of your own console. It comes without keys or games.
 
 > [!NOTE]
-> **✨ Built entirely with AI.** A person had the idea and set the direction, and AI wrote everything you see here: the code, the tests, the translations and even this page. It was made with care and checked thoroughly, but nothing is perfect. So please keep a copy of the files you love, and use Cartlift at your own risk.
+> Cartlift was built entirely with AI. A person had the idea and set the direction, and AI wrote the code and its tests, the translations and this page. It has been checked thoroughly, but it can still have mistakes, so please keep a copy of the files you love. You use Cartlift at your own risk.
 
 ## Getting started
 
@@ -45,7 +45,7 @@ NUP and NX files hold decrypted games, so they need no keys.
 
 ## Extract
 
-Drop a game, its updates and its DLC onto the page, in one file or in several, in any order. Cartlift reads NSP, NSZ, XCI, XCZ, NUP and NX, and puts together what belongs together. You get a folder named after the title ID:
+Drop a game, its updates and its DLC onto the page, in one file or in several, in any order. Cartlift reads NSP, NSZ, XCI, XCZ, NUP and NX, and sorts out which files belong to which game. You get a folder named after the title ID:
 
 ```
 0100ABCD00002000/
@@ -59,9 +59,9 @@ Drop a game, its updates and its DLC onto the page, in one file or in several, i
 An NX file is always unpacked as a whole, into a folder with its own name.
 
 <details>
-<summary><b>Good to know</b></summary>
+<summary>More about extracting</summary>
 
-- An update alone often has no complete game data. Add the game, too.
+- An update alone often has no complete game data. Add the game as well.
 - Almost everything in an encrypted game is compared with its checksums. A damaged file is reported and left out.
 - A name that Windows can't have is skipped and reported.
 - If the folder already exists, files with the same name are replaced and all others stay.
@@ -79,13 +79,13 @@ An NX file is always unpacked as a whole, into a folder with its own name.
 
 | To | From | What it is |
 |---|---|---|
-| **NSP** | NSP, NSZ, XCI, XCZ | the usual package, not compressed |
-| **NSZ** | NSP, NSZ, XCI, XCZ | the same content, but smaller |
-| **NUP** | a folder with an extracted game, NX | an extracted game in a single file |
-| **NX** | a folder with an extracted game, NUP | the same, made for reading quickly |
+| NSP | NSP, NSZ, XCI, XCZ | the usual package, not compressed |
+| NSZ | NSP, NSZ, XCI, XCZ | the same content, but smaller |
+| NUP | a folder with an extracted game, NX | an extracted game in a single file |
+| NX | a folder with an extracted game, NUP | the same, made for reading quickly |
 
 <details>
-<summary><b>Good to know</b></summary>
+<summary>More about converting</summary>
 
 - Turned back into an NSP, every game file from an NSZ is the same as before, byte for byte.
 - The compression goes from 1 to 22. Level 18 is a good choice. From 20 on it needs several gigabytes of memory and a lot of time.
@@ -108,7 +108,7 @@ A game can ask for newer firmware than your console has. This page makes a copy 
 > - A game can still crash if it uses something that the older firmware doesn't have.
 > - This hasn't been tried on a real console yet.
 
-## Your files are safe
+## What happens to your files
 
 - Keys and games are only read.
 - A result gets its name when it is complete. Unfinished files are removed.
@@ -129,7 +129,7 @@ cargo build --release
 The program is then in `target\release\Cartlift.exe`. `cargo test` runs the tests. They use tiny invented packages and need no keys.
 
 <details>
-<summary><b>Making a release</b></summary>
+<summary>Making a release</summary>
 
 1. On a branch `chore/release-X.Y.Z` from `dev`, set the new `version` in `Cargo.toml`, run `cargo build` so that `Cargo.lock` follows, and describe what is new in [CHANGELOG.md](CHANGELOG.md) under `## ` and the version. Merge it into `dev` through a pull request.
 2. Open a pull request from `dev` to `main` with the title `chore(release): X.Y.Z` and merge it with a merge commit.
@@ -151,6 +151,6 @@ How the branches work together and how commits are written is in [CLAUDE.md](CLA
 
 ## License
 
-Cartlift is free software under the [MIT License](LICENSE). The libraries it is built with have licenses of their own, which are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+Cartlift is free software under the [MIT License](LICENSE). The licenses of its libraries are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Cartlift has nothing to do with Nintendo. Nintendo Switch is a trademark of Nintendo. The game in the pictures is invented.

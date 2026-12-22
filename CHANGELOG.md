@@ -1,29 +1,29 @@
 # Changes
 
-What is new in each version, written for the people who use Cartlift. The section of a version becomes the text of its release.
+Written for the people who use Cartlift. The section of a version becomes the text of its release.
 
 ## 0.1.0
 
 The first version of Cartlift, a Windows program for the Nintendo Switch games you own.
 
-### 📦 Extract
+### Extract
 
 - Turns NSP, NSZ, XCI, XCZ, NUP and NX files into plain folders.
 - Drop a game with its updates and DLC in any order. The newest update is merged into the game.
 - Shows each game with its icon, name and version, and how much space it needs.
 
-### 🔁 Convert
+### Convert
 
 - NSP, NSZ, XCI and XCZ to NSP or NSZ, with 22 levels of compression.
 - Extracted games to NUP or NX, and between the two.
 - Compressed files are read again and compared before they count as done.
 
-### 🎚️ Lower the firmware
+### Lower the firmware
 
 - Makes a copy of a game that asks for older firmware.
-- The console needs signature patches for it, and it **hasn't been tried on a real console yet**.
+- The console needs signature patches for it, and it hasn't been tried on a real console yet.
 
-### 🖥️ The program
+### The program
 
 - One file, no installer. Nothing is sent anywhere.
 - English, German, French, Spanish and Japanese, in light and dark.
