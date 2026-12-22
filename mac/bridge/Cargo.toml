@@ -7,15 +7,20 @@ license = "MIT"
 publish = false
 
 [lib]
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["staticlib", "lib"]
 
 [[bin]]
 name = "uniffi-bindgen-swift"
 path = "bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+# Only for writing the Swift side.
+bindgen = ["uniffi/cli"]
 
 [dependencies]
 cartlift = { path = "../.." }
-uniffi = { version = "=0.33.0", features = ["cli"] }
+uniffi = "=0.33.0"
 
 [dev-dependencies]
 cartlift = { path = "../..", features = ["fixture"] }

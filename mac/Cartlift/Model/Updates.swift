@@ -11,9 +11,11 @@ final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     override init() {
         super.init()
-        // Tests don't want to be asked about updates.
+        // Tests don't want to be asked about updates, and without a key there are none.
         let isTest = ProcessInfo.processInfo.environment["CARTLIFT_SETTINGS"] != nil
-        controller = SPUStandardUpdaterController(startingUpdater: !isTest, updaterDelegate: self, userDriverDelegate: nil)
+        let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? ""
+        let starts = !isTest && Data(base64Encoded: key)?.count == 32
+        controller = SPUStandardUpdaterController(startingUpdater: starts, updaterDelegate: self, userDriverDelegate: nil)
         controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheck)
     }
 

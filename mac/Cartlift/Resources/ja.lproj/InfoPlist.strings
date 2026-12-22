@@ -1,0 +1,6 @@
+NSDownloadsFolderUsageDescription = "選択したファイルを読み込み、結果を保存するために使います。";
+NSDocumentsFolderUsageDescription = "選択したファイルを読み込み、結果を保存するために使います。";
+NSDesktopFolderUsageDescription = "選択したファイルを読み込み、結果を保存するために使います。";
+NSRemovableVolumesUsageDescription = "選択したファイルを読み込み、結果を保存するために使います。";
+NSNetworkVolumesUsageDescription = "選択したファイルを読み込み、結果を保存するために使います。";
+"Nintendo Switch game file" = "Nintendo Switchのゲームファイル";
