@@ -178,7 +178,7 @@ impl ExtractPage {
                     .checked(is_chosen && offer.is_ok())
                     .disabled(is_locked || offer.is_err())
                     .on_click(cx.listener(move |this, on: &bool, _, cx| this.set_parts(|parts| set(parts, *on), cx)))
-                    .child(muted(hint, cx)),
+                    .child(muted(hint, cx).pb_1()),
             )
         };
         let chosen = self.parts;
@@ -201,8 +201,9 @@ impl ExtractPage {
         let folder = &self.session.read(cx).settings.folders.extracted;
         v_flex()
             .flex_none()
-            .p_6()
-            .gap_4()
+            .px_6()
+            .py_4()
+            .gap_3()
             .border_t_1()
             .border_color(cx.theme().border)
             .when(!self.cards.is_empty(), |this| this.child(v_flex().gap_2().child(heading(texts.what_to_extract)).child(parts)))

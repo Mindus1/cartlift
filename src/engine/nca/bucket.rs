@@ -50,7 +50,7 @@ impl<E: Entry> Ranges<E> {
         }
         let raw = source.read_vec(table.offset, table.size as usize)?;
         let mut ranges = Self { starts: Vec::with_capacity(count), entries: Vec::with_capacity(count), end: 0 };
-        for node in raw[first..].chunks_exact(NODE_SIZE).take(entry_nodes) {
+        for node in raw[first..].as_chunks::<NODE_SIZE>().0.iter().take(entry_nodes) {
             ranges.add_node(node, per_node)?;
         }
         if ranges.starts.len() != count || ranges.starts[0] != 0 {

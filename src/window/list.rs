@@ -6,7 +6,7 @@ use crate::engine::convert::Preview;
 use crate::engine::paths::{display_name, without_repetition};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, EventEmitter, ScrollHandle, Task, Window, div};
+use gpui_kit::{Context, Entity, EventEmitter, Task, Window, div};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -28,7 +28,6 @@ pub struct FileList {
     is_checking: bool,
     checking: Task<()>,
     adding: Task<()>,
-    scroll: ScrollHandle,
 }
 
 impl EventEmitter<ListChanged> for FileList {}
@@ -51,7 +50,6 @@ impl FileList {
             is_checking: false,
             checking: Task::ready(()),
             adding: Task::ready(()),
-            scroll: ScrollHandle::new(),
         }
     }
 
@@ -185,8 +183,6 @@ impl Render for FileList {
             .iter()
             .enumerate()
             .map(|(index, path)| div().when(index > 0, |this| this.border_t_1().border_color(border)).child(self.row(index, path, cx)));
-        let list =
-            v_flex().id("list").size_full().overflow_y_scroll().track_scroll(&self.scroll).px_6().py_4().child(card(cx).children(rows));
-        super::scrolled(list, &self.scroll)
+        card(cx).children(rows)
     }
 }

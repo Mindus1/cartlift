@@ -184,8 +184,11 @@ fn missing_keys_and_missing_ncas_are_told() {
     assert!(errors.iter().any(|error| error.starts_with("PartMissing")), "{errors:?}");
 }
 
-fn nup(folder: &Folder, name: &str, packages: &[(Kind, u64, u32, &[(&str, &[u8])])]) -> PathBuf {
-    let contents = |(index, (kind, id, version, files)): (usize, &(Kind, u64, u32, &[(&str, &[u8])]))| {
+/// Kind, ID, version and files.
+type NupSpec<'a> = (Kind, u64, u32, &'a [(&'a str, &'a [u8])]);
+
+fn nup(folder: &Folder, name: &str, packages: &[NupSpec]) -> PathBuf {
+    let contents = |(index, (kind, id, version, files)): (usize, &NupSpec)| {
         let file = |(path, data): &(&str, &[u8])| {
             let source = folder.write(&format!("source/{name}/{index}/{path}"), data);
             FolderFile { path: path.to_string(), source, size: data.len() as u64 }

@@ -30,7 +30,7 @@ struct Section {
 }
 
 impl Section {
-    fn parse(raw: &[u8]) -> Result<Self> {
+    fn parse(raw: &[u8; ENTRY_SIZE]) -> Result<Self> {
         let start = u64_at(raw, 0);
         let end = start.checked_add(u64_at(raw, 8)).ok_or(Error::damaged("NCZ section range"))?;
         let cipher = match u64_at(raw, 0x10) {
@@ -81,7 +81,7 @@ impl Ncz {
             return Err(Error::damaged("NCZ header"));
         }
         let table = source.read_vec(KEPT + 16, count as usize * ENTRY_SIZE)?;
-        let sections = table.chunks_exact(ENTRY_SIZE).map(Section::parse).collect::<Result<Vec<_>>>()?;
+        let sections = table.as_chunks::<ENTRY_SIZE>().0.iter().map(Section::parse).collect::<Result<Vec<_>>>()?;
         if !sections.is_sorted_by(|a, b| a.range.end <= b.range.start) {
             return Err(Error::damaged("NCZ sections overlap"));
         }
@@ -210,7 +210,7 @@ pub fn pack(nca: &Nca, level: i32, writer: &mut dyn Write, monitor: &Monitor) ->
     let size = source.size()?;
     let kept = source.read_vec(0, KEPT as usize)?;
     let table = section_table(nca, size)?;
-    let sections = table.chunks_exact(ENTRY_SIZE).map(Section::parse).collect::<Result<Vec<_>>>()?;
+    let sections = table.as_chunks::<ENTRY_SIZE>().0.iter().map(Section::parse).collect::<Result<Vec<_>>>()?;
     writer.write_all(&kept)?;
     writer.write_all(MAGIC)?;
     writer.write_all(&(sections.len() as u64).to_le_bytes())?;
@@ -368,7 +368,7 @@ mod tests {
         assert!(packable(spec(0x4000)));
         assert!(!packable(NcaSpec::new(1, 1, vec![game.clone()])));
         assert!(!packable(NcaSpec::new(0, 1, vec![patch])));
-        assert!(!packable(NcaSpec::new(0, 1, vec![game.sparse(vec![0..0x200])])));
+        assert!(!packable(NcaSpec::new(0, 1, vec![game.sparse(vec![0..0x200, 0x400..0x600])])));
         assert!(!packable(NcaSpec { generation: 30, ..spec(0x4000) }));
     }
 

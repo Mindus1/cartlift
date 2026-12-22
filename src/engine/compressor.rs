@@ -80,7 +80,6 @@ fn own_error(code: usize) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Instant;
 
     fn noise(size: usize) -> Vec<u8> {
         let mut state = 1u32;
@@ -111,11 +110,13 @@ mod tests {
     fn cancelling_does_not_wait_for_the_threads() {
         let data = noise(24 << 20);
         let monitor = Monitor::default();
+        monitor.plan(1);
+        let _stage = monitor.stage(1, data.len() as u64);
         let mut compressor = Compressor::new(19, data.len() as u64).unwrap();
         compressor.feed(&data, &mut std::io::sink(), &monitor).unwrap();
         monitor.cancel();
-        let start = Instant::now();
         assert!(matches!(compressor.finish(&mut std::io::sink(), &monitor), Err(Error::Cancelled)));
-        assert!(start.elapsed().as_millis() < 1500, "{:?}", start.elapsed());
+        // Most of it was still waiting for a thread.
+        assert!(monitor.progress() < 0.9, "{}", monitor.progress());
     }
 }

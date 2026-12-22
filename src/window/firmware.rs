@@ -13,7 +13,7 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, IndexPath, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, Entity, ExternalPaths, SharedString, Task, Window, div, px};
+use gpui_kit::{Context, Div, Entity, ExternalPaths, ScrollHandle, SharedString, Task, Window, div, px};
 use std::path::PathBuf;
 
 pub struct FirmwarePage {
@@ -26,6 +26,7 @@ pub struct FirmwarePage {
     lower_required_version: bool,
     space: Space,
     asking_disk: Task<()>,
+    scroll: ScrollHandle,
 }
 
 impl gpui_kit::EventEmitter<super::OpenSettings> for FirmwarePage {}
@@ -59,6 +60,7 @@ impl FirmwarePage {
             lower_required_version: true,
             space: Space::default(),
             asking_disk: Task::ready(()),
+            scroll: ScrollHandle::new(),
         };
         this.offer_firmwares(window, cx);
         this.ask_disk(cx);
@@ -172,7 +174,7 @@ impl FirmwarePage {
                 this.lower_required_version = *on;
                 cx.notify();
             }))
-            .child(muted(texts.lower_required_hint, cx));
+            .child(muted(texts.lower_required_hint, cx).pb_1());
         h_flex().items_start().gap_6().child(target).child(div().flex_1().min_w_0().pt(px(28.)).child(required))
     }
 
@@ -190,11 +192,7 @@ impl FirmwarePage {
             .label(texts.remove_all)
             .disabled(is_locked)
             .on_click(cx.listener(|this, _, _, cx| this.list.update(cx, |list, cx| list.clear(cx))));
-        v_flex()
-            .flex_1()
-            .min_h(px(120.))
-            .child(h_flex().flex_none().px_6().gap_2().child(choose).child(clear))
-            .child(v_flex().flex_1().min_h_0().child(self.list.clone()))
+        v_flex().gap_4().child(h_flex().gap_2().child(choose).child(clear)).child(self.list.clone()).child(self.choices(texts, cx))
     }
 
     fn empty(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
@@ -203,7 +201,7 @@ impl FirmwarePage {
             .label(texts.choose_files)
             .on_click(cx.listener(|this, _, window, cx| this.choose_files(window, cx)));
         let area = drop_area(texts.drop_files, texts.drop_hint_packages, vec![choose.into_any_element()], cx);
-        v_flex().flex_1().min_h_0().px_6().pb_6().child(area)
+        v_flex().flex_1().child(area)
     }
 }
 
@@ -228,21 +226,27 @@ impl Render for FirmwarePage {
             .on_click(cx.listener(|this, _, _, cx| this.start(cx)));
         let change = cx.listener(|this, _, window, cx| this.choose_output(window, cx));
         let folder = &self.session.read(cx).settings.folders.patched;
-        let bottom = v_flex()
-            .flex_none()
+        let output = output_row(folder, self.space, texts, is_locked, change, start, cx);
+        let bottom = div().flex_none().px_6().py_4().border_t_1().border_color(cx.theme().border).child(output);
+        // All of it scrolls, because in a small window not all of it has room.
+        let top = v_flex()
+            .id("firmware-top")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .p_6()
             .gap_4()
-            .border_t_1()
-            .border_color(cx.theme().border)
-            .child(self.choices(texts, cx))
-            .child(output_row(folder, self.space, texts, is_locked, change, start, cx));
+            .children(banner)
+            .child(self.about(texts, cx).flex_none())
+            // Above the files, because a long list would push it out of sight.
+            .child(self.choices(texts, cx).flex_none())
+            .child(content.flex_shrink_0());
         v_flex()
             .id("firmware-page")
             .size_full()
             .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(accent))
             .on_drop(cx.listener(|this, dropped: &ExternalPaths, _, cx| this.add(dropped.paths().to_vec(), cx)))
-            .child(v_flex().flex_none().px_6().pt_6().pb_4().gap_4().children(banner).child(self.about(texts, cx)))
-            .child(content)
+            .child(super::scrolled(top, &self.scroll))
             .when(!is_empty, |this| this.child(bottom))
     }
 }

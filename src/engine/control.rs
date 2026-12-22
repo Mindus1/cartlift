@@ -71,7 +71,7 @@ fn in_order(preferred: &[&str]) -> impl Iterator<Item = usize> {
 pub fn parse_nacp(nacp: &[u8], preferred: &[&str]) -> Control {
     let version = nacp.get(0x3060..0x3070).and_then(readable);
     let titles = titles(nacp);
-    let titles: Vec<&[u8]> = titles.chunks_exact(SLOT).collect();
+    let titles: Vec<&[u8]> = titles.as_chunks::<SLOT>().0.iter().map(|slot| &slot[..]).collect();
     let text = |at: std::ops::Range<usize>| {
         in_order(preferred).chain(LANGUAGES.len()..titles.len()).find_map(|i| readable(&titles.get(i)?[at.clone()]))
     };

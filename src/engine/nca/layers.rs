@@ -172,8 +172,8 @@ impl ReadAt for Checked {
         let blocks = self.content.read_vec(start, (blocks_end - start) as usize)?;
         let count = end.div_ceil(self.block_size) - first;
         let hashes = self.hashes.read_vec(first * HASH as u64, count as usize * HASH)?;
-        let mut pairs = blocks.chunks(self.block_size as usize).zip(hashes.chunks_exact(HASH));
-        if pairs.any(|(block, hash)| self.hash(block) != hash) {
+        let mut pairs = blocks.chunks(self.block_size as usize).zip(hashes.as_chunks::<HASH>().0);
+        if pairs.any(|(block, hash)| self.hash(block) != *hash) {
             return Err(Error::damaged("hash of a block").into());
         }
         let from = (offset - start) as usize;

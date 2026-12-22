@@ -86,7 +86,8 @@ pub fn run() {
 fn load_theme(cx: &mut App) {
     let set: ThemeSet = serde_json::from_str(include_str!("../../themes/cartlift.json")).expect("the theme is part of the app");
     Theme::update(cx, |theme| {
-        for config in set.themes {
+        for mut config in set.themes {
+            config.shadow = Some(false);
             if config.mode.is_dark() {
                 theme.dark_theme = Rc::new(config);
             } else {
@@ -211,15 +212,22 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = h_flex().gap_2().child(img(self.logo.clone()).size(px(16.))).child(div().text_sm().font_semibold().child("Cartlift"));
-        v_flex().size_full().bg(cx.theme().background).text_color(cx.theme().foreground).child(TitleBar::new().child(title)).child(
-            h_flex()
-                .flex_1()
-                .min_h_0()
-                .items_start()
-                .child(self.sidebar(window, cx))
-                .child(v_flex().flex_1().min_w_0().h_full().child(div().flex_1().min_h_0().child(self.page())).child(self.job_bar.clone())),
-        )
+        v_flex()
+            .size_full()
+            .bg(cx.theme().background)
+            .text_color(cx.theme().foreground)
+            .child(TitleBar::new().bg(cx.theme().title_bar).child(title))
+            .child(
+                h_flex().flex_1().min_h_0().items_start().child(self.sidebar(window, cx)).child(
+                    v_flex().flex_1().min_w_0().h_full().child(div().flex_1().min_h_0().child(self.page())).child(self.job_bar.clone()),
+                ),
+            )
     }
+}
+
+/// The files of a page, in an area that scrolls.
+fn padded_list(list: &Entity<list::FileList>, scroll: &ScrollHandle) -> Stateful<gpui_kit::Div> {
+    div().id("list").size_full().overflow_y_scroll().track_scroll(scroll).px_6().py_4().child(list.clone())
 }
 
 /// An area that scrolls, with its bar beside it.

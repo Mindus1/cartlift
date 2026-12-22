@@ -128,7 +128,7 @@ impl JobBar {
 
     fn log(&self, run: &Run, texts: &'static Texts, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         // The page needs some room, too.
-        let height = if window.viewport_size().height < px(640.) { px(96.) } else { px(160.) };
+        let height = if window.viewport_size().height < px(640.) { px(80.) } else { px(160.) };
         let monitor = run.monitor.clone();
         let count = monitor.report().log.len();
         let colors: [Hsla; 3] = [cx.theme().muted_foreground, cx.theme().foreground, Tone::Warning.color(cx)];

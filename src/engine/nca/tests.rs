@@ -76,7 +76,7 @@ fn a_sparse_section_has_zeros_where_something_is_missing() {
 
 #[test]
 fn a_compressed_file_system_is_unpacked() {
-    let noise: Vec<u8> = (0..6000u32).map(|i| (i * i >> 3) as u8).collect();
+    let noise: Vec<u8> = (0..6000u32).map(|i| ((i * i) >> 3) as u8).collect();
     let game: [(&str, &[u8]); 3] = [("/a.bin", b"content"), ("/b.bin", LONG), ("/noise.bin", &noise)];
     let nca = open(vec![SectionSpec::compressed_romfs(&game)]);
     assert_eq!(files(&nca.content(&section(&nca, 0), None).unwrap()), expected(&game));
@@ -104,7 +104,7 @@ fn crafted_section_headers_are_survived() {
     let game = SectionSpec::romfs(&[("/a.bin", b"old content here"), ("/b.bin", LONG)]);
     let patch = SectionSpec::romfs(&[("/a.bin", b"new content here"), ("/b.bin", LONG)]).patching(&game);
     let compressed = SectionSpec::compressed_romfs(&[("/b.bin", LONG)]);
-    let sparse = SectionSpec::romfs(&[("/b.bin", LONG)]).sparse(vec![0..0x200]);
+    let sparse = SectionSpec::romfs(&[("/b.bin", LONG)]).sparse(vec![0..0x200, 0x400..0x600]);
     for spec in [game, patch, compressed, sparse] {
         for at in (2..0x190).step_by(1) {
             for value in [0u8, 1, 0x7F, 0xFF] {

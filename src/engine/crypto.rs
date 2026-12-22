@@ -72,7 +72,7 @@ pub fn xts_encrypt(key: &[u8; 32], data: &mut [u8], sector_size: usize, first_se
             let mut block = (u128::from_le_bytes(*bytes) ^ tweak).to_le_bytes().into();
             content.encrypt_block(&mut block);
             *bytes = (u128::from_le_bytes(block.into()) ^ tweak).to_le_bytes();
-            tweak = tweak << 1 ^ (tweak >> 127) * 0x87;
+            tweak = (tweak << 1) ^ ((tweak >> 127) * 0x87);
         }
     }
 }

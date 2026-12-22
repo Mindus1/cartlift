@@ -11,7 +11,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _, Toggle, ToggleGro
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, Entity, ExternalPaths, Task, Window, div, px};
+use gpui_kit::{AnyElement, Context, Div, Entity, ExternalPaths, ScrollHandle, Task, Window, div, px};
 use std::path::PathBuf;
 
 const USUAL_LEVEL: i32 = 18;
@@ -26,6 +26,7 @@ pub struct ConvertPage {
     slider: Entity<SliderState>,
     space: Space,
     asking_disk: Task<()>,
+    scroll: ScrollHandle,
 }
 
 impl gpui_kit::EventEmitter<super::OpenSettings> for ConvertPage {}
@@ -51,7 +52,16 @@ impl ConvertPage {
         })
         .detach();
         let asking_disk = Task::ready(());
-        let mut this = Self { session, list, target: 0, level: USUAL_LEVEL, slider, space: Space::default(), asking_disk };
+        let mut this = Self {
+            session,
+            list,
+            target: 0,
+            level: USUAL_LEVEL,
+            slider,
+            space: Space::default(),
+            asking_disk,
+            scroll: ScrollHandle::new(),
+        };
         this.ask_disk(cx);
         this
     }
@@ -215,11 +225,12 @@ impl ConvertPage {
             .flex_1()
             .min_h_0()
             .child(h_flex().flex_none().px_6().gap_2().children(self.choose_buttons(texts, false, cx)).child(clear))
-            .child(v_flex().flex_1().min_h_0().child(self.list.clone()))
+            .child(super::scrolled(super::padded_list(&self.list, &self.scroll), &self.scroll))
             .child(
                 div()
                     .flex_none()
-                    .p_6()
+                    .px_6()
+                    .py_4()
                     .border_t_1()
                     .border_color(cx.theme().border)
                     .child(output_row(folder, self.space, texts, is_locked, change, start, cx)),

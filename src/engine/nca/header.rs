@@ -189,7 +189,7 @@ mod tests {
     use crate::engine::fixture::{self, NcaSpec};
 
     fn header(spec: NcaSpec) -> Header {
-        Header::read(&spec.build(), &fixture::keys()).unwrap()
+        Header::read(&spec.build(), fixture::keys()).unwrap()
     }
 
     #[test]
@@ -197,23 +197,23 @@ mod tests {
         for legacy in [false, true] {
             let nca = NcaSpec { legacy, ..NcaSpec::program(0x0100_0000_0000_1000) }.build();
             let keys = fixture::keys();
-            let header = Header::read(&nca, &keys).unwrap();
+            let header = Header::read(&nca, keys).unwrap();
             assert_eq!(header.is_nca3(), !legacy);
             assert_eq!(header.content_type(), ContentType::Program);
             assert_eq!(header.title_id(), TitleId(0x0100_0000_0000_1000));
             assert_eq!(header.nca_size(), nca.len() as u64);
-            assert_eq!(header.seal(&keys), nca[..HEADER_SIZE]);
+            assert_eq!(header.seal(keys), nca[..HEADER_SIZE]);
         }
     }
 
     #[test]
     fn nonsense_is_unreadable_and_a_changed_section_header_is_damage() {
         let keys = fixture::keys();
-        assert!(matches!(Header::read(&vec![0x55; 0x4000], &keys), Err(Error::Unreadable)));
+        assert!(matches!(Header::read(&vec![0x55; 0x4000], keys), Err(Error::Unreadable)));
         let mut nca = NcaSpec::program(1).build();
         nca[0x420] ^= 1;
-        assert!(matches!(Header::read(&nca, &keys), Err(Error::Damaged(_))));
-        assert!(matches!(Header::read(&vec![0; 0x100], &keys), Err(Error::Damaged(_))));
+        assert!(matches!(Header::read(&nca, keys), Err(Error::Damaged(_))));
+        assert!(matches!(Header::read(&vec![0; 0x100], keys), Err(Error::Damaged(_))));
     }
 
     #[test]
@@ -221,9 +221,9 @@ mod tests {
         let keys = fixture::keys();
         for (target, old, new) in [(0, 0, 0), (2, 2, 0), (3, 2, 3), (4, 2, 4)] {
             let mut header = header(NcaSpec { generation: 5, ..NcaSpec::program(1) });
-            let key = header.content_key(&keys, &TitleKeys::new()).unwrap();
-            assert!(header.lower(target, &keys, &TitleKeys::new()).unwrap());
-            assert_eq!(header.content_key(&keys, &TitleKeys::new()).unwrap(), key);
+            let key = header.content_key(keys, &TitleKeys::new()).unwrap();
+            assert!(header.lower(target, keys, &TitleKeys::new()).unwrap());
+            assert_eq!(header.content_key(keys, &TitleKeys::new()).unwrap(), key);
             assert_eq!((header.raw[0x206], header.raw[0x220]), (old, new));
         }
     }
@@ -234,12 +234,12 @@ mod tests {
         let spec = NcaSpec { generation: 3, ticket: true, ..NcaSpec::program(1) };
         let titles = TitleKeys::from([(spec.rights_id(), spec.sealed_title_key())]);
         let mut header = header(spec);
-        let key = header.content_key(&keys, &titles).unwrap();
+        let key = header.content_key(keys, &titles).unwrap();
         // The generation is already lower than the target and stays.
-        assert!(header.lower(5, &keys, &titles).unwrap());
+        assert!(header.lower(5, keys, &titles).unwrap());
         assert_eq!(header.key_generation(), 3);
         assert!(header.rights_id().is_zero());
-        assert_eq!(header.key_area(&keys, &TitleKeys::new()).unwrap(), [key; 4]);
+        assert_eq!(header.key_area(keys, &TitleKeys::new()).unwrap(), [key; 4]);
     }
 
     #[test]
@@ -247,8 +247,8 @@ mod tests {
         let keys = fixture::keys();
         let mut header = header(NcaSpec { generation: 4, ..NcaSpec::program(1) });
         let before = header.raw;
-        assert!(!header.lower(4, &keys, &TitleKeys::new()).unwrap());
-        assert!(!header.lower(5, &keys, &TitleKeys::new()).unwrap());
+        assert!(!header.lower(4, keys, &TitleKeys::new()).unwrap());
+        assert!(!header.lower(5, keys, &TitleKeys::new()).unwrap());
         assert_eq!(header.raw, before);
     }
 }
