@@ -5,7 +5,8 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 /// A relative path from a name inside a package, with `/` between folders. Nothing if Windows can't
-/// have it or if it would lead out of the folder.
+/// have it or if it would lead out of the folder. The rules are the same on every system, so that
+/// results can be copied from one to another.
 pub fn safe_path(name: &str) -> Option<PathBuf> {
     name.split('/').map(|part| is_safe_part(part).then_some(part)).collect()
 }
@@ -63,7 +64,9 @@ pub fn is_inside(inner: &Path, outer: &Path) -> bool {
 /// The same files without repetition, in their order.
 pub fn without_repetition(files: &[PathBuf]) -> Vec<PathBuf> {
     let mut seen = HashSet::new();
-    files.iter().filter(|file| seen.insert(folded_path(&resolved(file)))).cloned().collect()
+    // On Linux `a` and `A` are two files, and neither may vanish without a word.
+    let same = |path: PathBuf| if cfg!(target_os = "linux") { path.into_os_string() } else { folded_path(&path).into() };
+    files.iter().filter(|file| seen.insert(same(resolved(file)))).cloned().collect()
 }
 
 /// A result for each input: its name with a new ending, in `folder`. None is an input itself and no two
@@ -188,12 +191,23 @@ mod tests {
         assert_eq!(stem(Path::new("x/Dots...nx")), "Dots");
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn names_in_another_case_are_other_files_on_linux() {
+        let folder = fixture::folder("case");
+        let files = [folder.write("Game.nsp", "a"), folder.write("game.nsp", "b")];
+        assert_eq!(without_repetition(&files), files);
+        assert_eq!(without_repetition(&[files[0].clone(), folder.join("./Game.nsp")]), files[..1]);
+    }
+
     #[test]
     fn repetition_and_nesting_are_seen_in_spite_of_case() {
         let folder = fixture::folder("nesting");
         let file = folder.write("Sub/File.nsp", "");
         let same = folder.join("sub").join("FILE.NSP");
-        assert_eq!(without_repetition(&[file.clone(), same]), [file]);
+        if !cfg!(target_os = "linux") {
+            assert_eq!(without_repetition(&[file.clone(), same]), [file]);
+        }
         assert!(is_inside(&folder.join("SUB/not/there/yet"), &folder.join("sub")));
         assert!(!is_inside(&folder.join("subway"), &folder.join("sub")));
     }

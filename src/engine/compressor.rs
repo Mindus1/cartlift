@@ -6,7 +6,8 @@ use std::io::Write;
 use zstd::zstd_safe::zstd_sys::ZSTD_EndDirective;
 use zstd::zstd_safe::{CCtx, CParameter, InBuffer, OutBuffer, get_error_name};
 
-const ERROR_NOT_ENOUGH_MEMORY: i32 = 8;
+/// `ENOMEM` everywhere but on Windows.
+const ERROR_NOT_ENOUGH_MEMORY: i32 = if cfg!(windows) { 8 } else { 12 };
 const OUTPUT_SIZE: usize = 1 << 20;
 /// The usual size at level 18. Higher levels would have half a gigabyte waiting for each thread.
 const LARGEST_JOB: u32 = 32 << 20;
@@ -85,6 +86,11 @@ fn own_error(code: usize) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_number_for_too_little_memory_is_the_one_of_this_system() {
+        assert_eq!(std::io::Error::from_raw_os_error(ERROR_NOT_ENOUGH_MEMORY).kind(), std::io::ErrorKind::OutOfMemory);
+    }
 
     fn noise(size: usize) -> Vec<u8> {
         let mut state = 1u32;

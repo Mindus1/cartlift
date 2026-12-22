@@ -83,16 +83,16 @@ const ERROR_DISK_FULL: i32 = 112;
 
 impl From<io::Error> for Error {
     fn from(error: io::Error) -> Self {
-        if matches!(error.raw_os_error(), Some(ERROR_HANDLE_DISK_FULL | ERROR_DISK_FULL))
-            || matches!(error.kind(), io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded)
-        {
+        // Other systems use these numbers for something else.
+        let is_full = cfg!(windows) && matches!(error.raw_os_error(), Some(ERROR_HANDLE_DISK_FULL | ERROR_DISK_FULL));
+        if is_full || matches!(error.kind(), io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded) {
             return Error::DiskFull;
         }
         // Reads and decoders have no other way to pass our own errors through `std::io`.
         match error.downcast::<Carried>() {
             Ok(carried) => carried.0,
             Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => Error::damaged("ends too early"),
-            // Without a number it doesn't come from Windows but from a decoder that didn't like the data.
+            // Without a number it doesn't come from the system but from a decoder that didn't like the data.
             Err(error) if error.raw_os_error().is_none() => Error::Damaged(error.to_string().into()),
             Err(error) => Error::Io(error),
         }
@@ -142,9 +142,12 @@ mod tests {
 
     #[test]
     fn a_full_disk_is_recognized() {
-        assert!(matches!(Error::from(io::Error::from_raw_os_error(112)), Error::DiskFull));
-        assert!(matches!(Error::from(io::Error::from_raw_os_error(39)), Error::DiskFull));
-        assert!(matches!(Error::from(io::Error::from_raw_os_error(5)), Error::Io(_)));
+        let is_full = |number| matches!(Error::from(io::Error::from_raw_os_error(number)), Error::DiskFull);
+        assert!(matches!(Error::from(io::Error::from(io::ErrorKind::StorageFull)), Error::DiskFull));
+        assert!(!is_full(5));
+        // The same numbers mean something else on other systems: 39 is a folder that isn't empty on Linux.
+        assert_eq!([is_full(112), is_full(39)], [cfg!(windows); 2]);
+        assert_eq!(is_full(28), cfg!(unix));
     }
 
     #[test]
