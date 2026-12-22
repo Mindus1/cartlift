@@ -1,4 +1,4 @@
-use super::super::parts::{Tone, card, drop_area, heading, missing_keys, mono, muted, note, output_row, remove_button};
+use super::super::parts::{Tone, card, drop_area, file_trouble, heading, missing_keys, mono, muted, note, output_row, remove_button};
 use super::super::session::Origin;
 use super::cards::{Card, What};
 use super::{ExtractPage, State};
@@ -162,7 +162,7 @@ impl ExtractPage {
                     continue;
                 }
                 State::Read(Scan::Nx { .. }) => muted(texts.nx_as_a_whole, cx),
-                State::Failed(error) => note(Tone::Bad, texts.error(error), cx),
+                State::Failed(error) => file_trouble(error, texts, cx),
             };
             let remove = cx.listener(move |this, _, _, cx| this.remove(index, cx));
             let row = h_flex()

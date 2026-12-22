@@ -62,7 +62,7 @@ impl Tone {
 }
 
 /// A sentence with the sign of its tone in front.
-pub fn note(tone: Tone, text: impl Into<SharedString>, cx: &App) -> Div {
+pub fn note(tone: Tone, text: impl IntoElement, cx: &App) -> Div {
     h_flex()
         .items_start()
         .gap_2()
@@ -72,7 +72,15 @@ pub fn note(tone: Tone, text: impl Into<SharedString>, cx: &App) -> Div {
             // As high as a line, so that the sign stands beside the first one.
             this.child(h_flex().h(px(20.)).flex_none().child(Icon::new(icon).small()))
         })
-        .child(div().min_w_0().child(text.into()))
+        .child(div().min_w_0().child(text))
+}
+
+/// Why a file can't be used. Missing keys are already explained above the files.
+pub fn file_trouble(error: &Error, texts: &Texts, cx: &App) -> Div {
+    match error {
+        Error::NoKeys => muted(texts.no_keys, cx),
+        error => note(Tone::Bad, texts.error(error), cx),
+    }
 }
 
 pub fn card(cx: &App) -> Div {
@@ -92,7 +100,7 @@ pub fn drop_area(title: &'static str, hint: &'static str, buttons: Vec<AnyElemen
         .border_dashed()
         .border_color(cx.theme().input)
         .rounded(cx.theme().radius)
-        .child(Icon::new(IconName::FolderInput).size(px(32.)).text_color(cx.theme().muted_foreground))
+        .child(Icon::new(IconName::FolderInput).size(px(24.)).text_color(cx.theme().muted_foreground))
         .child(
             v_flex().items_center().gap_1().text_center().child(div().font_semibold().child(title)).child(muted(hint, cx).max_w(px(440.))),
         )

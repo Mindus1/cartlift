@@ -1,6 +1,6 @@
 //! A list of files that each become one result, for converting and for lowering the firmware.
 
-use super::parts::{Tone, card, mono, muted, note, remove_button};
+use super::parts::{Tone, card, file_trouble, mono, muted, note, remove_button};
 use super::session::{Origin, Session, SessionEvent};
 use crate::engine::convert::Preview;
 use crate::engine::monitor::{Entry, Monitor};
@@ -203,7 +203,7 @@ impl FileList {
                 _ => div(),
             },
             (None, Some(preview)) if !self.is_checking => match &preview.trouble {
-                Some(error) => note(Tone::Bad, texts.error(error), cx),
+                Some(error) => file_trouble(error, texts, cx),
                 None if preview.replaces => note(Tone::Warning, (texts.replaces)(&display_name(&preview.result)), cx),
                 None => muted((texts.becomes)(&display_name(&preview.result)), cx),
             },
