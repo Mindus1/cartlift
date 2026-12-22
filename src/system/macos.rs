@@ -50,3 +50,15 @@ pub fn language() -> String {
 fn home() -> PathBuf {
     std::env::home_dir().unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "needs a drive that isn't Apple's, named by CARTLIFT_VOLUME"]
+    fn space_is_known_on_foreign_drives() {
+        let volume = std::env::var_os("CARTLIFT_VOLUME").expect("CARTLIFT_VOLUME names a drive");
+        assert!(free_space(Path::new(&volume)).is_some_and(|free| free > 0));
+    }
+}
