@@ -55,9 +55,45 @@ jobs:
       contents: read
     uses: ./.github/workflows/package.yml
 
+  # It has the key but may change nothing. The job after it is the other way round.
+  sign:
+    name: Sign the list for updates
+    needs: [check, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - name: Sign
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$UPDATE_KEY" > "$RUNNER_TEMP/key.pem"
+          trap 'rm -f "$RUNNER_TEMP/key.pem"' EXIT
+          mkdir signed
+          .github/sign-updates.sh "${GITHUB_REF_NAME#v}" dist "$RUNNER_TEMP/key.pem" > signed/update.txt
+      - name: This version of Cartlift would believe it
+        run: .github/check-updates.sh signed/update.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: signed/
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Publish
-    needs: [check, package]
+    needs: sign
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this job may change anything in the repository, and it runs none of its code.
@@ -75,10 +111,14 @@ jobs:
         with:
           name: notes
           path: notes
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: dist
       - name: All files are there
         run: |
           cd dist
-          for file in "Cartlift-$GITHUB_REF_NAME-windows-x64.zip" "Cartlift-$GITHUB_REF_NAME-linux-x64.AppImage"; do
+          for file in "Cartlift-$GITHUB_REF_NAME-windows-x64.zip" "Cartlift-$GITHUB_REF_NAME-linux-x64.AppImage" update.txt; do
             [ -s "$file" ] || { echo "::error::$file is missing."; exit 1; }
           done
           sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
@@ -95,3 +135,14 @@ jobs:
           options=(--verify-tag --title "Cartlift ${GITHUB_REF_NAME#v}" --notes-file notes/notes.md)
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" dist/* "${options[@]}"
+      # A release is found through GitHub's "latest". Betas aren't in there, so they look here.
+      - name: Tell the betas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          place="repos/$GH_REPO/contents/beta/update.txt"
+          old=$(gh api "$place?ref=updates" --jq .sha 2> /dev/null || true)
+          options=(-f "message=chore: point betas to $GITHUB_REF_NAME" -f branch=updates -f "content=$(base64 -w 0 dist/update.txt)")
+          if [[ $old =~ ^[0-9a-f]{40}$ ]]; then options+=(-f "sha=$old"); fi
+          gh api --silent --method PUT "$place" "${options[@]}"

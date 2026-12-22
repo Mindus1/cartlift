@@ -101,6 +101,18 @@ mod tests {
         assert!(matches!(read(SIGNED, &[7; 32], "windows-x64"), Err(Trouble::Untrusted)));
     }
 
+    /// What the scripts of the release make has to be what is read here.
+    #[test]
+    #[ignore = "needs a list from .github/sign-updates.sh in CARTLIFT_UPDATE_LIST, and its key in CARTLIFT_UPDATE_KEY_FILE"]
+    fn a_list_of_the_release_is_believed() {
+        let file = |name| std::fs::read(std::env::var_os(name).unwrap()).unwrap();
+        let key = from_hex(String::from_utf8(file("CARTLIFT_UPDATE_KEY_FILE")).unwrap().trim()).unwrap();
+        let list = file("CARTLIFT_UPDATE_LIST");
+        for system in ["windows-x64", "linux-x64"] {
+            assert!(read(&list, &key, system).unwrap().is_some(), "{system}");
+        }
+    }
+
     #[test]
     fn a_system_that_is_not_listed_has_no_update() {
         assert!(matches!(read(SIGNED, &key(), "haiku-x64"), Ok(None)));
