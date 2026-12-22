@@ -45,6 +45,17 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
 
 NUP and NX files hold decrypted games, so they need no keys.
 
+<details>
+<summary>Check that a file really comes from this source</summary>
+
+From 0.1.2 on, GitHub keeps a signed record of how each file of a release was built. With the [GitHub CLI](https://cli.github.com):
+
+```
+gh attestation verify <file> --repo Mindus1/cartlift
+```
+
+</details>
+
 ## Extract
 
 Drop a game, its updates and its DLC onto the page, in one file or in several, in any order. Cartlift reads NSP, NSZ, XCI, XCZ, NUP and NX, and sorts out which files belong to which game. You get a folder named after the title ID:
@@ -145,7 +156,7 @@ The program is then in `target/release`. `cargo test` runs the tests. They use t
    git push origin v0.1.0
    ```
 
-GitHub then runs all checks, builds the program and publishes a release with the files for Windows and Linux, their checksums and the text from the changelog. A tag that doesn't match `Cargo.toml`, or a version without a text, stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
+GitHub then runs all checks, builds the program, starts it on clean systems and publishes a release with the files for Windows and Linux, their checksums and the text from the changelog. To try this without a release, start the workflow [Packages](https://github.com/Mindus1/cartlift/actions/workflows/package.yml) by hand. A tag that doesn't match `Cargo.toml`, or a version without a text, stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
 
 How the branches work together and how commits are written is in [CLAUDE.md](CLAUDE.md).
 

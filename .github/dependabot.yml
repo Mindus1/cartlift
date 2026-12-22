@@ -8,6 +8,9 @@ updates:
       prefix: ci
     schedule:
       interval: monthly
+    # A version that somebody has tampered with is usually found within days.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
