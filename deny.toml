@@ -29,6 +29,8 @@ allow = [
 ]
 exceptions = [
   # It is used unchanged, and THIRD-PARTY.md says where its source is.
+  # Not code but a list of certificate authorities.
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
   { crate = "option-ext", allow = ["MPL-2.0"] },
   # In no program: only the renderer for Linux wants it, and only on Windows.
   { crate = "dwrote", allow = ["MPL-2.0"] },

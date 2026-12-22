@@ -146,7 +146,7 @@ On the first start the app looks beside the program and where the table below sa
 
 **Firmware:** what it does and its limits (needs signature patches, a game may still crash, not tried on a console) under one warning sign, the files, the firmware, whether to lower the required version, the output folder, the start button.
 
-**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as the system, light, dark), the version. Changes count at once.
+**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as the system, light, dark), updates with the version. Changes count at once.
 
 **The job bar:** step, percent, bar, cancel, and the log on demand. Afterwards the result in one line, the first problems, a button to open the output folder, and one to close it. No message boxes. Closing the window during a job asks first; then the job is stopped, cleans up, and the app ends.
 
@@ -155,6 +155,14 @@ On the first start the app looks beside the program and where the table below sa
 **Languages:** English, German, French, Spanish and Japanese, complete, with the language of the system on the first start. A text that is missing in one language must not compile. Write them as a native speaker would for people who aren't technical: short, plain, no jargon where it can be avoided.
 
 **Settings file:** `settings.json`. A missing or broken one means defaults. Output folders start out as `Cartlift/Extracted`, `Converted` and `Patched` in the user's documents folder.
+
+## Updates
+
+- Once a day at the start, unless that is turned off, the app fetches `update.txt` of the newest release. A beta fetches the one of the newest release or beta. The request carries no version and nothing about the user.
+- The first line is an Ed25519 signature in hex over all bytes after it. The rest is JSON with the version and, for each system, the name, size and SHA-256 of its package. The public key is in `assets/update-key.txt`. Fields and systems that aren't known are ignored; a system that isn't listed has no update.
+- A newer version is a quiet note in the sidebar, which stays until it is installed. A check that nobody asked for fails without a word.
+- On a click the package is fetched beside the program, compared with size and SHA-256, started once with `--version`, and swapped with the running program, which becomes `~cartlift-old.tmp`. Whatever fails, the old version stays. When the new one has its window, it removes the old one.
+- Updates and jobs keep out of each other's way.
 
 ## What differs between systems
 
