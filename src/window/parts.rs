@@ -136,15 +136,6 @@ impl Space {
     pub fn is_too_small(&self) -> bool {
         matches!((self.needed, self.free), (Some(needed), Some(free)) if needed > free)
     }
-
-    fn text(&self, texts: &Texts) -> Option<String> {
-        let free = texts.size(self.free?);
-        Some(match self.needed {
-            Some(needed) if self.is_too_small() => (texts.too_little_space)(&texts.size(needed), &free),
-            Some(needed) => (texts.space)(&texts.size(needed), &free),
-            None => (texts.free)(&free),
-        })
-    }
 }
 
 /// The folder for results with a button to change it, and the button that starts the job.
@@ -180,7 +171,7 @@ pub fn output_row(
                             .on_click(on_change),
                     ),
                 )
-                .child(note(tone, space.text(texts).unwrap_or_else(|| "\u{A0}".into()), cx)),
+                .child(note(tone, texts.space_line(space.needed, space.free).unwrap_or_else(|| "\u{A0}".into()), cx)),
         )
         .child(start.flex_none())
 }

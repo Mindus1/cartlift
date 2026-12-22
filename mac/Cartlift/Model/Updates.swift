@@ -1,0 +1,55 @@
+import Combine
+import Observation
+import Sparkle
+import SwiftUI
+
+/// Sparkle looks for new versions, shows its own windows for them and replaces the app.
+@MainActor
+final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
+    @Published private(set) var canCheck = false
+    private var controller: SPUStandardUpdaterController!
+
+    override init() {
+        super.init()
+        // Tests don't want to be asked about updates.
+        let isTest = ProcessInfo.processInfo.environment["CARTLIFT_SETTINGS"] != nil
+        controller = SPUStandardUpdaterController(startingUpdater: !isTest, updaterDelegate: self, userDriverDelegate: nil)
+        controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheck)
+    }
+
+    var isAutomatic: Bool {
+        get { controller.updater.automaticallyChecksForUpdates }
+        set {
+            objectWillChange.send()
+            controller.updater.automaticallyChecksForUpdates = newValue
+        }
+    }
+
+    func check() {
+        controller.checkForUpdates(nil)
+    }
+
+    /// A job is finished before the app is replaced.
+    nonisolated func updater(
+        _ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem, untilInvokingBlock installHandler: @escaping () -> Void
+    ) -> Bool {
+        MainActor.assumeIsolated {
+            guard let job = AppModel.shared.job, job.isRunning else { return false }
+            nonisolated(unsafe) let install = installHandler
+            Task {
+                await job.untilEnd()
+                install()
+            }
+            return true
+        }
+    }
+}
+
+struct CheckForUpdatesButton: View {
+    @ObservedObject var updates: Updates
+    let title: String
+
+    var body: some View {
+        Button(title) { updates.check() }.disabled(!updates.canCheck)
+    }
+}

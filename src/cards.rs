@@ -1,17 +1,16 @@
-//! From the files on the page to a card for each game.
+//! From the files on the Extract page to a card for each game, for the windows of all systems.
 
 use crate::engine::scan::{Found, Obstacle, Offer};
 use crate::engine::titles::Kind;
-use gpui_kit::{Image, ImageFormat};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 /// Everything about one game, whatever files it comes from.
 pub struct Card {
     pub id: u64,
     pub name: Option<String>,
     pub version: Option<String>,
-    pub icon: Option<Arc<Image>>,
+    /// A JPEG or a PNG.
+    pub icon: Option<Vec<u8>>,
     pub rows: Vec<Row>,
     /// Why not everything of this game can be extracted.
     pub trouble: Option<Obstacle>,
@@ -70,7 +69,7 @@ fn card(id: u64, mut titles: Vec<(usize, &Found)>) -> Card {
         let is_same_file = rows.iter().any(|row| row.file == *file);
         rows.push(Row { what, file: *file, is_same_file, is_unused });
     }
-    let icon = newest_first().find_map(|control| control.icon.as_deref()).and_then(image);
+    let icon = newest_first().find_map(|control| control.icon.clone()).filter(|icon| is_image(icon));
     Card {
         id,
         name: newest_first().find_map(|control| control.name.clone()),
@@ -93,13 +92,9 @@ fn version_text(title: &Found) -> String {
     named.unwrap_or_else(|| format!("v{}", title.version))
 }
 
-fn image(bytes: &[u8]) -> Option<Arc<Image>> {
-    let format = match bytes {
-        [0xFF, 0xD8, 0xFF, ..] => ImageFormat::Jpeg,
-        [0x89, b'P', b'N', b'G', ..] => ImageFormat::Png,
-        _ => return None,
-    };
-    Some(Arc::new(Image::from_bytes(format, bytes.to_vec())))
+/// Anything else that a game calls its icon is left alone.
+fn is_image(bytes: &[u8]) -> bool {
+    matches!(bytes, [0xFF, 0xD8, 0xFF, ..] | [0x89, b'P', b'N', b'G', ..])
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-use super::Texts;
+use super::{MacTexts, Texts};
 
 pub const TEXTS: Texts = Texts {
     extract: "Extraire",
@@ -167,6 +167,26 @@ pub const TEXTS: Texts = Texts {
     wrong_input: "Impossible à convertir dans le format choisi.",
     nxformat: |message| format!("nxformat signale : {message}"),
     internal: "Une erreur s’est produite dans Cartlift.",
+
+    mac: MacTexts {
+        add_files: "Ajouter des fichiers…",
+        add_folder: "Ajouter un dossier…",
+        choose: "Choisir…",
+        change: "Modifier…",
+        remove: "Retirer",
+        remove_all: "Tout retirer",
+        create_copy: "Créer la copie",
+        drop_files: "Déposez des fichiers de jeu ici",
+        show_in_finder: "Afficher dans le Finder",
+        show_log: "Afficher le journal",
+        hide_log: "Masquer le journal",
+        open_settings: "Ouvrir les réglages…",
+        quit_confirm: "Arrêter et quitter",
+        quit_keep: "Continuer",
+        check_for_updates: "Rechercher les mises à jour…",
+        help: "Cartlift sur GitHub",
+        access: "macOS n’autorise pas l’accès à ce dossier. Choisissez-en un autre, ou autorisez-le dans Réglages Système, sous Confidentialité et sécurité.",
+    },
 
     decimal_mark: ',',
     size_units: ["Ko", "Mo", "Go", "To"],
