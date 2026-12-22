@@ -131,7 +131,7 @@ The program is then in `target\release\Cartlift.exe`. `cargo test` runs the test
 2. Tag that commit with the same version and push the tag:
 
    ```powershell
-   git tag v0.1.0
+   git tag -a v0.1.0 -m "Cartlift 0.1.0"
    ```
 
    ```powershell
