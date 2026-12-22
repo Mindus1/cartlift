@@ -30,6 +30,9 @@ One program for Windows. No installer, no command line, nothing is sent anywhere
 > [!IMPORTANT]
 > Cartlift is meant for games that you own, with the keys of your own console. It brings no keys and no games.
 
+> [!NOTE]
+> **Made with AI.** This software was fully generated with AI: the code, the tests, the texts in all languages and this page. It comes without any warranty, so keep a copy of files that matter to you.
+
 ## Getting started
 
 1. Download the ZIP file from the [latest release](https://github.com/Mindus1/cartlift/releases/latest) and unpack it. You need 64-bit Windows 10 or 11.
