@@ -109,8 +109,10 @@ mod tests {
         }
     }
 
+    type Files = Vec<(String, Vec<u8>)>;
+
     /// Fetches what the server has where a package with the content `signed` should be.
-    fn fetch(name: &str, signed: &[u8], answer: Answer) -> (Result<PathBuf, Trouble>, Vec<(String, Vec<u8>)>) {
+    fn fetch(name: &str, signed: &[u8], answer: Answer) -> (Result<PathBuf, Trouble>, Files) {
         let (folder, server) = (fixture::folder(name), Server::start());
         server.put("/v9.0.0/Cartlift-x", answer);
         let result = Source::at(&server.address, [0; 32]).fetch(&package(signed), &folder, &|_| {});

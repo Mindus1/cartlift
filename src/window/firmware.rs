@@ -132,7 +132,7 @@ impl FirmwarePage {
     }
 
     fn can_start(&self, cx: &Context<Self>) -> bool {
-        self.chosen.is_some() && !self.session.read(cx).is_working() && !self.list.read(cx).ready().is_empty()
+        self.chosen.is_some() && self.session.read(cx).may_start() && !self.list.read(cx).ready().is_empty()
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {

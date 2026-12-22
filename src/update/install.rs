@@ -27,7 +27,7 @@ pub fn install(source: &Source, package: &Package, program: &Path, progress: &(d
     // Whether that is allowed is known before anything is fetched.
     let folder = program.parent().and_then(|folder| TemporaryFolder::create(folder).ok()).ok_or(Trouble::NoAccess)?;
     let new = unpack(&source.fetch(package, folder.path(), progress)?, folder.path())?;
-    try_out(&new, PATIENCE)?;
+    try_out(&new, PATIENCE).map_err(|_| Trouble::DoesNotStart)?;
     swap(&new, program).map_err(|error| if error.kind() == io::ErrorKind::PermissionDenied { Trouble::NoAccess } else { error.into() })
 }
 
@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn a_program_that_does_not_start_replaces_nothing() {
         let (folder, _, result) = installed("install-broken", false);
-        assert!(matches!(result, Err(Trouble::Failed(_))), "{result:?}");
+        assert!(matches!(result, Err(Trouble::DoesNotStart)), "{result:?}");
         assert_eq!(folder.files(), [("Cartlift mine".into(), b"old".to_vec())]);
     }
 

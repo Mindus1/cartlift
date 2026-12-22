@@ -62,6 +62,8 @@ pub enum Trouble {
     Untrusted,
     /// The folder of the program can't be written to.
     NoAccess,
+    /// The new version doesn't run on this computer.
+    DoesNotStart,
     Failed(Error),
 }
 

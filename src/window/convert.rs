@@ -143,7 +143,7 @@ impl ConvertPage {
     }
 
     fn can_start(&self, cx: &Context<Self>) -> bool {
-        !self.session.read(cx).is_working() && !self.list.read(cx).ready().is_empty()
+        self.session.read(cx).may_start() && !self.list.read(cx).ready().is_empty()
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {
