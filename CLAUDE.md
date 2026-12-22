@@ -27,4 +27,36 @@ cargo build --release
 - The standard library and existing dependencies come before a new one.
 - GPUI: the UI thread never waits (`background_spawn`), a dropped `Task` is cancelled, no state changes in `render`. Register `gpui_kit::assets::AllAssets`, or most icons stay blank.
 - Every text the user sees is there in all five languages.
-- Commit as the work goes, in small steps with a plain message and no attribution lines. Push and release only when the user asks.
+
+## Branches
+
+| Branch | Holds | Gets changes from |
+|---|---|---|
+| `main` | Released versions only | `dev` or `hotfix/*`, merge commit |
+| `dev` | The next version, always working | Work branches, squashed |
+| `feat/…`, `fix/…`, `docs/…` and so on | One piece of work | Branched from `dev`, deleted after the merge |
+| `hotfix/…` | An urgent fix to a release | Branched from `main` |
+
+- Never commit or push directly to `main` or `dev`.
+- Work: branch from `dev`, open a pull request to `dev`, squash. Its title becomes the commit message.
+- Release: raise the version and write the changelog on `chore/release-X.Y.Z`, merge into `dev`, then open a pull request from `dev` to `main` titled `chore(release): X.Y.Z`. Merge it, never squash, and tag the merge commit with `git tag -a vX.Y.Z -m "Cartlift X.Y.Z"`.
+- Hotfix: own version and changelog, merge into `main`, tag, then merge `main` back into `dev`.
+- Versions follow SemVer. A published tag is never moved or deleted.
+- Push, open or merge pull requests and release only when the user asks.
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): what it does`
+
+- Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
+- Scopes are optional: `engine`, `window`, `texts`, `settings`, `release`, `deps`.
+- Imperative, lowercase, no period. Aim for 72 characters, 100 at most.
+- The body says why, if the title doesn't.
+- `!` and a `BREAKING CHANGE:` footer when settings, results or supported files no longer work as before.
+- One commit, one thing. No attribution lines, no keys, no names of real games.
+
+Good: `fix(engine): refuse a section that ends past the file`. Bad: `Fixed stuff.`
+
+## Guards
+
+Once per clone: `git config core.hooksPath .githooks`. Never use `--no-verify`.

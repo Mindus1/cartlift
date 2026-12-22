@@ -131,8 +131,9 @@ The program is then in `target\release\Cartlift.exe`. `cargo test` runs the test
 <details>
 <summary><b>Making a release</b></summary>
 
-1. Set the new `version` in `Cargo.toml`, run `cargo build` so that `Cargo.lock` follows, and describe what is new in [CHANGELOG.md](CHANGELOG.md) under `## ` and the version. Commit all three.
-2. Tag that commit with the same version and push the tag:
+1. On a branch `chore/release-X.Y.Z` from `dev`, set the new `version` in `Cargo.toml`, run `cargo build` so that `Cargo.lock` follows, and describe what is new in [CHANGELOG.md](CHANGELOG.md) under `## ` and the version. Merge it into `dev` through a pull request.
+2. Open a pull request from `dev` to `main` with the title `chore(release): X.Y.Z` and merge it with a merge commit.
+3. Tag the merge commit on `main` with the same version and push the tag:
 
    ```powershell
    git tag -a v0.1.0 -m "Cartlift 0.1.0"
@@ -143,6 +144,8 @@ The program is then in `target\release\Cartlift.exe`. `cargo test` runs the test
    ```
 
 GitHub then runs all checks, builds the program and publishes a release with a ZIP file, its checksum and the text from the changelog. A tag that doesn't match `Cargo.toml`, or a version without a text, stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
+
+How the branches work together and how commits are written is in [CLAUDE.md](CLAUDE.md).
 
 </details>
 
