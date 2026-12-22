@@ -133,6 +133,8 @@ pub struct Texts {
     // The output folder.
     pub save_to: &'static str,
     pub change: &'static str,
+    /// Where nothing is chosen yet that could be changed.
+    pub choose: &'static str,
     pub space: WithTwo,
     pub free: With,
     pub too_little_space: WithTwo,
