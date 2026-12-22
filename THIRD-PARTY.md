@@ -2,7 +2,7 @@
 
 Cartlift is built with the libraries below. Every one of them has a license that allows this. Where a library offers several licenses, the first one that Cartlift can meet by this notice is used.
 
-This list is for the Windows build and the versions in `Cargo.lock`. It has to be renewed when they change.
+This list is for the builds for Windows and Linux and the versions in `Cargo.lock`. It has to be renewed when they change.
 
 ## Used directly
 
@@ -11,6 +11,7 @@ This list is for the Windows build and the versions in `Cargo.lock`. It has to b
 | [aes](https://github.com/RustCrypto/block-ciphers) | 0.9.4 | MIT OR Apache-2.0 | Encrypting and decrypting |
 | [gpui-kit](https://github.com/longbridge/gpui-kit) | 1.1.0 | Apache-2.0 | The window |
 | [libhac](https://github.com/nsw-rs/libhac) | 0.1.3 | MIT OR Apache-2.0 | Reading keys, tickets, packages, RomFS and cnmt |
+| [libc](https://github.com/rust-lang/libc) | 0.2.191 | MIT OR Apache-2.0 | Free space on Linux |
 | [lz4_flex](https://github.com/pseitz/lz4_flex) | 0.14.2 | MIT | Unpacking compressed sections |
 | [miniz_oxide](https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide) | 0.9.1 | MIT OR Zlib OR Apache-2.0 | Unpacking the titles in newer NACP files |
 | [nxformat-packer](https://github.com/fab918/nxformat) | 1.0.4 | MIT | Reading and writing NX, checking NUP |
@@ -25,6 +26,7 @@ This list is for the Windows build and the versions in `Cargo.lock`. It has to b
 
 - **zstd** (the C library inside `zstd-sys`): BSD-3-Clause, Copyright (c) Meta Platforms, Inc. and affiliates.
 - **Lucide** (the icons inside `gpui-kit-assets`): ISC, see below.
+- **libxkbcommon**, **libxkbcommon-x11** and **libxcb-xkb** (only in the AppImage for Linux): MIT and similar licenses. Their texts are beside this file in the AppImage.
 
 ## All libraries
 
@@ -487,6 +489,240 @@ This list is for the Windows build and the versions in `Cargo.lock`. It has to b
 | zune-core | 0.5.5 | MIT OR Apache-2.0 OR Zlib |
 | zune-inflate | 0.2.55 | MIT OR Apache-2.0 OR Zlib |
 | zune-jpeg | 0.5.17 | MIT OR Apache-2.0 OR Zlib |
+
+## Only in the build for Linux
+
+| Library | Version | License |
+|---|---|---|
+| accesskit_atspi_common | 0.19.1 | MIT OR Apache-2.0 |
+| accesskit_atspi_common | 0.21.2 | MIT OR Apache-2.0 |
+| accesskit_unix | 0.22.1 | MIT OR Apache-2.0 |
+| accesskit_unix | 0.24.2 | MIT OR Apache-2.0 |
+| addr2line | 0.27.1 | Apache-2.0 OR MIT |
+| ahash | 0.8.17 | MIT OR Apache-2.0 |
+| arg_enum_proc_macro | 0.3.4 | MIT |
+| as-raw-xcb-connection | 1.0.1 | MIT OR Apache-2.0 |
+| ash | 0.38.0+1.3.281 | MIT OR Apache-2.0 |
+| ashpd | 0.13.13 | MIT |
+| ashpd | 0.14.3 | MIT |
+| async-broadcast | 0.7.2 | MIT OR Apache-2.0 |
+| async-recursion | 1.2.0 | MIT OR Apache-2.0 |
+| async-signal | 0.2.15 | Apache-2.0 OR MIT |
+| async-trait | 0.1.92 | MIT OR Apache-2.0 |
+| atspi | 0.29.0 | Apache-2.0 OR MIT |
+| atspi-common | 0.13.0 | Apache-2.0 OR MIT |
+| atspi-proxies | 0.13.0 | Apache-2.0 OR MIT |
+| borsh-derive | 1.9.0 | Apache-2.0 |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 |
+| bytemuck_derive | 1.12.1 | Zlib OR Apache-2.0 OR MIT |
+| c-enum | 0.2.3 | MIT OR Apache-2.0 |
+| calloop | 0.14.5 | MIT |
+| calloop-wayland-source | 0.4.2 | MIT |
+| cbc | 0.2.1 | MIT OR Apache-2.0 |
+| codespan-reporting | 0.13.1 | Apache-2.0 |
+| const-random | 0.1.20 | MIT OR Apache-2.0 |
+| const-random-macro | 0.1.18 | MIT OR Apache-2.0 |
+| convert_case | 0.10.0 | MIT |
+| convert_case | 0.11.0 | MIT |
+| cosmic-text | 0.19.0 | MIT OR Apache-2.0 |
+| crunchy | 0.2.4 | MIT |
+| derive_more-impl | 2.1.1 | MIT |
+| dirs | 5.0.1 | MIT OR Apache-2.0 |
+| dirs | 6.0.0 | MIT OR Apache-2.0 |
+| dirs-sys | 0.4.1 | MIT OR Apache-2.0 |
+| dirs-sys | 0.5.0 | MIT OR Apache-2.0 |
+| displaydoc | 0.2.7 | MIT OR Apache-2.0 |
+| dlib | 0.5.3 | MIT |
+| document-features | 0.2.12 | MIT OR Apache-2.0 |
+| downcast-rs | 1.2.1 | MIT OR Apache-2.0 |
+| endi | 1.1.1 | MIT |
+| enum-iterator-derive | 1.5.0 | 0BSD |
+| enumflags2 | 0.7.12 | MIT OR Apache-2.0 |
+| enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 |
+| enumn | 0.1.14 | MIT OR Apache-2.0 |
+| equator-macro | 0.4.2 | MIT |
+| filedescriptor | 0.8.3 | MIT |
+| float-ord | 0.3.2 | MIT OR Apache-2.0 |
+| font-types | 0.11.3 | MIT OR Apache-2.0 |
+| fontconfig-parser | 0.5.9 | MIT |
+| fontdb | 0.23.0 | MIT |
+| freetype-sys | 0.20.1 | MIT |
+| futures-macro | 0.3.34 | MIT OR Apache-2.0 |
+| gethostname | 1.1.0 | Apache-2.0 |
+| gimli | 0.34.1 | MIT OR Apache-2.0 |
+| glob | 0.3.4 | MIT OR Apache-2.0 |
+| glow | 0.18.0 | MIT OR Apache-2.0 OR Zlib |
+| gpu-allocator | 0.28.0 | MIT OR Apache-2.0 |
+| gpui-component-macros | 1.1.0 | Apache-2.0 |
+| gpui-fast-linux | 0.1.24 | Apache-2.0 |
+| gpui-fast-macros | 0.1.24 | Apache-2.0 |
+| gpui-fast-wgpu | 0.1.24 | Apache-2.0 |
+| gpui-macros | 0.3.0 | Apache-2.0 |
+| gpui-pre-macros | 0.3.16 | Apache-2.0 |
+| gpui_derive_refineable | 0.3.0 | Apache-2.0 |
+| gpui_platform_linux | 0.3.0 | Apache-2.0 |
+| gpui_renderer_wgpu | 0.3.0 | Apache-2.0 |
+| harfrust | 0.5.2 | MIT |
+| hashbrown | 0.14.5 | MIT OR Apache-2.0 |
+| heck | 0.5.0 | MIT OR Apache-2.0 |
+| hkdf | 0.13.0 | MIT OR Apache-2.0 |
+| hmac | 0.13.0 | MIT OR Apache-2.0 |
+| inotify | 0.11.5 | ISC |
+| inotify-sys | 0.1.8 | ISC |
+| is-docker | 0.2.0 | MIT |
+| is-wsl | 0.4.0 | MIT |
+| jiff-static | 0.2.46 | Unlicense OR MIT |
+| jiff-static | 1.1.1 | Unlicense OR MIT |
+| khronos-egl | 6.0.0 | MIT OR Apache-2.0 |
+| libloading | 0.8.9 | ISC |
+| linebender_resource_handle | 0.1.1 | Apache-2.0 OR MIT |
+| linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| litrs | 1.1.0 | MIT OR Apache-2.0 |
+| macro_rules_attribute | 0.2.3 | Apache-2.0 OR MIT OR Zlib |
+| macro_rules_attribute-proc_macro | 0.2.3 | Apache-2.0 OR MIT OR Zlib |
+| md-5 | 0.11.0 | MIT OR Apache-2.0 |
+| memoffset | 0.9.1 | MIT |
+| mime | 0.3.18 | MIT OR Apache-2.0 |
+| mime_guess | 2.0.5 | MIT |
+| mio | 1.2.6 | MIT |
+| multiversion-macros | 0.8.1 | MIT OR Apache-2.0 |
+| multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
+| naga | 31.0.1 | MIT OR Apache-2.0 |
+| naga-types | 31.0.1 | MIT OR Apache-2.0 |
+| noop_proc_macro | 0.3.0 | MIT |
+| notify-rust | 4.19.1 | MIT OR Apache-2.0 |
+| num | 0.4.3 | MIT OR Apache-2.0 |
+| num-bigint-dig | 0.9.1 | MIT OR Apache-2.0 |
+| num-complex | 0.4.6 | MIT OR Apache-2.0 |
+| num-derive | 0.4.2 | MIT OR Apache-2.0 |
+| object | 0.40.0 | Apache-2.0 OR MIT |
+| oo7 | 0.7.3 | MIT |
+| open | 5.4.5 | MIT |
+| option-ext | 0.2.0 | MPL-2.0 |
+| ordered-float | 5.5.1 | MIT |
+| ordered-stream | 0.2.1 | MIT OR Apache-2.0 |
+| paste | 1.0.15 | MIT OR Apache-2.0 |
+| pastey | 0.1.1 | MIT OR Apache-2.0 |
+| pastey | 0.2.3 | MIT OR Apache-2.0 |
+| pathfinder_geometry | 0.5.1 | MIT OR Apache-2.0 |
+| pathfinder_simd | 0.5.7 | MIT OR Apache-2.0 |
+| pbkdf2 | 0.13.0 | MIT OR Apache-2.0 |
+| perf-event-data | 0.1.8 | MIT OR Apache-2.0 |
+| perf-event-open-sys2 | 5.0.6 | MIT OR Apache-2.0 |
+| perf-event2 | 0.7.4 | MIT OR Apache-2.0 |
+| phf | 0.13.1 | MIT |
+| phf | 0.14.0 | MIT |
+| phf_generator | 0.13.1 | MIT |
+| phf_generator | 0.14.0 | MIT |
+| phf_macros | 0.13.1 | MIT |
+| phf_macros | 0.14.0 | MIT |
+| phf_shared | 0.13.1 | MIT |
+| phf_shared | 0.14.0 | MIT |
+| pin-project-internal | 1.2.0 | Apache-2.0 OR MIT |
+| presser | 0.3.1 | MIT OR Apache-2.0 |
+| proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 |
+| proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
+| profiling-procmacros | 1.0.18 | MIT OR Apache-2.0 |
+| proptest-macro | 0.6.0 | MIT OR Apache-2.0 |
+| quick-xml | 0.41.0 | MIT |
+| quote | 1.0.47 | MIT OR Apache-2.0 |
+| rangemap | 1.10.0 | MIT OR Apache-2.0 |
+| read-fonts | 0.37.0 | MIT OR Apache-2.0 |
+| read-fonts | 0.47.0 | MIT OR Apache-2.0 |
+| ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 |
+| renderdoc-sys | 1.1.0 | MIT OR Apache-2.0 |
+| rust-embed-impl | 8.14.0 | MIT |
+| rust-i18n-macro | 4.2.4 | MIT |
+| rustc-hash | 1.1.0 | Apache-2.0 OR MIT |
+| rustversion | 1.0.23 | MIT OR Apache-2.0 |
+| schemars_derive | 1.2.3 | MIT |
+| scoped-tls | 1.0.1 | MIT OR Apache-2.0 |
+| self_cell | 1.3.0 | Apache-2.0 OR GPL-2.0-only |
+| serde_bytes | 0.11.19 | MIT OR Apache-2.0 |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 |
+| serde_derive_internals | 0.30.0 | MIT OR Apache-2.0 |
+| serde_repr | 0.1.21 | MIT OR Apache-2.0 |
+| shellexpand | 3.1.2 | MIT OR Apache-2.0 |
+| signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 |
+| simd_helpers | 0.1.1 | MIT |
+| skrifa | 0.40.0 | MIT OR Apache-2.0 |
+| skrifa | 0.50.0 | MIT OR Apache-2.0 |
+| socket2 | 0.6.7 | MIT OR Apache-2.0 |
+| spirv | 0.4.0+sdk-1.4.341.0 | Apache-2.0 |
+| strum_macros | 0.28.0 | MIT |
+| swash | 0.2.11 | Apache-2.0 OR MIT |
+| syn | 2.0.119 | MIT OR Apache-2.0 |
+| syn | 3.0.10 | MIT OR Apache-2.0 |
+| synstructure | 0.14.0 | MIT |
+| termcolor | 1.4.1 | Unlicense OR MIT |
+| thiserror-impl | 1.0.69 | MIT OR Apache-2.0 |
+| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 |
+| tiny-keccak | 2.0.2 | CC0-1.0 |
+| tokio | 1.55.0 | MIT |
+| toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
+| toml_edit | 0.25.22+spec-1.1.0 | MIT OR Apache-2.0 |
+| toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
+| tracing-attributes | 0.1.32 | MIT |
+| unicase | 2.10.0 | MIT OR Apache-2.0 |
+| wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 |
+| wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 |
+| wayland-backend | 0.3.17 | MIT |
+| wayland-client | 0.31.15 | MIT |
+| wayland-cursor | 0.31.14 | MIT |
+| wayland-protocols | 0.32.13 | MIT |
+| wayland-protocols-plasma | 0.3.12 | MIT |
+| wayland-protocols-wlr | 0.3.12 | MIT |
+| wayland-scanner | 0.31.11 | MIT |
+| wayland-sys | 0.31.11 | MIT |
+| wgpu | 31.0.1 | MIT OR Apache-2.0 |
+| wgpu-core | 31.0.1 | MIT OR Apache-2.0 |
+| wgpu-core-deps-linux-android-bsd | 31.0.1 | MIT OR Apache-2.0 |
+| wgpu-hal | 31.0.1 | MIT OR Apache-2.0 |
+| wgpu-naga-bridge | 31.0.1 | MIT OR Apache-2.0 |
+| wgpu-sync | 31.0.1 | MIT OR Apache-2.0 |
+| wgpu-types | 31.0.1 | MIT OR Apache-2.0 |
+| winnow | 1.0.5 | MIT |
+| x11 | 2.21.0 | MIT |
+| x11rb | 0.13.2 | MIT OR Apache-2.0 |
+| x11rb-protocol | 0.13.2 | MIT OR Apache-2.0 |
+| xcb | 1.7.1 | MIT |
+| xcursor | 0.3.12 | MIT |
+| xkbcommon | 0.8.0 | MIT |
+| xkbcommon | 0.9.0 | MIT |
+| xkeysym | 0.2.1 | MIT OR Apache-2.0 OR Zlib |
+| yazi | 0.2.2 | Apache-2.0 OR MIT |
+| yeslogic-fontconfig-sys | 6.0.2 | MIT |
+| yoke-derive | 0.8.4 | Unicode-3.0 |
+| zbus | 5.19.0 | MIT |
+| zbus | 6.8.0 | MIT |
+| zbus-lockstep | 0.5.2 | MIT |
+| zbus-lockstep-macros | 0.5.2 | MIT |
+| zbus_macros | 5.19.0 | MIT |
+| zbus_macros | 6.8.0 | MIT |
+| zbus_names | 4.3.5 | MIT |
+| zbus_utils | 6.2.0 | MIT |
+| zbus_xml | 5.2.1 | MIT |
+| zcheapstr | 1.4.0 | MIT |
+| zed-font-kit | 0.14.1-zed | MIT OR Apache-2.0 |
+| zed-font-kit | 0.3.0 | MIT OR Apache-2.0 |
+| zed-xim | 0.3.0 | MIT |
+| zed-xim-ctext | 0.3.0 | MIT |
+| zed-xim-parser | 0.3.0 | MIT |
+| zeno | 0.3.3 | Apache-2.0 OR MIT |
+| zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT |
+| zerofrom-derive | 0.1.8 | Unicode-3.0 |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT |
+| zerovec-derive | 0.11.7 | Unicode-3.0 |
+| zgvariant | 2.0.0 | MIT |
+| zgvariant_derive | 2.0.0 | MIT |
+| zocket | 0.2.1 | MIT |
+| zoter | 0.3.0 | MIT |
+| zruntime | 0.2.5 | MIT |
+| zvariant | 5.15.1 | MIT |
+| zvariant_derive | 5.15.1 | MIT |
+| zvariant_utils | 4.2.0 | MIT |
+
+`option-ext` is used as it is. Its source is at <https://crates.io/crates/option-ext>.
 
 ## Copyright notices
 
@@ -1327,6 +1563,378 @@ zune-inflate 0.2.55
   Copyright (c) zune-image developers
 zune-jpeg 0.5.17
   Copyright (c) zune-image developers
+addr2line 0.27.1
+  Copyright (c) 2016-2018 The gimli Developers
+ahash 0.8.17
+  Copyright (c) 2018 Tom Kaitchuck
+arg_enum_proc_macro 0.3.4
+  Copyright (c) 2018 Luca Barbato
+as-raw-xcb-connection 1.0.1
+  Copyright 2019 as-raw-xcb-connection Contributers
+ash 0.38.0+1.3.281
+  Copyright 2016 Maik Klein
+  Copyright (c) 2016 ASH
+ashpd 0.13.13
+  Copyright (c) 2020 Bilal Elmoussaoui
+ashpd 0.14.3
+  Copyright (c) 2020 Bilal Elmoussaoui
+async-broadcast 0.7.2
+  Copyright 2020 Yoshua Wuyts
+  Copyright (c) 2020 Yoshua Wuyts
+atspi 0.29.0
+  Copyright (c) 2022 Tait Hoyem <tait@tait.tech>
+atspi-common 0.13.0
+  Copyright (c) 2022 Tait Hoyem <tait@tait.tech>
+atspi-proxies 0.13.0
+  Copyright (c) 2022 Tait Hoyem <tait@tait.tech>
+borsh-derive 1.9.0
+  Copyright 2019 Near
+bumpalo 3.20.4
+  Copyright (c) 2019 Nick Fitzgerald
+bytemuck_derive 1.12.1
+  Copyright (c) 2019 Daniel "Lokathor" Gee.
+calloop 0.14.5
+  Copyright (c) 2018 Victor Berger
+calloop-wayland-source 0.4.2
+  Copyright (c) 2023 Kirill Chibisov
+cbc 0.2.1
+  Copyright (c) 2018-2022 RustCrypto Developers
+  Copyright (c) 2018 Artyom Pavlov
+const-random 0.1.20
+  Copyright (c) 2016 Amanieu d'Antras
+const-random-macro 0.1.18
+  Copyright (c) 2016 Amanieu d'Antras
+convert_case 0.10.0
+  Copyright (c) 2025 rutrum
+convert_case 0.11.0
+  Copyright (c) 2025 rutrum
+cosmic-text 0.19.0
+  Copyright (c) 2022 System76
+crunchy 0.2.4
+  Copyright 2017-2023 Eira Fransham.
+derive_more-impl 2.1.1
+  Copyright (c) 2016 Jelte Fennema
+dirs 5.0.1
+  Copyright (c) 2018-2019 dirs-rs contributors
+dirs 6.0.0
+  Copyright (c) 2018-2019 dirs-rs contributors
+dirs-sys 0.4.1
+  Copyright (c) 2018-2019 dirs-rs contributors
+dirs-sys 0.5.0
+  Copyright (c) 2018-2019 dirs-rs contributors
+dlib 0.5.3
+  Copyright (c) 2015 Victor Berger
+document-features 0.2.12
+  Copyright (c) 2020 Olivier Goffart <ogoffart@sixtyfps.io>
+downcast-rs 1.2.1
+  Copyright (c) 2020 Ashish Myles and contributors
+enum-iterator-derive 1.5.0
+  Copyright (c) 2018 Stephane Raux
+enumflags2 0.7.12
+  Copyright 2017-2023 Maik Klein, Maja Kądziołka
+  Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
+enumflags2_derive 0.7.12
+  Copyright (c) 2017 Maik Klein
+equator-macro 0.4.2
+  Copyright (c) 2023 sarah
+filedescriptor 0.8.3
+  Copyright (c) 2018 Wez Furlong
+float-ord 0.3.2
+  Copyright (c) 2015 The rust-float-ord Developers
+font-types 0.11.3
+  Copyright 2019 Colin Rothfels
+  Copyright (c) 2019 Colin Rothfels
+fontconfig-parser 0.5.9
+  Copyright (c) 2021 Riey
+fontdb 0.23.0
+  Copyright (c) 2020 Yevhenii Reizner
+freetype-sys 0.20.1
+  Copyright (c) 2014 PistonDevelopers
+futures-macro 0.3.34
+  Copyright (c) 2016 Alex Crichton
+  Copyright (c) 2017 The Tokio Authors
+gimli 0.34.1
+  Copyright (c) 2015 The Rust Project Developers
+glob 0.3.4
+  Copyright (c) 2014 The Rust Project Developers
+gpu-allocator 0.28.0
+  Copyright 2021 Traverse Research B.V.
+  Copyright (c) 2021 Traverse Research B.V.
+gpui-component-macros 1.1.0
+  Copyright 2024 - 2026 Longbridge <https://longbridge.com>
+gpui-fast-linux 0.1.24
+  Copyright 2022 - 2025 Zed Industries, Inc.
+  Copyright 2026 Longbridge.
+gpui-fast-macros 0.1.24
+  Copyright 2022 - 2025 Zed Industries, Inc.
+  Copyright 2026 Longbridge.
+gpui-fast-wgpu 0.1.24
+  Copyright 2022 - 2025 Zed Industries, Inc.
+  Copyright 2026 Longbridge.
+gpui-macros 0.3.0
+  Copyright 2022 - 2025 Zed Industries, Inc.
+gpui-pre-macros 0.3.16
+  Copyright 2022 - 2025 Zed Industries, Inc.
+gpui_derive_refineable 0.3.0
+  Copyright 2022 - 2025 Zed Industries, Inc.
+gpui_platform_linux 0.3.0
+  Copyright 2022 - 2025 Zed Industries, Inc.
+gpui_renderer_wgpu 0.3.0
+  Copyright 2022 - 2025 Zed Industries, Inc.
+hashbrown 0.14.5
+  Copyright (c) 2016 Amanieu d'Antras
+heck 0.5.0
+  Copyright (c) 2015 The Rust Project Developers
+hkdf 0.13.0
+  Copyright (c) 2015-2018 Vlad Filippov
+  Copyright (c) 2018-2021 RustCrypto Developers
+hmac 0.13.0
+  Copyright (c) 2017 Artyom Pavlov
+inotify 0.11.5
+  Copyright (c) Hanno Braun and contributors
+inotify-sys 0.1.8
+  Copyright (c) Hanno Braun and contributors
+is-docker 0.2.0
+  Copyright (c) 2023 Sean Larkin
+is-wsl 0.4.0
+  Copyright (c) 2023 Sean Larkin
+jiff-static 0.2.46
+  Copyright (c) 2015 Andrew Gallant
+jiff-static 1.1.1
+  Copyright (c) 2015 Andrew Gallant
+libloading 0.8.9
+  Copyright © 2015, Simonas Kazlauskas
+litrs 1.1.0
+  Copyright (c) 2020 Project Developers
+macro_rules_attribute 0.2.3
+  Copyright 2019 Daniel Henry-Mantilla <daniel.henry.mantilla@gmail.com>
+  Copyright (c) 2019 Daniel Henry-Mantilla <daniel.henry.mantilla@gmail.com>
+macro_rules_attribute-proc_macro 0.2.3
+  Copyright 2019 Daniel Henry-Mantilla <daniel.henry.mantilla@gmail.com>
+  Copyright (c) 2019 Daniel Henry-Mantilla <daniel.henry.mantilla@gmail.com>
+md-5 0.11.0
+  Copyright (c) 2016-2026 The RustCrypto Project Developers
+  Copyright (c) 2016 Artyom Pavlov
+  Copyright (c) 2009-2013 Mozilla Foundation
+  Copyright (c) 2006-2009 Graydon Hoare
+memoffset 0.9.1
+  Copyright (c) 2017 Gilad Naaman
+mime 0.3.18
+  Copyright (c) 2014 Sean McArthur
+mime_guess 2.0.5
+  Copyright (c) 2015 Austin Bonander
+mio 1.2.6
+  Copyright (c) 2014 Carl Lerche and other MIO contributors
+multiversion-macros 0.8.1
+  Copyright 2019 Caleb Zulawski
+multiversion_no_op 1.0.0
+  Copyright Mozilla Foundation
+naga 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+naga-types 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+noop_proc_macro 0.3.0
+  Copyright (c) 2019 Luca Barbato
+notify-rust 4.19.1
+  Copyright (c) 2017 Hendrik Sollich
+num 0.4.3
+  Copyright (c) 2014 The Rust Project Developers
+num-bigint-dig 0.9.1
+  Copyright (c) 2014 The Rust Project Developers
+num-complex 0.4.6
+  Copyright (c) 2014 The Rust Project Developers
+num-derive 0.4.2
+  Copyright (c) 2014 The Rust Project Developers
+object 0.40.0
+  Copyright (c) 2015 The Gimli Developers
+oo7 0.7.3
+  Copyright (c) 2022 Bilal Elmoussaoui, Sophie Herold, Maximiliano Sandoval, Dhanuka Warusadura
+open 5.4.5
+  Copyright © `2015` `Sebastian Thiel`
+ordered-float 5.5.1
+  Copyright (c) 2015 Jonathan Reem
+pbkdf2 0.13.0
+  Copyright (c) 2017 Artyom Pavlov
+  Copyright (c) 2018-2023 The RustCrypto Project Developers
+phf 0.13.1
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf 0.14.0
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_generator 0.13.1
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_generator 0.14.0
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_macros 0.13.1
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_macros 0.14.0
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_shared 0.13.1
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_shared 0.14.0
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+presser 0.3.1
+  Copyright (c) 2019 Embark Studios
+proptest-macro 0.6.0
+  Copyright (c) 2016 FullContact, Inc
+quick-xml 0.41.0
+  Copyright (c) 2016 Johann Tuffe
+rangemap 1.10.0
+  Copyright 2019-2022 Jeff Parsons, and [contributors](https://github.com/jeffparsons/rangemap/contributors)
+  Copyright 2019 Jeffrey Parsons
+read-fonts 0.37.0
+  Copyright 2019 Colin Rothfels
+  Copyright (c) 2019 Colin Rothfels
+read-fonts 0.47.0
+  Copyright 2019 Fontations Developers
+  Copyright (c) 2019 Fontations Developers
+renderdoc-sys 1.1.0
+  Copyright (c) 2022 Eyal Kalderon
+rust-embed-impl 8.14.0
+  Copyright (c) 2018 pyros2097
+schemars_derive 1.2.3
+  Copyright (c) 2019 Graham Esau
+scoped-tls 1.0.1
+  Copyright (c) 2014 Alex Crichton
+shellexpand 3.1.2
+  Copyright (c) 2016 Vladimir Matveev
+signal-hook-registry 1.4.9
+  Copyright (c) 2017 tokio-jsonrpc developers
+simd_helpers 0.1.1
+  Copyright (c) 2019 Luca Barbato
+skrifa 0.40.0
+  Copyright 2019 Colin Rothfels
+  Copyright (c) 2019 Colin Rothfels
+skrifa 0.50.0
+  Copyright 2019 Fontations Developers
+  Copyright (c) 2019 Fontations Developers
+socket2 0.6.7
+  Copyright (c) 2014 Alex Crichton
+strum_macros 0.28.0
+  Copyright (c) 2019 Peter Glotfelty
+swash 0.2.11
+  Copyright (c) 2020 Chad Brokaw
+synstructure 0.14.0
+  Copyright 2016 Nika Layzell
+termcolor 1.4.1
+  Copyright (c) 2015 Andrew Gallant
+tokio 1.55.0
+  Copyright (c) Tokio Contributors
+toml_datetime 1.1.3+spec-1.1.0
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+toml_edit 0.25.22+spec-1.1.0
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+toml_parser 1.1.7+spec-1.1.0
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+tracing-attributes 0.1.32
+  Copyright (c) 2019 Tokio Contributors
+unicase 2.10.0
+  Copyright (c) 2014-2026 Sean McArthur
+wasm-bindgen-macro 0.2.130
+  Copyright (c) 2014 Alex Crichton
+wasm-bindgen-macro-support 0.2.130
+  Copyright (c) 2014 Alex Crichton
+wayland-backend 0.3.17
+  Copyright (c) 2015 Elinor Berger
+wayland-client 0.31.15
+  Copyright (c) 2015 Elinor Berger
+wayland-cursor 0.31.14
+  Copyright (c) 2015 Elinor Berger
+wayland-protocols 0.32.13
+  Copyright (c) 2015 Elinor Berger
+wayland-protocols-plasma 0.3.12
+  Copyright (c) 2015 Elinor Berger
+wayland-protocols-wlr 0.3.12
+  Copyright (c) 2015 Elinor Berger
+wayland-scanner 0.31.11
+  Copyright (c) 2015 Elinor Berger
+wayland-sys 0.31.11
+  Copyright (c) 2015 Elinor Berger
+wgpu 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+wgpu-core 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+wgpu-core-deps-linux-android-bsd 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+wgpu-hal 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+wgpu-naga-bridge 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+wgpu-sync 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+wgpu-types 31.0.1
+  Copyright (c) 2026 The gfx-rs developers
+x11rb 0.13.2
+  Copyright 2019 x11rb Contributers
+x11rb-protocol 0.13.2
+  Copyright 2019 x11rb Contributers
+xcb 1.7.1
+  Copyright (c) 2013 James Miller <james@aatch.net>
+  Copyright (c) 2016-2023 Rémi Thebault <@rtbo> and many others
+xcursor 0.3.12
+  Copyright (c) 2020 Samuele Esposito
+xkbcommon 0.8.0
+  Copyright (c) 2016 Remi Thebault <remi.thebault@gmail.com>
+xkbcommon 0.9.0
+  Copyright (c) 2016 Remi Thebault <remi.thebault@gmail.com>
+xkeysym 0.2.1
+  Copyright 2022-2023 John Nunley
+  Copyright (c) 2022-2023 John Nunley
+yazi 0.2.2
+  Copyright (c) 2020 Chad Brokaw
+yeslogic-fontconfig-sys 6.0.2
+  Copyright 2019 YesLogic Pty. Ltd.
+  Copyright 2016 Manuel Reinhardt
+  Copyright 2014 Austin Bonander
+  Copyright 2013 The Servo Project Developers.
+yoke-derive 0.8.4
+  Copyright © 2020-2024 Unicode, Inc.
+zbus 5.19.0
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zbus 6.8.0
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zbus_macros 5.19.0
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zbus_macros 6.8.0
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zbus_names 4.3.5
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zbus_utils 6.2.0
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zbus_xml 5.2.1
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zcheapstr 1.4.0
+  Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
+zed-xim 0.3.0
+  Copyright (c) 2020 Riey
+zeno 0.3.3
+  Copyright (c) 2020 Chad Brokaw
+zerocopy-derive 0.8.66
+  Copyright 2023 The Fuchsia Authors
+  Copyright 2019 The Fuchsia Authors.
+zerofrom-derive 0.1.8
+  Copyright © 2020-2024 Unicode, Inc.
+zeroize_derive 1.5.0
+  Copyright (c) 2019-2026 The RustCrypto Project Developers
+zerovec-derive 0.11.7
+  Copyright © 2020-2024 Unicode, Inc.
+zgvariant 2.0.0
+  Copyright (c) 2026 Zeeshan Ali Khan & zgvariant contributors
+zgvariant_derive 2.0.0
+  Copyright (c) 2026 Zeeshan Ali Khan & zgvariant contributors
+zocket 0.2.1
+  Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
+zoter 0.3.0
+  Copyright (c) 2026 Zeeshan Ali Khan & zoter contributors
+zruntime 0.2.5
+  Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
+  Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
+zvariant 5.15.1
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+zvariant_derive 5.15.1
+  Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 ```
 
 ## License texts
