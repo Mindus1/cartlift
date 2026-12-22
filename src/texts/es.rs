@@ -138,6 +138,8 @@ pub const TEXTS: Texts = Texts {
     output_inside_input: "Los resultados no pueden guardarse en la carpeta que se está empaquetando.",
     not_enough_space: |needed, free| format!("No hay espacio suficiente: hacen falta {needed} y hay {free} libres."),
     title_id_missing: "Falta el archivo exefs/main.npdm. Sin él no se sabe qué juego es.",
+    no_version: |name| format!("Esta carpeta debería llamarse como un número de versión: {name}"),
+    is_input: "Omitido, porque sustituiría uno de los archivos que se están extrayendo.",
     wrong_input: "No se puede convertir al formato elegido.",
     nxformat: |message| format!("nxformat informa: {message}"),
     internal: "Algo ha fallado dentro de Cartlift.",

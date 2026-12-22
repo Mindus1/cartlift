@@ -22,6 +22,8 @@ const FILE_SIZE: usize = 0x50;
 const ALIGNMENT: u64 = 16;
 /// Instead of a folder that a package doesn't have.
 const NONE: u32 = u32::MAX;
+/// Marks an update that needs no game.
+const ALONE: u8 = 1;
 
 /// Records with data about a package that isn't in one of its files.
 const RECORD_NACP: u16 = 0x0002;

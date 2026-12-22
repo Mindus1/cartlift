@@ -13,8 +13,11 @@ use std::path::Path;
 
 #[derive(Debug)]
 pub enum Scan {
-    Titles(Vec<Found>),
-    Nx { size: u64 },
+    /// The error is about titles in the file that can't be read.
+    Titles(Vec<Found>, Option<Error>),
+    Nx {
+        size: u64,
+    },
 }
 
 /// A game, an update or a DLC in a file.
@@ -43,10 +46,11 @@ pub struct Sizes {
 pub fn scan(path: &Path, keys: Option<&KeySet>, languages: &[&str]) -> Result<Scan> {
     match input::open(path, keys)? {
         Input::Nx => Ok(Scan::Nx { size: std::fs::metadata(path)?.len() }),
-        Input::Nup(nup) => Ok(Scan::Titles(nup.packages.iter().map(|package| from_nup(package, languages)).collect())),
-        Input::Package(package) => {
+        Input::Nup(nup) => Ok(Scan::Titles(nup.packages.iter().map(|package| from_nup(package, languages)).collect(), None)),
+        Input::Package(mut package) => {
             let keys = keys.ok_or(Error::NoKeys)?;
-            Ok(Scan::Titles(package.titles.iter().map(|title| from_package(&package, title, keys, languages)).collect()))
+            let trouble = std::mem::take(&mut package.troubles).into_iter().next();
+            Ok(Scan::Titles(package.titles.iter().map(|title| from_package(&package, title, keys, languages)).collect(), trouble))
         }
     }
 }
@@ -101,7 +105,7 @@ fn from_nup(package: &NupPackage, languages: &[&str]) -> Found {
         version: package.version,
         control: nacp,
         sizes,
-        needs_game: false,
+        needs_game: package.kind == Kind::Update && !package.is_alone,
         missing_key: None,
     }
 }
@@ -207,7 +211,8 @@ mod tests {
         let folder = fixture::folder("scan");
         let path = folder.write("a.nsp", fixture::pfs0(&fixture::joined(titles)));
         match scan(&path, Some(fixture::keys()), &["German"]).unwrap() {
-            Scan::Titles(titles) => titles,
+            Scan::Titles(titles, None) => titles,
+            Scan::Titles(_, trouble) => panic!("{trouble:?}"),
             Scan::Nx { .. } => panic!("that isn't an NX"),
         }
     }

@@ -219,3 +219,34 @@ fn a_preview_tells_what_will_happen() {
     let job = Convert { inputs: vec![game.clone()], folder: game.join("romfs"), target: Target::Nup };
     assert!(matches!(job.preview()[0].trouble, Some(Error::OutputInsideInput)));
 }
+
+#[test]
+fn folders_without_a_version_in_their_name_are_refused() {
+    let folder = fixture::folder("no-version");
+    for name in ["updates/65536-0100abcd00002000", "updates/1.0.1", &format!("dlc/{DLC:016X}/v0")] {
+        let game = extracted(&folder, "game");
+        folder.write(&format!("game/{name}/romfs/x"), "x");
+        let (result, monitor) = run(std::slice::from_ref(&game), &folder.join("out"), Target::Nup);
+        result.unwrap();
+        assert!(matches!(monitor.report().first_problems().next().unwrap().error, Error::NoVersion(_)), "{name}");
+        assert!(files_below(&folder.join("out")).is_empty());
+        std::fs::remove_dir_all(&game).unwrap();
+    }
+}
+
+/// Other programs compress updates, too. Compressing them again with one counter would make them large.
+#[test]
+fn an_ncz_that_we_would_not_make_stays_as_it_is() {
+    let folder = fixture::folder("foreign-ncz");
+    let mut files = TitleSpec::game().files();
+    let input = folder.write("a.nsp", fixture::pfs0(&files));
+    let packed = read_package(&convert(&input, &folder.join("nsz"), Target::Nsz { level: 1 })).remove(0);
+    // Its header now asks for a key that isn't there.
+    let mut foreign = packed.1;
+    let locked = fixture::NcaSpec { generation: 30, ..fixture::NcaSpec::program(GAME) }.build();
+    foreign[..0xC00].copy_from_slice(&locked[..0xC00]);
+    files[0] = (packed.0, foreign);
+    let input = folder.write("b.nsz", fixture::pfs0(&files));
+    let result = convert(&input, &folder.join("again"), Target::Nsz { level: 2 });
+    assert!(read_package(&result)[0] == files[0]);
+}

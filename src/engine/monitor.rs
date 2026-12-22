@@ -34,6 +34,8 @@ pub enum Entry {
 
 /// A drive that is gone makes every one of 200,000 files fail. Nobody reads more than this.
 const LONGEST_LOG: usize = 2000;
+/// The rest of the log is for problems.
+const MOST_STEPS: usize = LONGEST_LOG / 2;
 
 #[derive(Default)]
 pub struct Report {
@@ -47,7 +49,8 @@ pub struct Report {
 
 impl Report {
     fn note(&mut self, entry: Entry) {
-        if self.log.len() < LONGEST_LOG {
+        let limit = if matches!(entry, Entry::Problem(_)) { LONGEST_LOG } else { MOST_STEPS };
+        if self.log.len() < limit {
             self.log.push(entry);
         }
     }
@@ -147,6 +150,11 @@ impl Monitor {
         self.check()
     }
 
+    /// For work that has to be done once more.
+    pub fn take_back(&self, amount: u64) {
+        self.stage_done.fetch_sub(amount, Ordering::Relaxed);
+    }
+
     pub fn set_stage_done(&self, done: u64) {
         self.stage_done.store(done, Ordering::Relaxed);
     }
@@ -215,6 +223,14 @@ mod tests {
         monitor.problem("a", Error::MissingKey("y".into()));
         monitor.problem("b", Error::MissingKey("y".into()));
         assert_eq!(monitor.report().problems, 3);
+    }
+
+    #[test]
+    fn a_long_log_has_room_for_problems() {
+        let monitor = Monitor::default();
+        (0..LONGEST_LOG).for_each(|i| monitor.step(Step::Copying(i.to_string())));
+        monitor.problem("late", Error::Unreadable);
+        assert_eq!(monitor.report().first_problems().next().unwrap().file, "late");
     }
 
     #[test]

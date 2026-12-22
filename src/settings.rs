@@ -94,6 +94,8 @@ fn windows_language() -> Language {
 pub struct Store {
     path: PathBuf,
     newest: Arc<Mutex<Settings>>,
+    /// Whoever writes has it, so that the last one writes the newest.
+    writing: Arc<Mutex<()>>,
 }
 
 impl Store {
@@ -103,7 +105,7 @@ impl Store {
     }
 
     pub fn at(path: PathBuf) -> Self {
-        Self { path, newest: Arc::default() }
+        Self { path, newest: Arc::default(), writing: Arc::default() }
     }
 
     /// Without a file that can be read this is the first start, which looks for keys.
@@ -122,11 +124,13 @@ impl Store {
 
     /// Takes as long as the disk does. If it fails, the settings are simply not remembered.
     pub fn write(&self) {
-        let newest = self.newest.lock().unwrap_or_else(PoisonError::into_inner);
+        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        // The window changes this and must not wait for the disk.
+        let newest = self.newest.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let write = || -> crate::engine::error::Result<()> {
             std::fs::create_dir_all(self.path.parent().unwrap_or(Path::new("")))?;
             let mut file = NewFile::create(&self.path)?;
-            let text = serde_json::to_vec_pretty(&*newest).map_err(std::io::Error::from)?;
+            let text = serde_json::to_vec_pretty(&newest).map_err(std::io::Error::from)?;
             file.write_all(&text)?;
             file.finish()
         };

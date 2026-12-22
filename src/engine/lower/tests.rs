@@ -106,7 +106,7 @@ fn the_content_stays_the_same() {
         assert!(result.read(entry)[0xC00..] == before[0xC00..]);
     }
     // It can be extracted without any ticket.
-    let titles = read_titles(&result.package, fixture::keys(), &TitleKeys::new()).unwrap();
+    let (titles, _) = read_titles(&result.package, fixture::keys(), &TitleKeys::new()).unwrap();
     assert_eq!((titles[0].id, titles[0].missing.len()), (GAME, 0));
     let program = &result.package.entries[titles[0].program.unwrap()];
     let nca = result.package.small_nca(program, fixture::keys(), &TitleKeys::new()).unwrap();
@@ -162,7 +162,7 @@ fn several_titles_in_a_card_image() {
     result.unwrap();
     assert_eq!(monitor.report().problems, 0);
     let package = Package::open(&folder.join("Both.nsp")).unwrap();
-    let titles = read_titles(&package, fixture::keys(), &TitleKeys::new()).unwrap();
+    let (titles, _) = read_titles(&package, fixture::keys(), &TitleKeys::new()).unwrap();
     assert!(titles.len() == 2 && titles.iter().all(|title| title.missing.is_empty()));
 }
 
@@ -197,4 +197,30 @@ fn a_crafted_meta_is_an_error() {
         result.unwrap();
         assert!(monitor.report().problems > 0 || !content.contains(&at), "{at:#x}");
     }
+}
+
+#[test]
+fn damage_is_not_hidden_behind_a_new_hash() {
+    let folder = fixture::folder("lower-damage");
+    let mut files = TitleSpec::game().encrypted_for(6, false).files();
+    let last = files[0].1.len() - 1;
+    files[0].1[last] ^= 1;
+    let input = folder.write("a.nsp", fixture::pfs0(&files));
+    let (result, monitor) = lower(vec![input], &folder.join("out"), 4, true);
+    result.unwrap();
+    assert!(matches!(monitor.report().first_problems().next().unwrap().error, Error::Damaged(_)));
+    assert_eq!(std::fs::read_dir(folder.join("out")).unwrap().count(), 0);
+}
+
+#[test]
+fn a_changed_nca_has_to_be_listed() {
+    let folder = fixture::folder("lower-unlisted");
+    let mut files = TitleSpec::game().encrypted_for(6, false).files();
+    files[0].0 = "program.nca".into();
+    let renamed = folder.write("a.nsp", fixture::pfs0(&files));
+    let without_meta = folder.write("b.nsp", fixture::pfs0(&TitleSpec::game().encrypted_for(6, false).bare()));
+    let (result, monitor) = lower(vec![renamed, without_meta], &folder.join("out"), 4, true);
+    result.unwrap();
+    let report = monitor.report();
+    assert_eq!((report.problems, report.results.len()), (2, 0));
 }

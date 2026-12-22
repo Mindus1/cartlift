@@ -48,6 +48,10 @@ pub enum Error {
     },
     /// `exefs/main.npdm` is missing, so nobody knows which game this is.
     TitleIdMissing,
+    /// A folder with an update or a DLC whose name isn't a version.
+    NoVersion(String),
+    /// Extracting would replace one of the files that are extracted.
+    IsInput,
     /// The input isn't one that this target can be made from.
     WrongInput,
     /// The message of nxformat, in its own words.

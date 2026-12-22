@@ -11,6 +11,7 @@ use super::error::{Error, Result};
 use super::input::{FileKind, file_kind};
 use super::keys::KeySet;
 use super::monitor::Monitor;
+use super::nup::Contents;
 use super::output::check_space;
 use super::paths::{display_name, is_inside, result_paths, without_repetition};
 use std::path::{Path, PathBuf};
@@ -82,6 +83,8 @@ struct Plan {
     weight: u64,
     /// Bytes on the disk, as far as they are certain.
     space: u64,
+    /// What was found in a folder.
+    packages: Vec<Contents>,
 }
 
 impl Convert {
@@ -109,7 +112,8 @@ impl Convert {
         std::fs::create_dir_all(&self.folder)?;
         let mut work = Vec::new();
         for (input, result) in self.results() {
-            let plan = self.target.check(&input).and_then(|()| self.plan(&input, keys));
+            monitor.check()?;
+            let plan = self.target.check(&input).and_then(|()| self.plan(&input, keys, monitor));
             if let Some(plan) = monitor.attempt(&display_name(&input), plan)? {
                 work.push((input, result, plan));
             }
@@ -125,10 +129,10 @@ impl Convert {
         Ok(())
     }
 
-    fn plan(&self, input: &Path, keys: Option<&KeySet>) -> Result<Plan> {
+    fn plan(&self, input: &Path, keys: Option<&KeySet>, monitor: &Monitor) -> Result<Plan> {
         match self.target {
             Target::Nsp | Target::Nsz { .. } => package::plan(input, self.target, keys),
-            Target::Nup | Target::Nx => nup::plan(input, self.target),
+            Target::Nup | Target::Nx => nup::plan(input, self.target, monitor),
         }
     }
 
@@ -136,8 +140,8 @@ impl Convert {
         match self.target {
             Target::Nsp => package::to_nsp(input, result, monitor),
             Target::Nsz { level } => package::to_nsz(input, result, level, keys.ok_or(Error::NoKeys)?, monitor),
-            Target::Nup => nup::to_nup(input, result, plan.weight, monitor),
-            Target::Nx => nup::to_nx(input, result, plan.weight, monitor),
+            Target::Nup => nup::to_nup(input, result, plan, monitor),
+            Target::Nx => nup::to_nx(input, result, plan, monitor),
         }
     }
 }

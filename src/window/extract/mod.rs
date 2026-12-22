@@ -159,7 +159,7 @@ impl ExtractPage {
 
     fn titles(&self) -> Vec<(usize, &Found)> {
         let titles = self.files.iter().enumerate().filter_map(|(index, file)| match &file.state {
-            State::Read(Scan::Titles(titles)) => Some(titles.iter().map(move |title| (index, title))),
+            State::Read(Scan::Titles(titles, _)) => Some(titles.iter().map(move |title| (index, title))),
             _ => None,
         });
         titles.flatten().collect()

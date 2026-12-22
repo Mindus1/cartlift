@@ -257,3 +257,40 @@ fn a_cancelled_job_leaves_no_temporary_files() {
     assert!(matches!(job.run(Some(fixture::keys()), &monitor), Err(Error::Cancelled)));
     assert!(!job.folder.exists());
 }
+
+#[test]
+fn a_nup_with_only_an_update_needs_the_game() {
+    let folder = fixture::folder("nup-update");
+    let files: &[(&str, &[u8])] = &[("exefs/main", b"2"), ("romfs/a", b"new")];
+    let update = nup(&folder, "a.nup", &[(Kind::Update, fixture::UPDATE, 1, files)]);
+    let (result, monitor) = run(&job(&folder, vec![update]));
+    result.unwrap();
+    assert_eq!(errors(&monitor), ["GameMissing"]);
+    let names: Vec<_> = of_game(&folder).into_iter().map(|(name, _)| name).collect();
+    assert_eq!(names, ["exefs/main"]);
+}
+
+#[test]
+fn the_more_complete_of_two_copies_counts() {
+    let folder = fixture::folder("copies");
+    let mut files = TitleSpec::game().files();
+    let good = folder.write("good.nsp", fixture::pfs0(&files));
+    files.remove(0);
+    let bad = folder.write("bad.nsp", fixture::pfs0(&files));
+    let files = extracted(&folder, vec![bad, good]);
+    assert_eq!(content(&files, "exefs/main"), b"the program");
+}
+
+#[test]
+fn a_game_does_not_replace_its_own_package() {
+    let folder = fixture::folder("own-package");
+    let mut game = TitleSpec::game();
+    let romfs = SectionSpec::romfs(&[("/Game.nsp", b"tiny"), ("/ok", b"1")]);
+    game.ncas[0] = NcaSpec { sections: vec![game.ncas[0].sections[0].clone(), romfs], ..NcaSpec::program(GAME) };
+    let package = fixture::pfs0(&game.files());
+    let input = folder.write(&format!("out/{GAME:016X}/romfs/game.NSP"), &package);
+    let (result, monitor) = run(&job(&folder, vec![input.clone()]));
+    result.unwrap();
+    assert_eq!(errors(&monitor), ["IsInput"]);
+    assert!(std::fs::read(input).unwrap() == package);
+}

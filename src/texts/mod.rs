@@ -233,6 +233,8 @@ pub struct Texts {
     pub output_inside_input: &'static str,
     pub not_enough_space: WithTwo,
     pub title_id_missing: &'static str,
+    pub no_version: With,
+    pub is_input: &'static str,
     pub wrong_input: &'static str,
     pub nxformat: With,
     pub internal: &'static str,
@@ -268,6 +270,8 @@ impl Texts {
             Error::OutputInsideInput => self.output_inside_input.into(),
             Error::NotEnoughSpace { needed, free } => (self.not_enough_space)(&self.size(*needed), &self.size(*free)),
             Error::TitleIdMissing => self.title_id_missing.into(),
+            Error::NoVersion(name) => (self.no_version)(name),
+            Error::IsInput => self.is_input.into(),
             Error::WrongInput => self.wrong_input.into(),
             Error::Nxformat(message) => (self.nxformat)(message),
             Error::Internal => self.internal.into(),
@@ -378,6 +382,7 @@ mod tests {
                 texts.failed,
                 texts.system_error,
                 texts.part_missing,
+                texts.no_version,
                 texts.nxformat,
             ];
             assert!(with.iter().all(|text| text("NAME").contains("NAME")), "{language:?}");

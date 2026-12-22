@@ -138,6 +138,8 @@ pub const TEXTS: Texts = Texts {
     output_inside_input: "Die Ergebnisse können nicht in den Ordner, der gerade gepackt wird.",
     not_enough_space: |needed, free| format!("Zu wenig Platz: {needed} werden gebraucht, {free} sind frei."),
     title_id_missing: "Die Datei exefs/main.npdm fehlt. Ohne sie ist nicht klar, welches Spiel das ist.",
+    no_version: |name| format!("Dieser Ordner müsste nach einer Versionsnummer benannt sein: {name}"),
+    is_input: "Übersprungen, weil sonst eine der Dateien ersetzt würde, die gerade entpackt werden.",
     wrong_input: "Das lässt sich nicht in das gewählte Format umwandeln.",
     nxformat: |message| format!("nxformat meldet: {message}"),
     internal: "In Cartlift ist etwas schiefgegangen.",

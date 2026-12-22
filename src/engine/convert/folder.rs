@@ -24,17 +24,14 @@ fn game_folder(root: &Path) -> PathBuf {
 
 /// A quick look, without listing all files.
 pub fn is_extracted_game(root: &Path) -> bool {
-    has_content(&game_folder(root)) || updates(root).next().is_some()
+    has_content(&game_folder(root)) || subfolders(&root.join("updates")).iter().any(|(_, folder)| has_content(folder))
 }
 
-/// Updates with their versions.
-fn updates(root: &Path) -> impl Iterator<Item = (u32, PathBuf)> {
-    versions(&root.join("updates")).filter(|(_, folder)| has_content(folder))
-}
-
-/// Folders below `folder` that are named by a version.
-fn versions(folder: &Path) -> impl Iterator<Item = (u32, PathBuf)> + use<> {
-    subfolders(folder).into_iter().filter_map(|(name, path)| Some((name.parse().ok()?, path)))
+/// Folders with a program or data below `folder`, which have to be named by their version. Leaving one
+/// out would give a result that only looks complete.
+fn versions(folder: &Path) -> Result<Vec<(u32, PathBuf)>> {
+    let titles = subfolders(folder).into_iter().filter(|(_, path)| has_content(path));
+    titles.map(|(name, path)| Ok((name.parse().map_err(|_| Error::NoVersion(name))?, path))).collect()
 }
 
 fn subfolders(folder: &Path) -> Vec<(String, PathBuf)> {
@@ -48,7 +45,7 @@ fn subfolders(folder: &Path) -> Vec<(String, PathBuf)> {
 /// Everything in the folder as packages for a NUP.
 pub fn read_folder(root: &Path, monitor: &Monitor) -> Result<Vec<Contents>> {
     let game = game_folder(root);
-    let updates: Vec<_> = updates(root).collect();
+    let updates = versions(&root.join("updates"))?;
     let has_game = has_content(&game);
     if !has_game && updates.is_empty() {
         return Err(Error::WrongInput);
@@ -98,7 +95,7 @@ fn title_files(folder: &Path, monitor: &Monitor) -> Result<Vec<FolderFile>> {
 
 /// Either `<version>/romfs/`, or the files themselves as Cartlift extracts them.
 fn dlc_versions(folder: &Path, monitor: &Monitor) -> Result<Vec<(u32, Vec<FolderFile>)>> {
-    let versions: Vec<_> = versions(folder).filter(|(_, folder)| has_content(folder)).collect();
+    let versions = versions(folder)?;
     if versions.is_empty() {
         let mut files = Vec::new();
         add_files(folder, "romfs", &mut files, monitor)?;

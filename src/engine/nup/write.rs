@@ -141,7 +141,7 @@ impl<'a> NupWriter<'a> {
                 Ok(self.output.write_all(bytes)?)
             })?
         };
-        let hash = hasher.finalize().into();
+        let hash: [u8; 32] = hasher.finalize().into();
         let mut stored = self.output.stream_position()? - offset;
         if self.extents.contains_key(&hash) {
             return Ok((size, hash));
@@ -149,7 +149,16 @@ impl<'a> NupWriter<'a> {
         if codec == ZSTD && stored >= size {
             source.seek(SeekFrom::Start(0))?;
             self.output.seek(SeekFrom::Start(offset))?;
-            stored = std::io::copy(&mut source, &mut self.output)?;
+            // The same bytes again, so they aren't counted twice.
+            self.monitor.take_back(size);
+            let mut again = Sha256::new();
+            stored = stream::in_steps(&mut source, self.monitor, |bytes| {
+                again.update(&bytes);
+                Ok(self.output.write_all(bytes)?)
+            })?;
+            if again.finalize()[..] != hash {
+                return Err(Error::damaged("the file changed while it was read"));
+            }
             codec = STORED;
         }
         self.end = offset + stored;
@@ -318,7 +327,7 @@ impl Layout {
         for ((package, [root, exefs, romfs]), (records_at, records_size)) in packages.iter().zip(&self.roots).zip(records) {
             toc.extend(package.id.to_le_bytes());
             [*root, *exefs, *romfs, package.version].iter().for_each(|value| toc.extend(value.to_le_bytes()));
-            toc.extend([kind_number(package.kind), u8::from(package.is_alone), 0, 0, 0, 0, 0, 0]);
+            toc.extend([kind_number(package.kind), if package.is_alone { ALONE } else { 0 }, 0, 0, 0, 0, 0, 0]);
             toc.extend(records_at.to_le_bytes());
             toc.extend(records_size.to_le_bytes());
             toc.extend([0; 0x14]);

@@ -126,6 +126,15 @@ impl Lower {
     fn settle_metas(&self, parts: &mut [Part], monitor: &Monitor) -> Result<()> {
         monitor.check()?;
         let changed: Vec<String> = parts.iter().filter(|p| p.is_changed).map(|p| p.entry.id().to_lowercase()).collect();
+        // A new name helps nobody if no meta tells it.
+        let is_listed = |id: &String| {
+            let metas = parts.iter().filter_map(|part| if let Content::Meta(meta) = &part.content { Some(meta) } else { None });
+            metas.into_iter().any(|meta| meta.lists_any(std::slice::from_ref(id)))
+        };
+        let mut ncas = parts.iter().filter(|part| part.is_changed && matches!(part.content, Content::Nca(_)));
+        if !ncas.all(|part| is_listed(&part.entry.id().to_lowercase())) {
+            return Err(Error::damaged("changed NCA that no cnmt lists"));
+        }
         for part in parts {
             if let Content::Meta(meta) = &mut part.content {
                 let lowered = self.lower_required_version && meta.lower_required_version(self.firmware.system_version());
@@ -187,13 +196,16 @@ impl Part<'_> {
             Content::Nca(header) if self.is_changed => header.seal(keys).to_vec(),
             _ => Vec::new(),
         };
-        let mut replacing = Replacing { head: &head, inner: &mut written };
+        let mut original = Hashing { inner: Replacing { head: &head, inner: &mut written }, hasher: Sha256::new() };
         if self.entry.is_ncz() {
-            let mut original = Hashing { inner: replacing, hasher: Sha256::new() };
             Ncz::open(package.read(self.entry)?)?.unpack(true, &mut original, monitor)?;
-            super::convert::check_id(self.entry, original.hasher.finalize().into())?;
         } else {
-            stream::copy(&mut package.reader(self.entry)?, &mut replacing, monitor)?;
+            stream::copy(&mut package.reader(self.entry)?, &mut original, monitor)?;
+        }
+        // New hashes would hide any damage for good.
+        let original = original.hasher.finalize().into();
+        if self.entry.is_nca() {
+            super::convert::check_id(self.entry, original)?;
         }
         Ok(written.hasher.finalize().into())
     }

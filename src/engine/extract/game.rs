@@ -8,12 +8,12 @@ use super::super::nup::{Nup, NupPackage};
 use super::super::output::{NewFile, TemporaryFolder, check_space};
 use super::super::package::Entry;
 use super::super::titles::{Kind, Title};
-use super::super::tree::{self, Item, Origin};
+use super::super::tree::{self, Inputs, Item, Origin};
 use super::super::{Source, contents};
 use super::Extract;
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// The section of a program NCA with the code and the one with the data.
@@ -40,6 +40,15 @@ impl<'a> Member<'a> {
             Member::Package { title, .. } => (title.kind, title.id, title.version),
             Member::Nup { package, .. } => (package.kind, package.id, package.version),
         }
+    }
+
+    fn missing_count(&self) -> usize {
+        if let Member::Package { title, .. } = self { title.missing.len() } else { 0 }
+    }
+
+    /// Whether its files make sense without the game.
+    fn needs_game(&self) -> bool {
+        matches!(self, Member::Nup { package, .. } if package.kind == Kind::Update && !package.is_alone)
     }
 
     fn is_nup(&self) -> bool {
@@ -83,20 +92,24 @@ pub struct Game<'a> {
     /// The game first, then its updates from old to new.
     versions: Vec<Member<'a>>,
     dlc: Vec<Member<'a>>,
+    inputs: &'a Inputs,
 }
 
 impl<'a> Game<'a> {
-    pub fn new(job: &'a Extract, keys: Option<&'a KeySet>, id: u64, members: Vec<Member<'a>>) -> Self {
-        // The same title in two files counts once.
+    pub fn new(job: &'a Extract, keys: Option<&'a KeySet>, id: u64, members: Vec<Member<'a>>, inputs: &'a Inputs) -> Self {
+        // The same title in two files counts once, and the more complete one is better.
         let mut unique: BTreeMap<(Kind, u64, u32), Member> = BTreeMap::new();
         for member in members {
-            unique.entry(member.identity()).or_insert(member);
+            let known = unique.entry(member.identity()).or_insert(member);
+            if member.missing_count() < known.missing_count() {
+                *known = member;
+            }
         }
         let (dlc, versions): (Vec<_>, Vec<_>) = unique.into_values().partition(|m| m.identity().0 == Kind::Dlc);
         // They are sorted, so the newest version of each DLC comes last.
         let newest: BTreeMap<u64, Member> = dlc.into_iter().map(|member| (member.identity().1, member)).collect();
         let dlc = if job.parts.dlc { newest.into_values().collect() } else { Vec::new() };
-        Self { job, keys, id, versions, dlc }
+        Self { job, keys, id, versions, dlc, inputs }
     }
 
     pub fn folder(&self) -> PathBuf {
@@ -195,20 +208,26 @@ impl<'a> Game<'a> {
         if self.wants_program() && !self.versions.is_empty() {
             written += self.extract_program(&name, monitor)?;
         }
-        if let Some((control, files)) = control {
-            if self.job.parts.control {
-                written += tree::write(&self.folder().join("control"), files, monitor)?;
-            }
-            if written > 0 {
-                monitor.attempt("info.txt", self.write_info(&control))?;
-            }
+        let info = control.map(|(control, files)| {
+            let files = if self.job.parts.control { files } else { Vec::new() };
+            (control, files)
+        });
+        if let Some((_, files)) = &info {
+            written += self.write(&self.folder().join("control"), files.clone(), monitor)?;
         }
         for member in &self.dlc {
             let (_, id, _) = member.identity();
             monitor.step(Step::Extracting(format!("DLC {id:016X}")));
             written += monitor.attempt(member.file(), self.extract_dlc(*member, id, monitor))?.unwrap_or(0);
         }
+        if let Some((control, _)) = info.filter(|_| written > 0) {
+            monitor.attempt("info.txt", self.write_info(&control))?;
+        }
         Ok(written)
+    }
+
+    fn write(&self, root: &Path, files: Vec<Item>, monitor: &Monitor) -> Result<u64> {
+        tree::write(root, files, self.inputs, monitor)
     }
 
     fn tell_what_is_missing(&self, monitor: &Monitor) {
@@ -265,7 +284,9 @@ impl<'a> Game<'a> {
         for (label, value) in self.job.labels.iter().zip(values) {
             text += &format!("{label}: {}\r\n", value.as_deref().unwrap_or("-"));
         }
-        let mut file = NewFile::create(&self.folder().join("info.txt"))?;
+        let target = self.folder().join("info.txt");
+        self.inputs.check(&target)?;
+        let mut file = NewFile::create(&target)?;
         file.write_all(text.as_bytes())?;
         file.finish()
     }
@@ -279,8 +300,8 @@ impl<'a> Game<'a> {
         let size = exefs.iter().chain(&romfs).map(|item| item.size).sum();
         let _stage = monitor.stage(self.program_weight(), size);
         monitor.step(Step::Extracting(name.to_owned()));
-        let written = tree::write(&self.folder().join("exefs"), exefs, monitor)?;
-        Ok(written + tree::write(&self.folder().join("romfs"), romfs, monitor)?)
+        let written = self.write(&self.folder().join("exefs"), exefs, monitor)?;
+        Ok(written + self.write(&self.folder().join("romfs"), romfs, monitor)?)
     }
 
     fn exefs_files(&self, programs: &mut Programs<'_, 'a>, monitor: &Monitor) -> Result<Vec<Item>> {
@@ -311,8 +332,15 @@ impl<'a> Game<'a> {
         if nups.peek().is_none() {
             return Ok(layers.pop().unwrap_or_default());
         }
-        layers.extend(nups.map(|member| member.nup_items("romfs")));
-        Ok(tree::overlay(layers))
+        let nups: Vec<Member> = nups.collect();
+        let has_game = below.is_some() || nups.iter().any(|member| !member.needs_game());
+        if let Some(member) = nups.iter().find(|_| !has_game) {
+            // What the update brings along would look like all there is.
+            monitor.problem(member.file(), Error::GameMissing);
+            return Ok(Vec::new());
+        }
+        layers.extend(nups.iter().map(|member| member.nup_items("romfs")));
+        Ok(tree::overlay(layers, monitor))
     }
 
     /// The RomFS of an update together with the game, or the one of the game.
@@ -333,7 +361,7 @@ impl<'a> Game<'a> {
         let Member::Package { package, title, .. } = member else {
             let files = member.nup_items("romfs");
             let _stage = monitor.stage(self.dlc_size(member), files.iter().map(|item| item.size).sum());
-            return tree::write(&root, files, monitor);
+            return self.write(&root, files, monitor);
         };
         let folder = TemporaryFolder::create(&self.job.folder)?;
         let mut files = Vec::new();
@@ -348,7 +376,7 @@ impl<'a> Game<'a> {
             files.extend(contents::romfs(&nca.content(&section, None)?)?);
         }
         let _stage = monitor.stage(self.dlc_size(member), files.iter().map(|item| item.size).sum());
-        tree::write(&root, files, monitor)
+        self.write(&root, files, monitor)
     }
 }
 

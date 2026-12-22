@@ -39,17 +39,21 @@ pub fn game_of_dlc(id: u64) -> u64 {
     id.wrapping_sub(0x1000) & !0xFFF
 }
 
-pub fn read_titles(package: &Package, keys: &KeySet, titles: &TitleKeys) -> Result<Vec<Title>> {
+/// Gives all titles that can be read, and why others can't. Without any title that is the error.
+pub fn read_titles(package: &Package, keys: &KeySet, titles: &TitleKeys) -> Result<(Vec<Title>, Vec<Error>)> {
+    let mut troubles = Vec::new();
     let metas: Vec<&Entry> = package.entries.iter().filter(|e| e.is_nca() && e.name.contains(".cnmt.")).collect();
     let mut found = Vec::new();
     for meta in &metas {
-        let cnmt = read_cnmt(package, meta, keys, titles)?;
-        found.extend(from_cnmt(package, &cnmt));
+        match read_cnmt(package, meta, keys, titles) {
+            Ok(cnmt) => found.extend(from_cnmt(package, &cnmt)),
+            Err(error) => troubles.push(error),
+        }
     }
     if metas.is_empty() {
-        found = from_ncas(package, keys)?;
+        found = from_ncas(package, keys, &mut troubles);
     }
-    if found.is_empty() { Err(Error::NothingInside) } else { Ok(found) }
+    if found.is_empty() { Err(troubles.into_iter().next().unwrap_or(Error::NothingInside)) } else { Ok((found, troubles)) }
 }
 
 fn read_cnmt(package: &Package, entry: &Entry, keys: &KeySet, titles: &TitleKeys) -> Result<Cnmt> {
@@ -101,11 +105,17 @@ fn from_cnmt(package: &Package, cnmt: &Cnmt) -> Option<Title> {
 }
 
 /// Without a cnmt the NCAs have to tell: a program that patches another one is an update.
-fn from_ncas(package: &Package, keys: &KeySet) -> Result<Vec<Title>> {
+fn from_ncas(package: &Package, keys: &KeySet, troubles: &mut Vec<Error>) -> Vec<Title> {
     let mut titles: Vec<Title> = Vec::new();
     let mut controls = Vec::new();
     for (position, entry) in package.entries.iter().enumerate().filter(|(_, entry)| entry.is_nca()) {
-        let header = package.header(entry, keys)?;
+        let header = match package.header(entry, keys) {
+            Ok(header) => header,
+            Err(error) => {
+                troubles.push(error);
+                continue;
+            }
+        };
         let id = header.title_id().0;
         let (kind, game) = match header.content_type() {
             ContentType::Program if is_patch(&header) => (Kind::Update, id & !0xFFF),
@@ -140,7 +150,7 @@ fn from_ncas(package: &Package, keys: &KeySet) -> Result<Vec<Title>> {
             None => titles.push(Title { control: Some(position), ..empty_title(Kind::Game, game, game) }),
         }
     }
-    Ok(titles)
+    titles
 }
 
 fn empty_title(kind: Kind, id: u64, game: u64) -> Title {
@@ -163,7 +173,7 @@ mod tests {
     fn titles(files: &[File]) -> Vec<Title> {
         let folder = fixture::folder("titles");
         let package = Package::open(&folder.write("a.nsp", fixture::pfs0(files))).unwrap();
-        read_titles(&package, fixture::keys(), &TitleKeys::new()).unwrap()
+        read_titles(&package, fixture::keys(), &TitleKeys::new()).unwrap().0
     }
 
     fn all() -> (TitleSpec, TitleSpec, TitleSpec) {
@@ -208,6 +218,17 @@ mod tests {
         let found = titles(&files);
         assert_eq!(found[0].missing, [name.trim_end_matches(".nca")]);
         assert_eq!(found[0].program, None);
+    }
+
+    #[test]
+    fn a_title_that_cannot_be_read_does_not_hide_the_others() {
+        let folder = fixture::folder("titles-trouble");
+        let (game, update, _) = all();
+        let files = fixture::joined(&[&game, &update.encrypted_for(20, false)]);
+        let package = Package::open(&folder.write("a.nsp", fixture::pfs0(&files))).unwrap();
+        let (found, troubles) = read_titles(&package, fixture::keys(), &TitleKeys::new()).unwrap();
+        assert_eq!((found.len(), found[0].kind), (1, Kind::Game));
+        assert!(matches!(&troubles[..], [Error::MissingKey(_)]));
     }
 
     #[test]

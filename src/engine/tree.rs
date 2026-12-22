@@ -5,7 +5,7 @@ use super::error::{Error, Result};
 use super::monitor::Monitor;
 use super::nup::{Nup, NupFile};
 use super::output::NewFile;
-use super::paths::{folded, safe_path};
+use super::paths::{display_name, folded, resolved, safe_path};
 use super::stream::{self, RangeReader};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -80,26 +80,65 @@ impl Item {
 }
 
 /// Lays files over others: a later one replaces an earlier one with the same name, regardless of case.
-pub fn overlay(layers: impl IntoIterator<Item = Vec<Item>>) -> Vec<Item> {
-    let mut files: HashMap<String, Item> = HashMap::new();
-    for item in layers.into_iter().flatten() {
-        files.insert(folded(&item.name), item);
+/// Within one layer that isn't meant to happen, so it is told.
+pub fn overlay(layers: impl IntoIterator<Item = Vec<Item>>, monitor: &Monitor) -> Vec<Item> {
+    let mut files: HashMap<String, (usize, Item)> = HashMap::new();
+    for (layer, items) in layers.into_iter().enumerate() {
+        for item in items {
+            match files.insert(folded(&item.name), (layer, item)) {
+                Some((earlier, item)) if earlier == layer => monitor.problem(&item.name, Error::SameName(item.name.clone())),
+                _ => {}
+            }
+        }
     }
-    files.into_values().collect()
+    files.into_values().map(|(_, item)| item).collect()
+}
+
+/// Files that are read during a job, so nothing may take their place.
+#[derive(Default)]
+pub struct Inputs(HashSet<String>);
+
+impl Inputs {
+    pub fn new<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Self {
+        Self(paths.into_iter().map(|path| folded(&resolved(path).to_string_lossy())).collect())
+    }
+
+    /// `path` is below `root`, which is resolved already.
+    fn contain(&self, root: &Path, path: &Path) -> bool {
+        !self.0.is_empty() && self.0.contains(&folded(&root.join(path).to_string_lossy()))
+    }
+
+    pub fn check(&self, target: &Path) -> Result<()> {
+        if self.0.contains(&folded(&resolved(target).to_string_lossy())) { Err(Error::IsInput) } else { Ok(()) }
+    }
+
+    /// Those of the inputs that are below `root`. Usually there are none, which saves asking for each file.
+    fn below(&self, root: &Path) -> Self {
+        let root = folded(&root.to_string_lossy());
+        Self(self.0.iter().filter(|input| Path::new(input).starts_with(&root)).cloned().collect())
+    }
 }
 
 /// Writes all files below `root` and gives their number. Files that fail are noted.
-pub fn write(root: &Path, items: Vec<Item>, monitor: &Monitor) -> Result<u64> {
+pub fn write(root: &Path, items: Vec<Item>, inputs: &Inputs, monitor: &Monitor) -> Result<u64> {
     let mut files = possible_files(items, monitor);
+    if files.is_empty() {
+        return Ok(0);
+    }
     files.sort_by_key(|(_, item)| item.position());
-    create_folders(root, &files, monitor)?;
+    if monitor.attempt(&display_name(root), create_folders(root, &files, monitor))?.is_none() {
+        return Ok(0);
+    }
+    let real_root = resolved(root);
+    let inputs = inputs.below(&real_root);
     let next = AtomicUsize::new(0);
     let written = AtomicU64::new(0);
     let stopped = std::sync::Mutex::new(None);
     let work = || {
         let mut buffer = vec![0; stream::STEP];
         while let Some((path, item)) = files.get(next.fetch_add(1, Ordering::Relaxed)) {
-            let result = item.write(&root.join(path), monitor, &mut buffer);
+            let result =
+                if inputs.contain(&real_root, path) { Err(Error::IsInput) } else { item.write(&root.join(path), monitor, &mut buffer) };
             match monitor.attempt(&item.name, result) {
                 Ok(Some(())) => _ = written.fetch_add(1, Ordering::Relaxed),
                 Ok(None) => {}
@@ -160,7 +199,7 @@ mod tests {
 
     fn write_items(root: &Path, items: Vec<Item>) -> (Result<u64>, Monitor) {
         let monitor = Monitor::default();
-        (write(root, items, &monitor), monitor)
+        (write(root, items, &Inputs::default(), &monitor), monitor)
     }
 
     #[test]
@@ -200,13 +239,40 @@ mod tests {
         let folder = fixture::folder("cancelled");
         let monitor = Monitor::default();
         monitor.cancel();
-        assert!(matches!(write(&folder, vec![item("a", "x")], &monitor), Err(Error::Cancelled)));
+        assert!(matches!(write(&folder, vec![item("a", "x")], &Inputs::default(), &monitor), Err(Error::Cancelled)));
         assert!(folder.names().is_empty());
     }
 
     #[test]
+    fn an_input_is_never_replaced() {
+        let folder = fixture::folder("tree-input");
+        let game = folder.write("out/Sub/Game.nsp", "a whole game");
+        let inputs = Inputs::new([game.as_path()]);
+        let monitor = Monitor::default();
+        let items = vec![item("sub/GAME.nsp", "x"), item("other", "y")];
+        assert_eq!(write(&folder.join("out"), items, &inputs, &monitor).unwrap(), 1);
+        assert_eq!(std::fs::read(&game).unwrap(), b"a whole game");
+        assert!(matches!(monitor.report().first_problems().next().unwrap().error, Error::IsInput));
+        assert!(inputs.check(&game).is_err() && inputs.check(&folder.join("out/other")).is_ok());
+    }
+
+    #[test]
+    fn no_items_leave_no_folder_and_a_blocked_folder_is_told() {
+        let folder = fixture::folder("tree-blocked");
+        assert_eq!(write_items(&folder.join("empty"), Vec::new()).0.unwrap(), 0);
+        assert!(!folder.join("empty").exists());
+        let blocked = folder.write("control", "a file");
+        let (written, monitor) = write_items(&blocked, vec![item("a", "x")]);
+        assert_eq!((written.unwrap(), monitor.report().problems), (0, 1));
+    }
+
+    #[test]
     fn upper_layers_replace_lower_ones() {
-        let merged = overlay([vec![item("a/B", "old"), item("c", "stays")], vec![item("A/b", "new")]]);
+        let monitor = Monitor::default();
+        let merged = overlay([vec![item("a/B", "old"), item("c", "stays")], vec![item("A/b", "new")]], &monitor);
+        assert_eq!(monitor.report().problems, 0);
+        overlay([vec![item("a", "one"), item("A", "two")]], &monitor);
+        assert_eq!(monitor.report().problems, 1);
         let mut names: Vec<_> = merged.into_iter().map(|item| (item.name, item.size)).collect();
         names.sort();
         assert_eq!(names, [("A/b".into(), 3), ("c".into(), 5)]);

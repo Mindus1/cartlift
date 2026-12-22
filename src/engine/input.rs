@@ -21,6 +21,8 @@ pub struct TitlePackage {
     pub package: Package,
     pub title_keys: TitleKeys,
     pub titles: Vec<Title>,
+    /// Why there may be more titles than these.
+    pub troubles: Vec<Error>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -49,8 +51,8 @@ pub fn open(path: &Path, keys: Option<&KeySet>) -> Result<Input> {
             let package = Package::open(path)?;
             let keys = keys.ok_or(Error::NoKeys)?;
             let title_keys = package.title_keys(keys);
-            let titles = read_titles(&package, keys, &title_keys)?;
-            Ok(Input::Package(Box::new(TitlePackage { package, title_keys, titles })))
+            let (titles, troubles) = read_titles(&package, keys, &title_keys)?;
+            Ok(Input::Package(Box::new(TitlePackage { package, title_keys, titles, troubles })))
         }
     }
 }

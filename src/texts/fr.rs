@@ -140,6 +140,8 @@ pub const TEXTS: Texts = Texts {
     output_inside_input: "Les résultats ne peuvent pas aller dans le dossier en cours d’assemblage.",
     not_enough_space: |needed, free| format!("Espace insuffisant : {needed} nécessaires, {free} disponibles."),
     title_id_missing: "Le fichier exefs/main.npdm est absent. Sans lui, impossible de savoir de quel jeu il s’agit.",
+    no_version: |name| format!("Ce dossier devrait porter un numéro de version : {name}"),
+    is_input: "Ignoré, car cela remplacerait un des fichiers en cours d’extraction.",
     wrong_input: "Impossible à convertir dans le format choisi.",
     nxformat: |message| format!("nxformat signale : {message}"),
     internal: "Une erreur s’est produite dans Cartlift.",

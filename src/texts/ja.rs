@@ -136,6 +136,8 @@ pub const TEXTS: Texts = Texts {
     output_inside_input: "まとめているフォルダーの中には保存できません。",
     not_enough_space: |needed, free| format!("空き容量が足りません。{needed}必要ですが、空きは{free}です。"),
     title_id_missing: "exefs/main.npdmがないため、どのゲームか分かりません。",
+    no_version: |name| format!("このフォルダーの名前はバージョン番号にしてください: {name}"),
+    is_input: "展開中のファイルを置き換えてしまうため、スキップしました。",
     wrong_input: "選んだ形式には変換できません。",
     nxformat: |message| format!("nxformatからのメッセージ: {message}"),
     internal: "Cartliftの内部で問題が起きました。",

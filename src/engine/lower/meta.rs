@@ -17,6 +17,9 @@ const PATCH: u8 = 0x81;
 const REQUIRED_VERSION: usize = 0x28;
 const CONTENT_SIZE: usize = 0x38;
 
+/// Usual ones have a few kilobytes.
+const LARGEST: u64 = 64 << 20;
+
 pub struct Meta {
     /// With the generation that it will have.
     header: Header,
@@ -42,6 +45,9 @@ impl Meta {
         }
         let key = if section.encryption == Encryption::Plain { None } else { Some(nca.key()?) };
         let source = nca.source();
+        if source.size()? > LARGEST {
+            return Err(Error::damaged("huge meta NCA"));
+        }
         let mut plain = source.read_vec(0, source.size()? as usize)?;
         let data = nca.data(&section, None)?;
         plain[section.range.start as usize..section.range.end as usize].copy_from_slice(&data.read_vec(0, data.size()? as usize)?);

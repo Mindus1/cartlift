@@ -138,7 +138,8 @@ impl ExtractPage {
         let mut out = Vec::new();
         for (index, file) in self.files.iter().enumerate() {
             let state = match &file.state {
-                State::Read(Scan::Titles(_)) => continue,
+                State::Read(Scan::Titles(_, None)) => continue,
+                State::Read(Scan::Titles(_, Some(error))) => note(Tone::Warning, texts.error(error), cx),
                 State::Reading if !self.is_slow => continue,
                 State::Reading => {
                     let lines = v_flex().gap_2().flex_1().child(Skeleton::new().h_4().w(px(240.))).child(Skeleton::new().h_4().w(px(160.)));

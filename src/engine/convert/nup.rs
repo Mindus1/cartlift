@@ -14,15 +14,16 @@ use std::path::Path;
 
 const LARGEST_NPDM: u64 = 1 << 20;
 
-pub fn plan(input: &Path, target: Target) -> Result<Plan> {
+pub fn plan(input: &Path, target: Target, monitor: &Monitor) -> Result<Plan> {
     if !input.is_dir() {
         let size = std::fs::metadata(input)?.len();
-        return Ok(Plan { weight: size, space: size / 4 });
+        return Ok(Plan { weight: size, space: size / 4, packages: Vec::new() });
     }
-    let size = size_of(&read_folder(input, &Monitor::default())?);
+    let packages = read_folder(input, monitor)?;
+    let size = size_of(&packages);
     // An NX goes through a NUP that isn't compressed.
     let space = if target == Target::Nx { size } else { size / 4 };
-    Ok(Plan { weight: size, space })
+    Ok(Plan { weight: size, space, packages })
 }
 
 fn size_of(packages: &[Contents]) -> u64 {
@@ -33,10 +34,11 @@ fn work_folder(result: &Path) -> Result<TemporaryFolder> {
     TemporaryFolder::create(result.parent().ok_or(Error::Internal)?)
 }
 
-pub fn to_nup(input: &Path, result: &Path, weight: u64, monitor: &Monitor) -> Result<()> {
+pub fn to_nup(input: &Path, result: &Path, plan: &Plan, monitor: &Monitor) -> Result<()> {
     let name = display_name(input);
-    if input.is_dir() {
-        return pack_folder(input, &name, result, true, weight, monitor);
+    let weight = plan.weight;
+    if !plan.packages.is_empty() {
+        return write_nup(&plan.packages, &name, result, true, weight, monitor);
     }
     let folder = work_folder(result)?;
     let unpacked = folder.path().join("nx");
@@ -44,19 +46,19 @@ pub fn to_nup(input: &Path, result: &Path, weight: u64, monitor: &Monitor) -> Re
     let stage = monitor.stage(weight / 2, 0);
     nx::unpack(input, &unpacked, monitor)?;
     drop(stage);
-    pack_folder(&unpacked, &name, result, true, weight - weight / 2, monitor)
+    write_nup(&read_folder(&unpacked, monitor)?, &name, result, true, weight - weight / 2, monitor)
 }
 
-fn pack_folder(input: &Path, name: &str, result: &Path, compress: bool, weight: u64, monitor: &Monitor) -> Result<()> {
+fn write_nup(packages: &[Contents], name: &str, result: &Path, compress: bool, weight: u64, monitor: &Monitor) -> Result<()> {
     monitor.step(Step::Packing(name.to_owned()));
-    let packages = read_folder(input, monitor)?;
-    let _stage = monitor.stage(weight, size_of(&packages));
-    NupWriter::write(result, &packages, compress, monitor)
+    let _stage = monitor.stage(weight, size_of(packages));
+    NupWriter::write(result, packages, compress, monitor)
 }
 
-pub fn to_nx(input: &Path, result: &Path, weight: u64, monitor: &Monitor) -> Result<()> {
+pub fn to_nx(input: &Path, result: &Path, plan: &Plan, monitor: &Monitor) -> Result<()> {
     let folder = work_folder(result)?;
     let name = display_name(input);
+    let weight = plan.weight;
     let mut left = weight;
     let mut share = |part: u64| {
         left -= weight / part;
@@ -64,8 +66,8 @@ pub fn to_nx(input: &Path, result: &Path, weight: u64, monitor: &Monitor) -> Res
     };
     // nxformat refuses many programs for the Switch 2 in a folder, but takes them from a NUP.
     let packed = folder.path().join("nup");
-    let nup = if input.is_dir() {
-        pack_folder(input, &name, &packed, false, share(4), monitor)?;
+    let nup = if !plan.packages.is_empty() {
+        write_nup(&plan.packages, &name, &packed, false, share(4), monitor)?;
         packed.as_path()
     } else {
         input

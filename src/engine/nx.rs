@@ -75,11 +75,23 @@ fn watched(
                 std::thread::park_timeout(Duration::from_millis(100));
             }
         });
+        // Also after a panic, or the watcher would never end.
+        let _end = Finished { flag: &is_finished, watcher: watcher.thread() };
         let result = work();
-        is_finished.store(true, Ordering::Release);
-        watcher.thread().unpark();
         if result.is_err() { monitor.check().and(result) } else { result }
     })
+}
+
+struct Finished<'a> {
+    flag: &'a AtomicBool,
+    watcher: &'a std::thread::Thread,
+}
+
+impl Drop for Finished<'_> {
+    fn drop(&mut self) {
+        self.flag.store(true, Ordering::Release);
+        self.watcher.unpark();
+    }
 }
 
 fn own_error(error: WriterError) -> Error {
@@ -95,5 +107,18 @@ fn own_message(message: String) -> Error {
         Error::DiskFull
     } else {
         Error::Nxformat(message)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    #[test]
+    fn a_panic_inside_does_not_hang() {
+        let (monitor, none) = (Monitor::default(), AtomicU64::new(0));
+        let work = || watched(&monitor, &CancellationToken::default(), &none, &none, || panic!("as a test"));
+        assert!(catch_unwind(AssertUnwindSafe(work)).is_err());
     }
 }

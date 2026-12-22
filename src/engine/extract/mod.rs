@@ -8,6 +8,7 @@ use super::keys::KeySet;
 use super::monitor::{Monitor, Step};
 use super::nx;
 use super::paths::{display_name, free_name, stem, without_repetition};
+use super::tree::Inputs;
 use game::{Game, Member};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -43,15 +44,19 @@ impl Extract {
             monitor.check()?;
             let name = display_name(&path);
             monitor.step(Step::Reading(name.clone()));
-            if let Some(input) = monitor.attempt(&name, input::open(&path, keys))? {
+            if let Some(mut input) = monitor.attempt(&name, input::open(&path, keys))? {
+                if let Input::Package(package) = &mut input {
+                    std::mem::take(&mut package.troubles).into_iter().for_each(|error| monitor.problem(&name, error));
+                }
                 inputs.push((path, name, input));
             }
         }
         let games = group(&inputs);
+        let protected = Inputs::new(self.files.iter().map(PathBuf::as_path));
         let nx_files: Vec<&Path> =
             inputs.iter().filter(|(.., input)| matches!(input, Input::Nx)).map(|(path, ..)| path.as_path()).collect();
         let nx_size = |path: &Path| std::fs::metadata(path).map_or(1, |meta| meta.len());
-        let games: Vec<Game> = games.into_iter().map(|(id, members)| Game::new(self, keys, id, members)).collect();
+        let games: Vec<Game> = games.into_iter().map(|(id, members)| Game::new(self, keys, id, members, &protected)).collect();
         monitor.plan(games.iter().map(Game::weight).sum::<u64>() + nx_files.iter().map(|path| nx_size(path)).sum::<u64>());
 
         std::fs::create_dir_all(&self.folder)?;

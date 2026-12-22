@@ -43,13 +43,13 @@ pub fn plan(input: &Path, target: Target, keys: Option<&KeySet>) -> Result<Plan>
         size += nca_size(&package, entry)?;
     }
     if target == Target::Nsp {
-        return Ok(Plan { weight: size, space: size });
+        return Ok(Plan { weight: size, space: size, packages: Vec::new() });
     }
     let keys = keys.ok_or(Error::NoKeys)?;
     let titles = package.title_keys(keys);
     let weight = package.entries.iter().map(|entry| nsz_weight(&package, entry, keys, &titles)).sum();
     // Nobody knows before how well it can be compressed, but this much will be needed.
-    Ok(Plan { weight, space: size / 4 })
+    Ok(Plan { weight, space: size / 4, packages: Vec::new() })
 }
 
 pub fn to_nsp(input: &Path, result: &Path, monitor: &Monitor) -> Result<()> {
@@ -77,13 +77,17 @@ fn with_last_letter(name: &str, letter: char) -> String {
     name
 }
 
+fn copy(package: &Package, entry: &Entry, file: &mut NewFile, monitor: &Monitor) -> Result<()> {
+    monitor.step(Step::Copying(entry.name.clone()));
+    let _stage = monitor.stage(entry.size, entry.size);
+    stream::copy(&mut package.reader(entry)?, file, monitor)?;
+    Ok(())
+}
+
 /// Writes an entry as it was before it was compressed.
 fn write_unpacked(package: &Package, entry: &Entry, file: &mut NewFile, monitor: &Monitor) -> Result<()> {
     if !entry.is_ncz() {
-        monitor.step(Step::Copying(entry.name.clone()));
-        let _stage = monitor.stage(entry.size, entry.size);
-        stream::copy(&mut package.reader(entry)?, file, monitor)?;
-        return Ok(());
+        return copy(package, entry, file, monitor);
     }
     let ncz = Ncz::open(package.read(entry)?)?;
     monitor.step(Step::Unpacking(entry.name.clone()));
@@ -96,7 +100,7 @@ fn write_unpacked(package: &Package, entry: &Entry, file: &mut NewFile, monitor:
 /// An NCA is named by its hash.
 pub fn check_id(entry: &Entry, hash: [u8; 32]) -> Result<()> {
     match from_hex::<16>(entry.id()) {
-        Some(id) if id != hash[..16] => Err(Error::damaged("hash of an unpacked NCA")),
+        Some(id) if id != hash[..16] => Err(Error::damaged("hash of an NCA")),
         _ => Ok(()),
     }
 }
@@ -118,18 +122,18 @@ impl<W: Write> Write for Hashing<W> {
     }
 }
 
-/// An NCA that will become an NCZ. The rest is copied.
+/// An NCA that will become an NCZ, or an NCZ that can be compressed anew. The rest is copied.
 fn is_packable(package: &Package, entry: &Entry, keys: &KeySet, titles: &TitleKeys) -> bool {
-    let nca = || Nca::open(package.read(entry)?, keys, titles);
-    entry.is_nca() && !entry.is_ncz() && nca().is_ok_and(|nca| ncz::is_packable(&nca, entry.size))
+    // The header is all that counts, and an NCZ begins with the one of its NCA.
+    let nca = || Ok::<_, Error>((Nca::open(package.read(entry)?, keys, titles)?, nca_size(package, entry)?));
+    entry.is_nca() && nca().is_ok_and(|(nca, size)| ncz::is_packable(&nca, size))
 }
 
 fn nsz_weight(package: &Package, entry: &Entry, keys: &KeySet, titles: &TitleKeys) -> u64 {
     let pack = |size: u64| size + size / VERIFY_SHARE;
     match nca_size(package, entry) {
         // Unpacked first, then compressed with the level that is wanted now.
-        Ok(size) if entry.is_ncz() => size + pack(size),
-        Ok(size) if is_packable(package, entry, keys, titles) => pack(size),
+        Ok(size) if is_packable(package, entry, keys, titles) => pack(size) + if entry.is_ncz() { size } else { 0 },
         _ => entry.size,
     }
 }
@@ -141,15 +145,16 @@ pub fn to_nsz(input: &Path, result: &Path, level: i32, keys: &KeySet, monitor: &
     let names: Vec<String> = entries.iter().map(|entry| entry.name.clone()).collect();
     let mut writer = PackageWriter::create(result, &names)?;
     for entry in entries {
-        if entry.is_ncz() {
+        let is_packable = is_packable(&package, entry, keys, &titles);
+        if is_packable && entry.is_ncz() {
             let folder = TemporaryFolder::create(result.parent().ok_or(Error::Internal)?)?;
             let nca = unpacked(&package, entry, &folder, keys, &titles, monitor)?;
             add_packed(&mut writer, entry, &nca, level, monitor)?;
-        } else if is_packable(&package, entry, keys, &titles) {
+        } else if is_packable {
             let nca = Nca::open(package.read(entry)?, keys, &titles)?;
             add_packed(&mut writer, entry, &nca, level, monitor)?;
         } else {
-            writer.add(|file| write_unpacked(&package, entry, file, monitor).map(|()| entry.name.clone()))?;
+            writer.add(|file| copy(&package, entry, file, monitor).map(|()| entry.name.clone()))?;
         }
     }
     writer.finish()
