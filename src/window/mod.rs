@@ -61,6 +61,9 @@ pub struct Shell {
     is_quitting: bool,
 }
 
+/// Three renames that a virus scanner holds up.
+const LONGEST_SWAP: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Runs the app until its window is closed.
 pub fn run() {
     let store = Store::in_app_data();
@@ -196,6 +199,10 @@ impl Shell {
 
     /// Closing the window during a job asks first.
     fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.session.read(cx).is_updating {
+            self.quit_after_update(window, cx);
+            return false;
+        }
         if !self.session.read(cx).is_working() {
             return true;
         }
@@ -219,6 +226,24 @@ impl Shell {
                 })
         });
         false
+    }
+
+    /// The program may be without its file for a moment, and that isn't the moment to end.
+    fn quit_after_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.updater.update(cx, |updater, _| updater.cancel());
+        let is_first = self.session.update(cx, |session, _| !std::mem::replace(&mut session.is_quitting, true));
+        if !is_first {
+            return;
+        }
+        cx.spawn_in(window, async move |this, cx| {
+            let end = std::time::Instant::now() + LONGEST_SWAP;
+            // A download that hangs doesn't hear that it was cancelled, but it won't replace anything any more.
+            while std::time::Instant::now() < end && this.read_with(cx, |this, cx| this.session.read(cx).is_updating).unwrap_or(false) {
+                cx.background_executor().timer(std::time::Duration::from_millis(50)).await;
+            }
+            let _ = cx.update(|window, _| window.remove_window());
+        })
+        .detach();
     }
 
     /// For a button that doesn't come from the system, which would ask `may_close` itself.

@@ -361,6 +361,7 @@ This list is for the builds for Windows and Linux and the versions in `Cargo.loc
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustls | 0.23.49 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 |
+| rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 |
 | rustls-webpki | 0.103.17 | ISC |
 | rusty-fork | 0.3.1 | MIT OR Apache-2.0 |
 | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 |
@@ -485,6 +486,7 @@ This list is for the builds for Windows and Linux and the versions in `Cargo.loc
 | windows-strings | 0.4.2 | MIT OR Apache-2.0 |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 |
 | windows-sys | 0.101.0 | MIT OR Apache-2.0 |
+| windows-sys | 0.52.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 |
 | windows-targets | 0.52.6 | MIT OR Apache-2.0 |
 | windows-threading | 0.1.0 | MIT OR Apache-2.0 |
@@ -620,6 +622,7 @@ This list is for the builds for Windows and Linux and the versions in `Cargo.loc
 | object | 0.40.0 | Apache-2.0 OR MIT |
 | oo7 | 0.7.3 | MIT |
 | open | 5.4.5 | MIT |
+| openssl-probe | 0.2.2 | MIT OR Apache-2.0 |
 | option-ext | 0.2.0 | MPL-2.0 |
 | ordered-float | 5.5.1 | MIT |
 | ordered-stream | 0.2.1 | MIT OR Apache-2.0 |
@@ -656,6 +659,7 @@ This list is for the builds for Windows and Linux and the versions in `Cargo.loc
 | rust-embed-impl | 8.14.0 | MIT |
 | rust-i18n-macro | 4.2.4 | MIT |
 | rustc-hash | 1.1.0 | Apache-2.0 OR MIT |
+| rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 |
 | schemars_derive | 1.2.3 | MIT |
 | scoped-tls | 1.0.1 | MIT OR Apache-2.0 |
@@ -2000,6 +2004,15 @@ windows-implement 0.57.0
 windows-interface 0.59.3
   Copyright (c) Microsoft Corporation.
 windows-interface 0.57.0
+  Copyright (c) Microsoft Corporation.
+openssl-probe 0.2.2
+  Copyright (c) 2014 Alex Crichton
+rustls-native-certs 0.8.5
+  Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
+  Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
+rustls-platform-verifier 0.7.1
+  Copyright (c) 2022 1Password
+windows-sys 0.52.0
   Copyright (c) Microsoft Corporation.
 ```
 

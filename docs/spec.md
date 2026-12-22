@@ -163,6 +163,8 @@ On the first start the app looks beside the program and where the table below sa
 - A newer version is a quiet note in the sidebar, which stays until it is installed. A check that nobody asked for fails without a word.
 - On a click the package is fetched beside the program, compared with size and SHA-256, started once with `--version`, and swapped with the running program, which becomes `~cartlift-old.tmp`. Whatever fails, the old version stays. When the new one has its window, it removes the old one.
 - Updates and jobs keep out of each other's way.
+- Closing the window stops a download, and waits for a swap that has begun.
+- An AppImage only counts as ours if the running program is inside of it, because its variables are inherited.
 
 ## What differs between systems
 

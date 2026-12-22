@@ -12,22 +12,36 @@ const OLD: &str = "~cartlift-old.tmp";
 
 const PATIENCE: Duration = Duration::from_secs(30);
 
-/// The file that would be replaced. Nothing if there is none, like for an AppImage that was unpacked.
+/// The file that would be replaced. Nothing if there is none that is surely ours.
 pub fn program() -> Option<PathBuf> {
-    if cfg!(target_os = "linux") {
-        // A link to it stays a link.
-        std::env::var_os("APPIMAGE").and_then(|file| std::fs::canonicalize(file).ok())
+    let running = std::env::current_exe().ok()?;
+    let program = if cfg!(target_os = "linux") {
+        let folder = |name| std::fs::canonicalize(std::env::var_os(name)?).ok();
+        app_image(&running, &folder("APPDIR")?, folder("APPIMAGE")?)?
     } else {
-        std::env::current_exe().ok()
-    }
+        running
+    };
+    // Whoever starts the old version because the new one doesn't work still needs it.
+    (program.file_name()? != OLD).then_some(program)
+}
+
+/// Programs that an AppImage starts inherit its variables, so they may be about another one.
+fn app_image(running: &Path, unpacked: &Path, image: PathBuf) -> Option<PathBuf> {
+    running.starts_with(unpacked).then_some(image)
 }
 
 /// Fetches a package, tries it out and puts it in the place of `program`. The old one stays if anything fails.
-pub fn install(source: &Source, package: &Package, program: &Path, progress: &(dyn Fn(f32) + Sync)) -> Result<(), Trouble> {
+/// `progress` says whether to go on. After a no, `program` isn't touched any more.
+pub fn install(source: &Source, package: &Package, program: &Path, progress: &(dyn Fn(f32) -> bool + Sync)) -> Result<(), Trouble> {
     // Whether that is allowed is known before anything is fetched.
     let folder = program.parent().and_then(|folder| TemporaryFolder::create(folder).ok()).ok_or(Trouble::NoAccess)?;
     let new = unpack(&source.fetch(package, folder.path(), progress)?, folder.path())?;
     try_out(&new, PATIENCE).map_err(|_| Trouble::DoesNotStart)?;
+    // After a power cut it has to be there, because the old one is removed soon.
+    std::fs::OpenOptions::new().write(true).open(&new)?.sync_all()?;
+    if !progress(1.0) {
+        return Err(Trouble::Cancelled);
+    }
     swap(&new, program).map_err(|error| if error.kind() == io::ErrorKind::PermissionDenied { Trouble::NoAccess } else { error.into() })
 }
 
@@ -43,9 +57,16 @@ fn unpack(package: &Path, folder: &Path) -> Result<PathBuf, Trouble> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut command = Command::new(tar());
-    command.arg("-xf").arg(package).arg("-C").arg(folder).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    // It can't open a path with letters that the old code page of Windows lacks, but it can work in such a folder.
+    command
+        .arg("-xf")
+        .arg(package.file_name().unwrap_or_default())
+        .current_dir(folder)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     if !command.creation_flags(CREATE_NO_WINDOW).status()?.success() {
-        return Err(Trouble::Untrusted);
+        return Err(Trouble::DoesNotStart);
     }
     Ok(package.with_extension("").join("Cartlift.exe"))
 }
@@ -82,9 +103,12 @@ fn try_out(program: &Path, patience: Duration) -> io::Result<()> {
 
 /// Virus scanners like to hold a program that was just started for the first time.
 fn rename_patiently(from: &Path, to: &Path) -> io::Result<()> {
-    for _ in 0..20 {
+    const ACCESS_DENIED: i32 = 5;
+    const SHARING_VIOLATION: i32 = 32;
+    let is_held = |error: &io::Error| cfg!(windows) && matches!(error.raw_os_error(), Some(ACCESS_DENIED | SHARING_VIOLATION));
+    for _ in 0..15 {
         match std::fs::rename(from, to) {
-            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => std::thread::sleep(Duration::from_millis(100)),
+            Err(error) if is_held(&error) => std::thread::sleep(Duration::from_millis(100)),
             other => return other,
         }
     }
@@ -94,19 +118,42 @@ fn rename_patiently(from: &Path, to: &Path) -> io::Result<()> {
 /// `new` gets the name of `program`, whatever the user called it.
 fn swap(new: &Path, program: &Path) -> io::Result<()> {
     let old = program.with_file_name(OLD);
-    // A running program can't be overwritten on Windows, but it can get another name.
-    std::fs::rename(program, &old)?;
+    // With a second name for the old one, its first name is never without a program. Windows doesn't replace a
+    // program that is running, so there and on disks without second names it takes two steps.
+    if cfg!(unix) && replace_at_once(new, program, &old).is_ok() {
+        return Ok(());
+    }
+    rename_patiently(program, &old)?;
     let result = rename_patiently(new, program);
     if result.is_err() {
-        std::fs::rename(&old, program)?;
+        rename_patiently(&old, program)?;
     }
     result
+}
+
+fn replace_at_once(new: &Path, program: &Path, old: &Path) -> io::Result<()> {
+    if !new.is_file() {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    if old.is_file() {
+        std::fs::remove_file(old)?;
+    }
+    std::fs::hard_link(program, old)?;
+    if let Err(error) = std::fs::rename(new, program) {
+        std::fs::remove_file(old)?;
+        return Err(error);
+    }
+    // So that the new name survives a power cut, too. The swap itself has worked.
+    if let Some(folder) = program.parent() {
+        let _ = std::fs::File::open(folder).and_then(|folder| folder.sync_all());
+    }
+    Ok(())
 }
 
 /// Removes what the last update left. If that isn't possible, the next start tries again.
 pub fn remove_old(program: &Path) {
     let old = program.with_file_name(OLD);
-    if old.is_file() {
+    if old != program && old.is_file() {
         let _ = std::fs::remove_file(old);
     }
 }
@@ -147,7 +194,8 @@ mod tests {
         folder.write("make/Cartlift-x/LICENSE", "x");
         folder.write("make/Cartlift-x/Cartlift.exe", std::fs::read(tool).unwrap());
         let zip = folder.join("Cartlift-x.zip");
-        let made = Command::new(tar()).args(["-a", "-cf"]).arg(&zip).arg("-C").arg(folder.join("make")).arg("Cartlift-x").status();
+        let mut tar = Command::new(tar());
+        let made = tar.args(["-a", "-cf", "../Cartlift-x.zip", "Cartlift-x"]).current_dir(folder.join("make")).status();
         assert!(made.unwrap().success());
         let data = std::fs::read(&zip).unwrap();
         std::fs::remove_dir_all(folder.join("make")).unwrap();
@@ -160,20 +208,20 @@ mod tests {
         ("Cartlift-x.AppImage".into(), format!("#!/bin/sh\n[ \"$1\" = --version ] || exit 7\nexit {}\n", u8::from(!works)).into())
     }
 
-    fn installed(name: &str, works: bool) -> (Folder, PathBuf, Result<(), Trouble>) {
+    fn installed(name: &str, works: bool, goes_on: fn(f32) -> bool) -> (Folder, PathBuf, Result<(), Trouble>) {
         let (folder, server) = (fixture::folder(name), Server::start());
         let (file, data) = package_file(&folder, works);
         let version = Version::parse("9.0.0").unwrap();
         let package = Package { version, name: file.clone(), size: data.len() as u64, sha256: Sha256::digest(&data).into() };
         server.put(&format!("/v9.0.0/{file}"), Answer::File(data));
         let program = folder.write("Cartlift mine", "old");
-        let result = install(&Source::at(&server.address, [0; 32]), &package, &program, &|_| {});
+        let result = install(&Source::at(&server.address, [0; 32]), &package, &program, &goes_on);
         (folder, program, result)
     }
 
     #[test]
     fn a_package_becomes_the_program() {
-        let (folder, program, result) = installed("install", true);
+        let (folder, program, result) = installed("install 日本語 Игры", true, |_| true);
         result.unwrap();
         assert_eq!(folder.names(), ["Cartlift mine", OLD]);
         assert_ne!(std::fs::read(&program).unwrap(), b"old");
@@ -182,9 +230,36 @@ mod tests {
 
     #[test]
     fn a_program_that_does_not_start_replaces_nothing() {
-        let (folder, _, result) = installed("install-broken", false);
+        let (folder, _, result) = installed("install-broken", false, |_| true);
         assert!(matches!(result, Err(Trouble::DoesNotStart)), "{result:?}");
         assert_eq!(folder.files(), [("Cartlift mine".into(), b"old".to_vec())]);
+    }
+
+    #[test]
+    fn after_a_no_the_program_is_not_touched() {
+        static ASKED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        // The last question comes after the trial start, right before the swap.
+        let until_the_swap = |part: f32| part < 1.0 || ASKED.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0;
+        let (folder, _, result) = installed("install-cancelled", true, until_the_swap);
+        assert!(matches!(result, Err(Trouble::Cancelled)), "{result:?}");
+        assert_eq!(folder.files(), [("Cartlift mine".into(), b"old".to_vec())]);
+    }
+
+    #[test]
+    fn the_way_back_does_not_remove_itself() {
+        let folder = fixture::folder("way-back");
+        let program = folder.write(OLD, "old");
+        remove_old(&program);
+        assert_eq!(folder.names(), [OLD]);
+    }
+
+    #[test]
+    fn variables_of_another_app_image_are_not_ours() {
+        let image = PathBuf::from("/home/me/Editor.AppImage");
+        let of = |running: &str| app_image(Path::new(running), Path::new("/tmp/.mount_Editor"), image.clone());
+        assert_eq!(of("/tmp/.mount_Editor/usr/bin/Cartlift"), Some(image.clone()));
+        assert_eq!(of("/home/me/cartlift/target/release/Cartlift"), None);
+        assert_eq!(of("/tmp/.mount_Editor2/Cartlift"), None);
     }
 
     #[cfg(unix)]
@@ -203,7 +278,7 @@ mod tests {
     fn without_the_right_to_write_nothing_is_fetched() {
         let (folder, server) = (fixture::folder("no-access"), Server::start());
         let package = Package { version: Version::own(), name: "Cartlift-x".into(), size: 1, sha256: [0; 32] };
-        let result = install(&Source::at(&server.address, [0; 32]), &package, &folder.join("missing/Cartlift.exe"), &|_| {});
+        let result = install(&Source::at(&server.address, [0; 32]), &package, &folder.join("missing/Cartlift.exe"), &|_| true);
         assert!(matches!(result, Err(Trouble::NoAccess)));
         assert_eq!(server.asked(), 0);
     }

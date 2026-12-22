@@ -30,6 +30,11 @@ jobs:
             echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version."
             exit 1
           fi
+          # Better now than after half an hour of building.
+          if ! grep -qE '^[0-9a-f]{64}$' assets/update-key.txt; then
+            echo "::error::assets/update-key.txt has no key. .github/new-update-key.sh makes one."
+            exit 1
+          fi
           mkdir notes
           if ! .github/release-notes.sh "$version" > notes/notes.md; then
             echo "::error::CHANGELOG.md says nothing about $version."
@@ -135,14 +140,40 @@ jobs:
           options=(--verify-tag --title "Cartlift ${GITHUB_REF_NAME#v}" --notes-file notes/notes.md)
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" dist/* "${options[@]}"
-      # A release is found through GitHub's "latest". Betas aren't in there, so they look here.
-      - name: Tell the betas
+
+  # A release is found through GitHub's "latest". Betas aren't in there, so they look on the branch `updates`.
+  # It is a job of its own, so that it can be repeated when the release is already out.
+  betas:
+    name: Tell the betas
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # for the branch
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: signed
+      - name: Write the feed, unless it has something newer
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           place="repos/$GH_REPO/contents/beta/update.txt"
-          old=$(gh api "$place?ref=updates" --jq .sha 2> /dev/null || true)
-          options=(-f "message=chore: point betas to $GITHUB_REF_NAME" -f branch=updates -f "content=$(base64 -w 0 dist/update.txt)")
-          if [[ $old =~ ^[0-9a-f]{40}$ ]]; then options+=(-f "sha=$old"); fi
+          version() { tail -n +2 "$1" | jq -r .version; }
+          # 0.2.0-beta.2 comes before 0.2.0, which `sort -V` doesn't know.
+          order() {
+            [[ $1 =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-beta\.([0-9]+))?$ ]] || exit 1
+            printf '%08d%08d%08d%08d' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[5]:-99999999}"
+          }
+          options=(-f "message=chore: point betas to $GITHUB_REF_NAME" -f branch=updates -f "content=$(base64 -w 0 signed/update.txt)")
+          if gh api "$place?ref=updates" > old.json 2> /dev/null; then
+            jq -r .content old.json | base64 -d > old.txt
+            if [[ $(order "$(version signed/update.txt)") < $(order "$(version old.txt)") ]]; then
+              echo "Betas know something newer already."
+              exit 0
+            fi
+            options+=(-f "sha=$(jq -r .sha old.json)")
+          fi
           gh api --silent --method PUT "$place" "${options[@]}"

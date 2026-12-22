@@ -442,3 +442,40 @@ fn jobs_and_updates_keep_out_of_each_others_way(cx: &mut TestAppContext) {
     assert!(app.has("open-downloads", cx) && app.session(cx, Session::may_start));
     assert_eq!(std::fs::read(app.folder.join("program/Cartlift.exe")).unwrap(), b"old");
 }
+
+#[gpui_kit::test]
+fn an_offer_that_is_gone_is_no_alarm(cx: &mut TestAppContext) {
+    let (server, signer) = (Server::start(), Signer::new());
+    server.put("/update.txt", list_of("0.0.1", &signer));
+    let source = Source::at(&server.address, signer.key());
+    let app = open_with("window-update-gone", Language::English, true, source, Some("99.0.0"), cx);
+    app.click("install-update", cx);
+    app.wait_for_updater(cx);
+    assert!(app.updater(cx).read_with(cx, |updater, _| matches!(updater.state, State::UpToDate)));
+    assert!(!app.has("install-update", cx) && app.session(cx, Session::may_start));
+}
+
+#[gpui_kit::test]
+fn a_release_does_not_offer_a_beta_that_somebody_left(cx: &mut TestAppContext) {
+    let nobody = Source::at("http://127.0.0.1:9", [0; 32]);
+    let app = open_with("window-update-beta", Language::English, true, nobody, Some("99.0.0-beta.1"), cx);
+    assert_eq!(app.has("install-update", cx), crate::update::Version::own().is_beta());
+}
+
+#[gpui_kit::test]
+fn closing_during_an_update_waits_until_it_is_safe(cx: &mut TestAppContext) {
+    let app = open_with("window-update-close", Language::English, true, Source::at("http://127.0.0.1:9", [0; 32]), Some("99.0.0"), cx);
+    let session = app.shell.read_with(cx, |shell, _| shell.session.clone());
+    session.update(cx, |session, _| session.is_updating = true);
+    let may_close = |cx: &mut TestAppContext| {
+        cx.update_window(app.window.into(), |_, window, cx| app.shell.update(cx, |shell, cx| shell.may_close(window, cx))).unwrap()
+    };
+    assert!(!may_close(cx) && !may_close(cx));
+    cx.executor().advance_clock(Duration::from_millis(200));
+    cx.run_until_parked();
+    assert_eq!(cx.windows().len(), 1, "the update isn't finished yet");
+    session.update(cx, |session, _| session.is_updating = false);
+    cx.executor().advance_clock(Duration::from_millis(200));
+    cx.run_until_parked();
+    assert!(cx.windows().is_empty());
+}

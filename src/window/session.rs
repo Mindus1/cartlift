@@ -57,6 +57,8 @@ pub struct Session {
     pub run: Option<Run>,
     /// Cartlift is about to be replaced, so nothing else may start.
     pub is_updating: bool,
+    /// The window closes as soon as that can't hurt any more.
+    pub is_quitting: bool,
     store: Store,
     reading_keys: Task<()>,
 }
@@ -74,7 +76,8 @@ impl Session {
             cx.background_spawn(async move { store.write() })
         })
         .detach();
-        let mut this = Self { settings, keys: Keys::None, run: None, is_updating: false, store, reading_keys: Task::ready(()) };
+        let mut this =
+            Self { settings, keys: Keys::None, run: None, is_updating: false, is_quitting: false, store, reading_keys: Task::ready(()) };
         this.read_keys(cx);
         this
     }

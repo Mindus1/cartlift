@@ -212,7 +212,7 @@ impl ExtractPage {
     }
 
     fn output(&self, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let is_busy = self.session.read(cx).is_working() && !self.session.read(cx).is_working_for(Origin::Extract);
+        let is_busy = !self.session.read(cx).may_start() && !self.session.read(cx).is_working_for(Origin::Extract);
         let start = Button::new("start")
             .primary()
             .label(texts.start_extract)
