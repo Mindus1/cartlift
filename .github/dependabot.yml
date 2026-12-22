@@ -1,0 +1,10 @@
+# Only the actions. Libraries are updated by hand, because THIRD-PARTY.md has to change with them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
