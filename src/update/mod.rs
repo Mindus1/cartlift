@@ -1,8 +1,14 @@
 //! Looks for a newer version of Cartlift and puts it in the place of this one. It doesn't know the window.
 
+mod install;
 mod list;
+#[cfg(test)]
+pub(crate) mod server;
+mod source;
 
+pub use install::{install, program, remove_old};
 pub use list::{Package, read};
+pub use source::Source;
 
 use crate::engine::error::Error;
 
