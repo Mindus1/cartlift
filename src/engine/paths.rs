@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 /// A relative path from a name inside a package, with `/` between folders. Nothing if Windows can't
 /// have it or if it would lead out of the folder.
 pub fn safe_path(name: &str) -> Option<PathBuf> {
-    let name = name.strip_prefix('/').unwrap_or(name);
     name.split('/').map(|part| is_safe_part(part).then_some(part)).collect()
 }
 
@@ -111,7 +110,7 @@ mod tests {
 
     #[test]
     fn usual_names_become_paths() {
-        assert_eq!(safe_path("/data/a.bin").unwrap(), Path::new("data").join("a.bin"));
+        assert_eq!(safe_path("data/a.bin").unwrap(), Path::new("data").join("a.bin"));
         for name in ["a", ".hidden", "Pokémon/日本語.txt", "console.txt", "com10", "auxiliary/nul_"] {
             assert!(safe_path(name).is_some(), "{name}");
         }
@@ -121,6 +120,7 @@ mod tests {
     fn names_that_lead_elsewhere_or_cannot_be_are_refused() {
         for name in [
             "",
+            "/a",
             "/",
             "//a",
             "a//b",

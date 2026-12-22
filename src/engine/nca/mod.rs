@@ -12,7 +12,7 @@ use super::Source;
 use super::crypto::{Ctr, Key};
 use super::error::{Error, Result};
 use super::keys::{KeySet, TitleKeys};
-use layers::{Combined, Decrypted, DecryptedByRange, Unpacked, Zeros, shared};
+use layers::{Checked, Combined, Decrypted, DecryptedByRange, Unpacked, Zeros, shared};
 use libhac::SubStorage;
 
 /// How the sections of an NCA can be read.
@@ -71,8 +71,13 @@ impl Nca {
     /// The file system of a section. An update needs the same section of the game, as `data` gives it.
     pub fn content(&self, section: &Section, game: Option<Source>) -> Result<Source> {
         let data = self.data(section, game)?;
-        let size = section.content.end - section.content.start;
-        let content = shared(SubStorage::new(data, section.content.start, size)?);
+        let content: Source = if section.sparse.is_none() {
+            shared(Checked::new(data, section)?)
+        } else {
+            // The hashes are for what is missing, too.
+            let size = section.content.end - section.content.start;
+            shared(SubStorage::new(data, section.content.start, size)?)
+        };
         match &section.compression {
             Some(table) => Ok(shared(Unpacked::new(content, table)?)),
             None => Ok(content),

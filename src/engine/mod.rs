@@ -1,18 +1,24 @@
 //! Everything that works on packages. It doesn't know the window.
 
+pub mod contents;
 pub mod control;
 pub mod crypto;
 pub mod error;
+pub mod extract;
 pub mod firmware;
+pub mod input;
 pub mod keys;
 pub mod monitor;
 pub mod nca;
 pub mod ncz;
+pub mod nup;
+pub mod nx;
 pub mod output;
 pub mod package;
 pub mod paths;
 pub mod stream;
 pub mod titles;
+pub mod tree;
 
 #[cfg(test)]
 pub mod fixture;

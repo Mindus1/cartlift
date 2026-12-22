@@ -122,6 +122,7 @@ impl SectionSpec {
         let mut section = Self::new(1, 2, [padded(hashes.clone(), 0x200), content.clone()].concat());
         section.header[0x08..0x28].copy_from_slice(&Sha256::digest(&hashes));
         section.header[0x28..0x2C].copy_from_slice(&(BLOCK as u32).to_le_bytes());
+        section.put(0x30, 0);
         section.put(0x38, hashes.len() as u64);
         section.put(0x40, content_at as u64);
         section.put(0x48, content.len() as u64);
@@ -132,12 +133,16 @@ impl SectionSpec {
         Self::integrity(super::romfs(files))
     }
 
-    /// Any content behind something that stands for the levels of hashes.
+    /// Any content below the hashes of its blocks. The levels above those aren't there.
     pub fn integrity(content: Vec<u8>) -> Self {
-        const HASHES: usize = 0x400;
-        let mut section = Self::new(0, 3, [vec![0xAA; HASHES], content.clone()].concat());
-        section.put(0x18 + 5 * 0x18, HASHES as u64);
+        const BLOCK: usize = 0x400;
+        let hash = |block: &[u8]| Sha256::digest(padded(block.to_vec(), BLOCK)).to_vec();
+        let hashes: Vec<u8> = content.chunks(BLOCK).flat_map(hash).collect();
+        let content_at = hashes.len().next_multiple_of(0x200);
+        let mut section = Self::new(0, 3, [padded(hashes, 0x200), content.clone()].concat());
+        section.put(0x18 + 5 * 0x18, content_at as u64);
         section.put(0x20 + 5 * 0x18, content.len() as u64);
+        section.put(0x28 + 5 * 0x18, BLOCK.trailing_zeros().into());
         section
     }
 

@@ -21,10 +21,14 @@ pub enum Error {
     MissingKey(String),
     /// The header of an NCA is nonsense after decryption: a wrong `header_key` or a broken file.
     Unreadable,
-    /// `prod.keys` can't be used.
+    /// `prod.keys` isn't one.
     BadKeyFile,
+    /// A package needs keys and there is no `prod.keys` that works.
+    NoKeys,
     /// There is nothing in the input that could be worked on.
     NothingInside,
+    /// The job ended without a single result.
+    NothingWritten,
     /// An update that needs the game it belongs to.
     GameMissing,
     /// An NCA that the package lists but doesn't contain.

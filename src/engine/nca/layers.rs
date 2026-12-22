@@ -6,8 +6,9 @@ use super::super::crypto::{Ctr, Key};
 use super::super::error::{Error, Result};
 use super::bucket::{Entry, Ranges};
 use super::header::{u32_at, u64_at};
-use super::section::{Section, Table};
-use libhac::ReadAt;
+use super::section::{Hashes, Section, Table};
+use libhac::{ReadAt, SubStorage};
+use sha2::{Digest, Sha256};
 use std::sync::Arc;
 
 /// Endless zeros, for what a sparse section leaves out.
@@ -124,6 +125,63 @@ impl ReadAt for Combined {
     }
     fn size(&self) -> libhac::Result<u64> {
         Ok(self.ranges.end())
+    }
+}
+
+/// The content of a section. Whatever is read of it is compared with its hashes.
+pub struct Checked {
+    content: Source,
+    hashes: Source,
+    block_size: u64,
+    is_padded: bool,
+}
+
+impl Checked {
+    /// `data` is the whole section.
+    pub fn new(data: Source, section: &Section) -> Result<Self> {
+        let size = section.content.end - section.content.start;
+        let Hashes { offset, block_size, is_padded } = section.hashes;
+        let hashes = shared(SubStorage::new(data.clone(), offset, size.div_ceil(block_size) * HASH as u64)?);
+        let content = shared(SubStorage::new(data, section.content.start, size)?);
+        Ok(Self { content, hashes, block_size, is_padded })
+    }
+
+    fn hash(&self, block: &[u8]) -> [u8; HASH] {
+        let mut hasher = Sha256::new_with_prefix(block);
+        let missing = self.block_size as usize - block.len();
+        if self.is_padded && missing > 0 {
+            hasher.update(vec![0; missing]);
+        }
+        hasher.finalize().into()
+    }
+}
+
+const HASH: usize = 0x20;
+
+impl ReadAt for Checked {
+    fn read_at(&self, offset: u64, buffer: &mut [u8]) -> libhac::Result<()> {
+        let size = self.content.size()?;
+        let end = offset.checked_add(buffer.len() as u64).filter(|end| *end <= size);
+        let end = end.ok_or(Error::damaged("read behind the content"))?;
+        if buffer.is_empty() {
+            return Ok(());
+        }
+        let first = offset / self.block_size;
+        let start = first * self.block_size;
+        let blocks_end = end.next_multiple_of(self.block_size).min(size);
+        let blocks = self.content.read_vec(start, (blocks_end - start) as usize)?;
+        let count = end.div_ceil(self.block_size) - first;
+        let hashes = self.hashes.read_vec(first * HASH as u64, count as usize * HASH)?;
+        let mut pairs = blocks.chunks(self.block_size as usize).zip(hashes.chunks_exact(HASH));
+        if pairs.any(|(block, hash)| self.hash(block) != hash) {
+            return Err(Error::damaged("hash of a block").into());
+        }
+        let from = (offset - start) as usize;
+        buffer.copy_from_slice(&blocks[from..from + buffer.len()]);
+        Ok(())
+    }
+    fn size(&self) -> libhac::Result<u64> {
+        self.content.size()
     }
 }
 

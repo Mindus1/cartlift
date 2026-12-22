@@ -4,6 +4,9 @@ use super::super::error::{Error, Result};
 use super::header::{array_at, u32_at, u64_at};
 use std::ops::Range;
 
+/// An ExeFS may have 64 KiB, a meta NCA 4 KiB and a RomFS 16 KiB.
+const LARGEST_BLOCK: u32 = 1 << 24;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FileSystem {
     RomFs,
@@ -35,6 +38,15 @@ pub struct Sparse {
     pub generation: u16,
 }
 
+/// SHA-256 hashes of the blocks of the content.
+#[derive(Clone, Debug)]
+pub struct Hashes {
+    pub offset: u64,
+    pub block_size: u64,
+    /// Whether the last block is hashed with zeros up to its full size.
+    pub is_padded: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct Section {
     /// In the NCA. For a sparse section the virtual range.
@@ -45,6 +57,7 @@ pub struct Section {
     pub counter: u64,
     /// The file system without the hashes above it.
     pub content: Range<u64>,
+    pub hashes: Hashes,
     pub indirect: Option<Table>,
     pub ctr_ex: Option<Table>,
     pub sparse: Option<Sparse>,
@@ -60,12 +73,14 @@ impl Section {
             other => return Err(Error::Unsupported(format!("file system {other}").into())),
         };
         let generation = u16::from_le_bytes(array_at(raw, 0x170));
+        let (hashes, content) = content(raw)?;
         Ok(Self {
             range,
             file_system,
             encryption: encryption(raw[4])?,
             counter: u64_at(raw, 0x140),
-            content: content(raw)?,
+            content,
+            hashes,
             indirect: table(raw, 0x100)?,
             ctr_ex: table(raw, 0x120)?,
             sparse: (generation != 0)
@@ -99,16 +114,23 @@ fn encryption(kind: u8) -> Result<Encryption> {
     }
 }
 
-fn content(raw: &[u8; 0x200]) -> Result<Range<u64>> {
-    let (offset, size) = match raw[3] {
-        // The hash table comes first, then the content.
-        2 => (u64_at(raw, 0x40), u64_at(raw, 0x48)),
-        // Six levels of 0x18 bytes, the last is the content.
-        3 => (u64_at(raw, 0x18 + 5 * 0x18), u64_at(raw, 0x20 + 5 * 0x18)),
+fn content(raw: &[u8; 0x200]) -> Result<(Hashes, Range<u64>)> {
+    let (hashes_at, offset, size, block_size) = match raw[3] {
+        // One table of hashes, then the content.
+        2 => (u64_at(raw, 0x30), u64_at(raw, 0x40), u64_at(raw, 0x48), u32_at(raw, 0x28)),
+        // Six levels of 0x18 bytes. The last is the content, the one before has its hashes.
+        3 => {
+            let level = |number: usize| 0x18 + (number - 1) * 0x18;
+            let block_size = 1u32.checked_shl(u32_at(raw, level(6) + 0x10)).unwrap_or(0);
+            (u64_at(raw, level(5)), u64_at(raw, level(6)), u64_at(raw, level(6) + 8), block_size)
+        }
         other => return Err(Error::Unsupported(format!("section hash {other}").into())),
     };
+    if !(0x10..=LARGEST_BLOCK).contains(&block_size) {
+        return Err(Error::damaged("block size of the hashes"));
+    }
     let end = offset.checked_add(size).ok_or(Error::damaged("content range"))?;
-    Ok(offset..end)
+    Ok((Hashes { offset: hashes_at, block_size: block_size.into(), is_padded: raw[3] == 3 }, offset..end))
 }
 
 fn table(raw: &[u8; 0x200], at: usize) -> Result<Option<Table>> {
