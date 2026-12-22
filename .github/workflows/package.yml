@@ -5,8 +5,10 @@ on:
   # The release takes its files from here.
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: [feat/mac]
   pull_request:
-    paths: ["linux/**", .github/workflows/package.yml, .github/workflows/release.yml, build.rs, rust-toolchain.toml]
+    paths: ["linux/**", mac/*.sh, mac/project.yml, "mac/homebrew/**", .github/workflows/package.yml, .github/workflows/release.yml, build.rs, rust-toolchain.toml]
 
 permissions: {}
 
@@ -85,6 +87,89 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  mac:
+    name: Build for macOS
+    # With the newest SDK, which decides how the app looks on the newest macOS.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust as rust-toolchain.toml says
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Build and pack
+        run: mac/build.sh "$(.github/version.sh)" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-mac
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  start-mac:
+    name: Start on ${{ matrix.runner }}
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-mac
+          path: dist
+      - run: mac/check.sh dist/*.dmg
+
+  update-mac:
+    name: Update itself on ${{ matrix.runner }}
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-mac
+          path: dist
+      - run: mac/update-test.sh dist/*.dmg
+
+  homebrew:
+    name: Install with Homebrew
+    needs: mac
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-mac
+          path: dist
+      - run: mac/homebrew/check.sh dist/*.dmg
 
   start-windows:
     name: Start on Windows

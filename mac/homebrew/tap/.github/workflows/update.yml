@@ -1,0 +1,62 @@
+# Writes the cask for the newest release of Cartlift, tries it out on a Mac, and only then puts it here.
+name: Update
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: update
+
+jobs:
+  cask:
+    name: Write the cask
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Look for a new release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: Mindus1/cartlift
+        run: |
+          tag=$(gh api "repos/$FROM/releases/latest" --jq .tag_name)
+          version=${tag#v}
+          image="Cartlift-$tag-macos-universal.dmg"
+          gh release download "$tag" --repo "$FROM" --pattern SHA256SUMS --pattern "$image" --dir "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP" && grep -F "  $image" SHA256SUMS | shasum -a 256 --check)
+          # GitHub's record says that the release workflow of Cartlift made this file.
+          gh attestation verify "$RUNNER_TEMP/$image" --repo "$FROM"
+          mkdir -p "$RUNNER_TEMP/source"
+          for file in cartlift.rb fill.sh; do
+            gh api "repos/$FROM/contents/mac/homebrew/$file?ref=$tag" -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/source/$file"
+          done
+          bash "$RUNNER_TEMP/source/fill.sh" "$version" "$(shasum -a 256 "$RUNNER_TEMP/$image" | cut -d ' ' -f 1)" > Casks/cartlift.rb
+          git add Casks/cartlift.rb
+          if git diff --cached --quiet; then echo "Nothing new."; else echo "version=$version" >> "$GITHUB_OUTPUT"; fi
+      - name: Try it out
+        if: steps.release.outputs.version != ''
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          brew tap-new --no-git cartlift/check > /dev/null
+          tap=$(brew --repository cartlift/check)
+          mkdir -p "$tap/Casks"
+          cp Casks/cartlift.rb "$tap/Casks/"
+          brew style "$tap/Casks/cartlift.rb"
+          brew install --cask cartlift/check/cartlift
+          codesign --verify --deep --strict /Applications/Cartlift.app
+      - name: Put it here
+        if: steps.release.outputs.version != ''
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "cartlift $VERSION"
+          git push
