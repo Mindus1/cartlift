@@ -1,8 +1,8 @@
 # Cartlift: what it is and does
 
-Cartlift is a desktop app for Windows that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust with GPUI Kit. One exe, no installer, no command line.
+Cartlift is a desktop app for Windows that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust with GPUI Kit. It is one exe without an installer or a command line.
 
-This document says **what** the app does and which facts about file formats it needs. **How** it is built is up to whoever builds it: names, structure, wording and algorithms are not given here.
+This document says what the app does and which facts about file formats it needs. Names, structure, wording and algorithms are up to whoever builds it.
 
 ## Ground rules for building it
 
@@ -140,13 +140,13 @@ On the first start the app looks beside the exe, in `%USERPROFILE%\.switch` and 
 
 **Look:** calm and exact. Neutral surfaces, one accent (cobalt blue) for the main button, the chosen page and progress. Green, amber and red only mean done, problem and failed. Colors come from `themes/cartlift.json` through the theme, in light and dark. No gradients, glows, shadows or decoration. A 4 px grid. Everything from GPUI Kit where it has it. Paths, IDs and the log are monospaced. Text has a contrast of 4.5:1.
 
-**Extract:** empty, it is one large area to drop files on, with a button to choose them. Files can be dropped anywhere on the page. With files, there is a card for each game: icon, name, title ID, version, and a row each for game, update (with its version) and DLC (with their number) with the file it comes from. A file is named once and removed with one button; further rows say that it is the same file. Below: what to extract, the output folder, about how much space it takes and how much is free, and the start button. What can't be had is disabled and says why. A file that can't be read stands there with the reason; an NX stands there by its name. While files are being read, a skeleton shows after 200 ms.
+**Extract:** empty, it is one large area to drop files on, with a button to choose them. Files can be dropped anywhere on the page. With files, there is a card for each game: icon, name, title ID, version, and a row each for game, update (with its version) and DLC (with their number) with the file it comes from. A file is named once and removed with one button; further rows say that it is the same file. Below: what to extract, the output folder, about how much space it takes and how much is free, and the start button. What can't be had is disabled and says why. A file that can't be read stands there with the reason, in red unless only the keys are missing, which the page explains once; an NX stands there by its name. While files are being read, a skeleton shows after 200 ms.
 
 **Convert:** the target (NSP, NSZ, NUP, NX), the level only for NSZ, the files with their state, the output folder, the start button. A file that doesn't fit the target says so before the start, and one whose result replaces a file says which.
 
-**Firmware:** what it does and its limits (needs signature patches, a game may still crash, not tried on a console), the files, the firmware, whether to lower the required version, the output folder, the start button.
+**Firmware:** what it does and its limits (needs signature patches, a game may still crash, not tried on a console) under one warning sign, the files, the firmware, whether to lower the required version, the output folder, the start button.
 
-**Settings:** the key files with what they are good for ("up to firmware …"), the language, the appearance (as Windows, light, dark), the version. Changes count at once.
+**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as Windows, light, dark), the version. Changes count at once.
 
 **The job bar:** step, percent, bar, cancel, and the log on demand. Afterwards the result in one line, the first problems, a button to open the output folder, and one to close it. No message boxes. Closing the window during a job asks first; then the job is stopped, cleans up, and the app ends.
 

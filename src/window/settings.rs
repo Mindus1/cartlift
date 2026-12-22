@@ -62,7 +62,7 @@ impl SettingsPage {
             .outline()
             .small()
             .flex_none()
-            .label(texts.change)
+            .label(if path.is_some() { texts.change } else { texts.choose })
             .accessibility_label((texts.choose_file)(name))
             .on_click(cx.listener(move |this, _, window, cx| {
                 let set: fn(&mut crate::settings::Settings, PathBuf) =
@@ -72,19 +72,14 @@ impl SettingsPage {
         let drop = cx.listener(|this, _, _, cx| {
             this.session.update(cx, |session, cx| session.change(|settings| settings.title_keys = None, cx));
         });
-        let place = path.map_or(texts.keys_not_chosen.to_owned(), |path| path.display().to_string());
+        let place = match path {
+            Some(path) => mono(SharedString::from(format!("path-{name}")), path.display().to_string(), cx).into_any_element(),
+            None => muted(texts.keys_not_chosen, cx).into_any_element(),
+        };
         h_flex()
             .p_4()
             .gap_4()
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .gap_1()
-                    .child(div().text_sm().font_medium().child(name))
-                    .child(mono(SharedString::from(format!("path-{name}")), place, cx))
-                    .child(state),
-            )
+            .child(v_flex().flex_1().min_w_0().gap_1().child(div().text_sm().font_medium().child(name)).child(place).child(state))
             .when(forget, |this| this.child(remove_button("forget", (texts.forget_file)(name), false, drop)))
             .child(choose)
     }

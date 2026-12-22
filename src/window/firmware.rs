@@ -145,12 +145,10 @@ impl FirmwarePage {
     }
 
     fn about(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        v_flex()
-            .gap_2()
-            .child(div().text_sm().child(texts.firmware_about))
-            .child(note(Tone::Warning, texts.firmware_signature, cx))
-            .child(note(Tone::Warning, texts.firmware_crash, cx))
-            .child(note(Tone::Warning, texts.firmware_untested, cx))
+        let limits = [texts.firmware_signature, texts.firmware_crash, texts.firmware_untested];
+        // One sign for all of them, or nothing stands out.
+        let limits = v_flex().gap_1().text_color(cx.theme().foreground).children(limits.map(|limit| div().child(limit)));
+        v_flex().gap_2().child(div().text_sm().child(texts.firmware_about)).child(note(Tone::Warning, limits, cx))
     }
 
     fn choices(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
