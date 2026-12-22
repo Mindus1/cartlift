@@ -2,15 +2,18 @@
 
 pub mod contents;
 pub mod control;
+pub mod convert;
 pub mod crypto;
 pub mod error;
 pub mod extract;
 pub mod firmware;
 pub mod input;
+pub mod job;
 pub mod keys;
 pub mod monitor;
 pub mod nca;
 pub mod ncz;
+pub mod npdm;
 pub mod nup;
 pub mod nx;
 pub mod output;
