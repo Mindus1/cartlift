@@ -27,6 +27,7 @@ This list is for the builds for Windows and Linux and the versions in `Cargo.loc
 - **zstd** (the C library inside `zstd-sys`): BSD-3-Clause, Copyright (c) Meta Platforms, Inc. and affiliates.
 - **Lucide** (the icons inside `gpui-kit-assets`): ISC, see below.
 - **libxkbcommon**, **libxkbcommon-x11** and **libxcb-xkb** (only in the AppImage for Linux): MIT and similar licenses. Their texts are beside this file in the AppImage.
+- **AppImage runtime** 20251108 (the beginning of the AppImage, which opens it): MIT. It contains musl, libfuse (LGPL-2.1), squashfuse and other libraries, which `appimage-runtime.txt` lists with their licenses. It is used as it is, and its source with a way to build it is at <https://github.com/AppImage/type2-runtime/tree/20251108>.
 
 ## All libraries
 

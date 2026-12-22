@@ -17,6 +17,7 @@ fetch() {
 
 # The program looks for the libraries beside it, and so do these for each other. LD_LIBRARY_PATH would
 # also reach the programs that Cartlift starts.
+# shellcheck disable=SC2016 # The loader expands $ORIGIN.
 export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS='-C link-arg=-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib'
 cargo build --release --locked
 
@@ -41,5 +42,8 @@ fetch appimagetool https://github.com/AppImage/appimagetool/releases/download/1.
 fetch runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
   2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 chmod +x "$work/appimagetool"
+fetch runtime.txt https://raw.githubusercontent.com/AppImage/type2-runtime/20251108/LICENSE \
+  aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1
+cp "$work/runtime.txt" "$app/usr/share/doc/cartlift/appimage-runtime.txt"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$work/appimagetool" --no-appstream --runtime-file "$work/runtime" \
   "$app" "$out/Cartlift-v$version-linux-x64.AppImage"
