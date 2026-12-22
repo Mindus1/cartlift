@@ -97,6 +97,7 @@ pub const TEXTS: Texts = Texts {
     updates_available: |version| format!("Cartlift {version} ist verfügbar"),
     updates_install: "Jetzt aktualisieren",
     updates_installing: "Wird aktualisiert",
+    updates_restarts: "Cartlift startet danach neu.",
     updates_news: "Was ist neu?",
     updates_page: "Download-Seite öffnen",
     updates_offline: "GitHub ist gerade nicht erreichbar.",

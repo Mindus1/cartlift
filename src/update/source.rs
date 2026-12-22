@@ -58,7 +58,8 @@ impl Source {
     }
 
     /// Fetches a package into `folder`. It only gets its name if it is what was signed.
-    pub fn fetch(&self, package: &Package, folder: &Path, progress: &(dyn Fn(f32) + Sync)) -> Result<PathBuf, Trouble> {
+    /// `progress` says whether to go on.
+    pub fn fetch(&self, package: &Package, folder: &Path, progress: &(dyn Fn(f32) -> bool + Sync)) -> Result<PathBuf, Trouble> {
         let url = format!("{}/v{}/{}", self.packages, package.version, package.name);
         let mut answer = self.get(&url, PATIENCE_FOR_A_PACKAGE)?.take(package.size + 1);
         let target = folder.join(&package.name);
@@ -72,7 +73,9 @@ impl Source {
             done += length as u64;
             hasher.update(&buffer[..length]);
             file.write_all(&buffer[..length])?;
-            progress((done as f32 / package.size as f32).min(1.0));
+            if !progress((done as f32 / package.size as f32).min(1.0)) {
+                return Err(Trouble::Cancelled);
+            }
         }
         if done != package.size || <[u8; 32]>::from(hasher.finalize()) != package.sha256 {
             return Err(Trouble::Untrusted);
@@ -88,10 +91,17 @@ impl Source {
             // Without a version, because nobody has to know which one somebody uses.
             .user_agent("Cartlift")
             .timeout_global(Some(patience))
+            .tls_config(ureq::tls::TlsConfig::builder().root_certs(trusted()).build())
             .build();
         let answer = ureq::Agent::new_with_config(config).get(url).call().map_err(|_| Trouble::Offline)?;
         Ok(answer.into_body().into_reader())
     }
+}
+
+/// Virus scanners and companies that look into HTTPS add their own authority to Windows. What is fetched has our
+/// signature anyway. Linux has no such place that every distribution agrees on.
+fn trusted() -> ureq::tls::RootCerts {
+    if cfg!(windows) { ureq::tls::RootCerts::PlatformVerifier } else { ureq::tls::RootCerts::WebPki }
 }
 
 #[cfg(test)]
@@ -115,7 +125,7 @@ mod tests {
     fn fetch(name: &str, signed: &[u8], answer: Answer) -> (Result<PathBuf, Trouble>, Files) {
         let (folder, server) = (fixture::folder(name), Server::start());
         server.put("/v9.0.0/Cartlift-x", answer);
-        let result = Source::at(&server.address, [0; 32]).fetch(&package(signed), &folder, &|_| {});
+        let result = Source::at(&server.address, [0; 32]).fetch(&package(signed), &folder, &|_| true);
         (result, folder.files())
     }
 
@@ -144,7 +154,12 @@ mod tests {
         let (folder, server) = (fixture::folder("progress"), Server::start());
         server.put("/v9.0.0/Cartlift-x", Answer::File(vec![1; 500_000]));
         let seen = std::sync::Mutex::new(Vec::new());
-        Source::at(&server.address, [0; 32]).fetch(&package(&[1; 500_000]), &folder, &|part| seen.lock().unwrap().push(part)).unwrap();
+        Source::at(&server.address, [0; 32])
+            .fetch(&package(&[1; 500_000]), &folder, &|part| {
+                seen.lock().unwrap().push(part);
+                true
+            })
+            .unwrap();
         let seen = seen.into_inner().unwrap();
         assert!(seen.is_sorted() && seen.len() > 1 && seen.last() == Some(&1.0));
     }
@@ -171,5 +186,22 @@ mod tests {
     fn github_is_only_asked_through_https() {
         let source = Source::github();
         assert!(source.list.starts_with("https://") && source.packages.starts_with("https://"));
+    }
+
+    #[test]
+    fn a_download_can_be_cancelled() {
+        let (folder, server) = (fixture::folder("cancel-fetch"), Server::start());
+        server.put("/v9.0.0/Cartlift-x", Answer::File(vec![1; 500_000]));
+        let result = Source::at(&server.address, [0; 32]).fetch(&package(&[1; 500_000]), &folder, &|part| part < 0.2);
+        assert!(matches!(result, Err(Trouble::Cancelled)) && folder.names().is_empty());
+    }
+
+    #[test]
+    #[ignore = "needs the internet"]
+    fn github_answers() {
+        let mut page = String::new();
+        let url = "https://github.com/Mindus1/cartlift/releases/download/v0.1.1/SHA256SUMS";
+        Source::github().get(url, PATIENCE_FOR_THE_LIST).unwrap().read_to_string(&mut page).unwrap();
+        assert!(page.contains("Cartlift-v0.1.1-windows-x64.zip"));
     }
 }

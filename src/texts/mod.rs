@@ -195,6 +195,8 @@ pub struct Texts {
     pub updates_available: With,
     pub updates_install: &'static str,
     pub updates_installing: &'static str,
+    /// Below the version, before somebody clicks.
+    pub updates_restarts: &'static str,
     pub updates_news: &'static str,
     pub updates_page: &'static str,
     pub updates_offline: &'static str,

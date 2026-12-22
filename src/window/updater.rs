@@ -4,7 +4,7 @@ use super::parts::{Tone, card, heading, muted, note};
 use super::session::Session;
 use crate::settings::Updates;
 use crate::texts::Texts;
-use crate::update::{self, Source, Trouble, Version};
+use crate::update::{self, Package, Source, Trouble, Version};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::progress::Progress;
@@ -13,12 +13,11 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, Entity, Task, div};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const DAY: u64 = 24 * 60 * 60;
 const REFRESH: Duration = Duration::from_millis(100);
-const DOWNLOADS: &str = "https://github.com/Mindus1/cartlift/releases/latest";
 
 #[derive(Debug)]
 pub enum State {
@@ -37,18 +36,21 @@ pub struct Updater {
     program: Option<PathBuf>,
     pub state: State,
     working: Task<()>,
+    /// Set to stop a download.
+    cancelled: Arc<AtomicBool>,
 }
 
 impl Updater {
     pub fn new(session: Entity<Session>, source: Source, program: Option<PathBuf>, cx: &mut Context<Self>) -> Self {
         cx.observe(&session, |_, _, cx| cx.notify()).detach();
-        Self { session, source, program, state: State::Idle, working: Task::ready(()) }
+        Self { session, source, program, state: State::Idle, working: Task::ready(()), cancelled: Arc::default() }
     }
 
     /// The newer version that is known.
     pub fn available(&self, cx: &Context<Self>) -> Option<Version> {
-        let newest = Version::parse(self.session.read(cx).settings.updates.newest.as_deref()?)?;
-        Some(newest).filter(|version| *version > Version::own())
+        let (newest, own) = (Version::parse(self.session.read(cx).settings.updates.newest.as_deref()?)?, Version::own());
+        // Somebody who went back from a beta to a release doesn't want the next beta.
+        (newest > own && (own.is_beta() || !newest.is_beta())).then_some(newest)
     }
 
     /// Once a day, unless the user doesn't want that.
@@ -72,12 +74,7 @@ impl Updater {
             let _ = this.update(cx, |this, cx| {
                 this.state = match newest {
                     Ok(package) => {
-                        let newest = package.map(|package| package.version.to_string());
-                        let remember = |settings: &mut crate::settings::Settings| {
-                            settings.updates.newest = newest;
-                            settings.updates.checked = now();
-                        };
-                        this.session.update(cx, |session, cx| session.change(remember, cx));
+                        this.remember(package.as_ref(), cx);
                         if this.available(cx).is_some() { State::Idle } else { State::UpToDate }
                     }
                     Err(trouble) if is_asked => State::Failed(trouble),
@@ -88,6 +85,20 @@ impl Updater {
         });
     }
 
+    fn remember(&self, package: Option<&Package>, cx: &mut Context<Self>) {
+        let newest = package.map(|package| package.version.to_string());
+        let remember = |settings: &mut crate::settings::Settings| {
+            settings.updates.newest = newest;
+            settings.updates.checked = now();
+        };
+        self.session.update(cx, |session, cx| session.change(remember, cx));
+    }
+
+    /// Stops a download. If the program is being replaced already, that goes on to its end.
+    pub fn cancel(&mut self) {
+        self.cancelled.store(true, Ordering::Relaxed);
+    }
+
     pub fn install(&mut self, cx: &mut Context<Self>) {
         let Some(program) = self.program.clone().filter(|_| self.session.read(cx).may_start()) else { return };
         self.state = State::Installing(0.0);
@@ -95,13 +106,20 @@ impl Updater {
             session.is_updating = true;
             cx.notify();
         });
+        self.cancelled = Arc::default();
         let progress = Arc::new(AtomicU32::new(0));
         let install = cx.background_spawn({
-            let (source, program, progress) = (self.source.clone(), program.clone(), progress.clone());
+            let (source, program) = (self.source.clone(), program.clone());
+            let (progress, cancelled) = (progress.clone(), self.cancelled.clone());
             async move {
-                // What is known may be a day old.
-                let package = source.newest()?.filter(|package| package.version > Version::own()).ok_or(Trouble::Untrusted)?;
-                update::install(&source, &package, &program, &|part| progress.store(part.to_bits(), Ordering::Relaxed))
+                // What is known may be a day old, and then there may be nothing newer any more.
+                let newest = source.newest()?;
+                let Some(package) = newest.clone().filter(|package| package.version > Version::own()) else { return Ok(Err(newest)) };
+                let on_progress = |part: f32| {
+                    progress.store(part.to_bits(), Ordering::Relaxed);
+                    !cancelled.load(Ordering::Relaxed)
+                };
+                update::install(&source, &package, &program, &on_progress).map(Ok)
             }
         });
         let watch = cx.spawn(async move |this, cx| {
@@ -118,22 +136,30 @@ impl Updater {
             }
         });
         self.working = cx.spawn(async move |this, cx| {
-            let result = install.await;
+            let result: Result<Result<(), Option<Package>>, Trouble> = install.await;
             drop(watch);
-            let _ = this.update(cx, |this, cx| match result {
-                Ok(()) => {
-                    // It waits until this one has ended and written the settings.
-                    cx.set_restart_path(program);
-                    cx.restart();
-                }
-                Err(trouble) => {
-                    this.state = State::Failed(trouble);
-                    this.session.update(cx, |session, cx| {
-                        session.is_updating = false;
-                        cx.notify();
-                    });
+            let _ = this.update(cx, |this, cx| {
+                this.state = match result {
+                    // The window is only waiting for this. The new version is there at the next start.
+                    Ok(Ok(())) if this.session.read(cx).is_quitting => State::Idle,
+                    Ok(Ok(())) => {
+                        // It waits until this one has ended and written the settings.
+                        cx.set_restart_path(program);
+                        cx.restart();
+                        return;
+                    }
+                    Ok(Err(newest)) => {
+                        this.remember(newest.as_ref(), cx);
+                        State::UpToDate
+                    }
+                    Err(Trouble::Cancelled) => State::Idle,
+                    Err(trouble) => State::Failed(trouble),
+                };
+                this.session.update(cx, |session, cx| {
+                    session.is_updating = false;
                     cx.notify();
-                }
+                });
+                cx.notify();
             });
         });
         cx.notify();
@@ -191,13 +217,19 @@ impl Render for Updater {
                 .gap_2()
                 .child(muted(texts.updates_installing, cx))
                 .child(Progress::new("update-progress").small().value(part * 100.0).accessibility_label(texts.updates_installing))
+                .child(
+                    Button::new("cancel-update").ghost().small().label(texts.cancel).on_click(cx.listener(|this, _, _, _| this.cancel())),
+                )
                 .into_any_element(),
             // Without a network it is worth trying again.
             (state, Some(_)) if !matches!(state, State::Failed(Trouble::Offline)) => Button::new("open-downloads")
                 .outline()
                 .small()
                 .label(texts.updates_page)
-                .on_click(|_, _, cx| cx.open_url(DOWNLOADS))
+                .on_click({
+                    let page = page.clone();
+                    move |_, _, cx| cx.open_url(&page)
+                })
                 .into_any_element(),
             _ => Button::new("install-update")
                 .primary()
@@ -214,7 +246,7 @@ impl Render for Updater {
             .p_2()
             .gap_2()
             .child(div().text_sm().font_medium().child((texts.updates_available)(&version)))
-            .children(trouble.map(|trouble| muted(trouble, cx)))
+            .child(muted(trouble.unwrap_or_else(|| texts.updates_restarts.into()), cx))
             .child(action)
             .when(!matches!(self.state, State::Installing(_)), |this| this.child(news))
             .into_any_element()
@@ -236,6 +268,7 @@ fn trouble_text(trouble: &Trouble, texts: &Texts) -> String {
         Trouble::Untrusted => texts.updates_untrusted.into(),
         Trouble::NoAccess => texts.updates_no_access.into(),
         Trouble::DoesNotStart => texts.updates_no_start.into(),
+        Trouble::Cancelled => texts.cancelled.into(),
         Trouble::Failed(error) => texts.error(error),
     }
 }

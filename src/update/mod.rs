@@ -64,6 +64,7 @@ pub enum Trouble {
     NoAccess,
     /// The new version doesn't run on this computer.
     DoesNotStart,
+    Cancelled,
     Failed(Error),
 }
 
