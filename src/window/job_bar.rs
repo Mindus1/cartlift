@@ -1,0 +1,187 @@
+//! The running or the last job, at the bottom of every page.
+
+use super::parts::{Tone, muted, note};
+use super::session::{Origin, Run, Session, SessionEvent};
+use crate::engine::job::Outcome;
+use crate::engine::monitor::{Entry, Problem};
+use crate::texts::Texts;
+use gpui_kit::assets::IconName;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::progress::Progress;
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{Context, Div, Entity, Hsla, ListSizingBehavior, SharedString, UniformListScrollHandle, Window, div, px, uniform_list};
+
+/// More would push the page away. The log has them all.
+const SHOWN_PROBLEMS: usize = 3;
+
+pub struct JobBar {
+    session: Entity<Session>,
+    shows_log: bool,
+    scroll: UniformListScrollHandle,
+    /// How long the log was when it was scrolled to its end.
+    followed: usize,
+}
+
+impl JobBar {
+    pub fn new(session: Entity<Session>, cx: &mut Context<Self>) -> Self {
+        cx.observe(&session, |this, _, cx| {
+            this.follow_log(cx);
+            cx.notify();
+        })
+        .detach();
+        cx.subscribe(&session, |_, _, _: &SessionEvent, cx| cx.notify()).detach();
+        Self { session, shows_log: false, scroll: UniformListScrollHandle::new(), followed: 0 }
+    }
+
+    /// Keeps the newest line in sight as long as the job runs.
+    fn follow_log(&mut self, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let length = session.run.as_ref().map_or(0, |run| run.monitor.report().log.len());
+        if self.shows_log && length != self.followed && session.is_working() {
+            self.scroll.scroll_to_item(length.saturating_sub(1), gpui_kit::ScrollStrategy::Bottom);
+        }
+        self.followed = length;
+    }
+
+    fn log_button(&self, texts: &'static Texts, cx: &Context<Self>) -> Button {
+        let label = if self.shows_log { texts.hide_log } else { texts.show_log };
+        Button::new("log").ghost().small().label(label).aria_expanded(self.shows_log).on_click(cx.listener(|this, _, _, cx| {
+            this.shows_log = !this.shows_log;
+            this.followed = 0;
+            this.follow_log(cx);
+            cx.notify();
+        }))
+    }
+
+    fn running(&self, run: &Run, texts: &'static Texts, cx: &Context<Self>) -> Div {
+        let is_cancelled = run.monitor.is_cancelled();
+        let step = match &run.monitor.report().step {
+            _ if is_cancelled => texts.cancelling.to_owned(),
+            Some(step) => texts.step(step),
+            None => texts.starting.to_owned(),
+        };
+        // Not finished before it is finished.
+        let percent = (run.monitor.progress() * 100.0).min(99.0).floor();
+        let cancel = Button::new("cancel")
+            .outline()
+            .small()
+            .label(texts.cancel)
+            .disabled(is_cancelled)
+            .on_click(cx.listener(|this, _, _, cx| this.session.update(cx, |session, cx| session.cancel(cx))));
+        v_flex()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_4()
+                    .child(div().flex_1().min_w_0().truncate().text_sm().child(step))
+                    .child(div().flex_none().text_sm().child(format!("{percent}\u{A0}%")))
+                    .child(self.log_button(texts, cx))
+                    .child(cancel),
+            )
+            .child(Progress::new("progress").small().value(percent).accessibility_label(texts.progress))
+    }
+
+    fn ended(&self, run: &Run, outcome: &Outcome, texts: &'static Texts, cx: &Context<Self>) -> Div {
+        let report = run.monitor.report();
+        let (tone, text) = match outcome {
+            Outcome::Done => (Tone::Good, texts.done.to_owned()),
+            Outcome::DoneWithProblems => (Tone::Warning, (texts.done_with_problems)(report.problems)),
+            Outcome::Failed(error) => (Tone::Bad, (texts.failed)(&texts.error(error))),
+            Outcome::Cancelled if run.origin == Origin::Extract => (Tone::Neutral, texts.cancelled_extract.to_owned()),
+            Outcome::Cancelled => (Tone::Neutral, texts.cancelled.to_owned()),
+        };
+        let folder = match &report.results[..] {
+            // One extracted game has a folder of its own.
+            [only] if run.origin == Origin::Extract => only.clone(),
+            _ => run.folder.clone(),
+        };
+        let open = Button::new("open-folder")
+            .outline()
+            .small()
+            .icon(IconName::FolderOpen)
+            .label(texts.open_folder)
+            .on_click(move |_, _, cx| cx.open_with_system(&folder));
+        let close = Button::new("dismiss").ghost().small().icon(IconName::X).accessibility_label(texts.close).tooltip(texts.close);
+        let close = close.on_click(cx.listener(|this, _, _, cx| this.session.update(cx, |session, cx| session.dismiss(cx))));
+        let hidden = report.problems.saturating_sub(SHOWN_PROBLEMS);
+        let problems = report
+            .first_problems()
+            .take(SHOWN_PROBLEMS)
+            .map(|problem| div().truncate().text_sm().child(problem_text(problem, texts)).into_any_element());
+        v_flex()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_4()
+                    .child(div().flex_1().min_w_0().child(note(tone, text, cx)))
+                    .child(self.log_button(texts, cx))
+                    .when(!report.results.is_empty(), |this| this.child(open))
+                    .child(close),
+            )
+            .children(problems)
+            .when(hidden > 0, |this| this.child(muted((texts.more_problems)(hidden), cx)))
+    }
+
+    fn log(&self, run: &Run, texts: &'static Texts, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let monitor = run.monitor.clone();
+        let count = monitor.report().log.len();
+        let colors: [Hsla; 3] = [cx.theme().muted_foreground, cx.theme().foreground, Tone::Warning.color(cx)];
+        let font = cx.theme().mono_font_family.clone();
+        let lines = uniform_list("log-lines", count, move |range, _, _| {
+            let report = monitor.report();
+            let lines = report.log.get(range).unwrap_or_default().iter();
+            lines
+                .map(|entry| {
+                    let (color, text) = match entry {
+                        Entry::Step(step) => (colors[0], texts.step(step)),
+                        Entry::Wrote(path) => (colors[1], (texts.wrote)(&path.display().to_string())),
+                        Entry::Problem(problem) => (colors[2], problem_text(problem, texts).to_string()),
+                    };
+                    div().h(px(20.)).truncate().text_color(color).child(text)
+                })
+                .collect::<Vec<_>>()
+        });
+        div()
+            .id("log-area")
+            .h(px(160.))
+            .w_full()
+            .px_4()
+            .py_2()
+            .border_1()
+            .border_color(cx.theme().border)
+            .rounded(cx.theme().radius)
+            .bg(cx.theme().background)
+            .font_family(font)
+            .text_size(px(12.))
+            .child(lines.with_sizing_behavior(ListSizingBehavior::Auto).track_scroll(&self.scroll).size_full())
+    }
+}
+
+/// The file comes first, then what is wrong with it.
+fn problem_text(problem: &Problem, texts: &Texts) -> SharedString {
+    format!("{}: {}", problem.file, texts.error(&problem.error)).into()
+}
+
+impl Render for JobBar {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let session = self.session.read(cx);
+        let texts = session.texts();
+        let Some(run) = &session.run else { return div() };
+        let state = match &run.outcome {
+            None => self.running(run, texts, cx),
+            Some(outcome) => self.ended(run, outcome, texts, cx),
+        };
+        v_flex()
+            .flex_none()
+            .w_full()
+            .px_6()
+            .py_4()
+            .gap_3()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .bg(cx.theme().sidebar)
+            .child(state)
+            .when(self.shows_log, |this| this.child(self.log(run, texts, cx)))
+    }
+}

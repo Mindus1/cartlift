@@ -166,12 +166,13 @@ impl SectionSpec {
     /// Turns this section of an update into a patch on `game`: equal pieces of 16 bytes come from there.
     pub fn patching(self, game: &SectionSpec) -> Self {
         const PIECE: usize = 16;
+        let mut places = std::collections::HashMap::new();
+        game.data.chunks(PIECE).enumerate().for_each(|(i, piece)| _ = places.entry(piece).or_insert(i));
         let mut own = Vec::new();
         let mut entries: Vec<Vec<u8>> = Vec::new();
         let mut last = None;
         for (i, piece) in self.data.chunks(PIECE).enumerate() {
-            let from_game = game.data.chunks(PIECE).position(|other| other == piece);
-            let (source, at) = match from_game {
+            let (source, at) = match places.get(piece) {
                 Some(found) => (0u32, found * PIECE),
                 None => {
                     own.extend_from_slice(piece);

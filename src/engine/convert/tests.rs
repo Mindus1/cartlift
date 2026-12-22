@@ -203,3 +203,19 @@ fn a_cancelled_conversion_leaves_nothing() {
         assert_eq!(std::fs::read_dir(folder.join("out")).unwrap().count(), 0);
     }
 }
+
+#[test]
+fn a_preview_tells_what_will_happen() {
+    let folder = fixture::folder("preview");
+    let nsp = folder.write("a.nsp", fixture::pfs0(&TitleSpec::game().files()));
+    let other = folder.write("b.nsp", "something else");
+    let old = folder.write("out/a.nsz", "old");
+    let job = Convert { inputs: vec![nsp, other], folder: folder.join("out"), target: Target::Nsz { level: 1 } };
+    let previews = job.preview();
+    assert_eq!((&previews[0].result, previews[0].replaces, previews[0].trouble.is_none()), (&old, true, true));
+    assert_eq!((previews[1].replaces, previews[1].trouble.is_some()), (false, true));
+
+    let game = extracted(&folder, "game");
+    let job = Convert { inputs: vec![game.clone()], folder: game.join("romfs"), target: Target::Nup };
+    assert!(matches!(job.preview()[0].trouble, Some(Error::OutputInsideInput)));
+}

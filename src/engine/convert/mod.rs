@@ -59,6 +59,23 @@ pub struct Convert {
     pub target: Target,
 }
 
+/// What will become of an input.
+#[derive(Debug)]
+pub struct Preview {
+    pub input: PathBuf,
+    pub result: PathBuf,
+    /// There is a file with that name already.
+    pub replaces: bool,
+    /// Why it can't be done.
+    pub trouble: Option<Error>,
+}
+
+impl Preview {
+    pub fn new((input, result): (PathBuf, PathBuf), check: impl Fn(&Path) -> Result<()>) -> Self {
+        Self { replaces: result.exists(), trouble: check(&input).err(), input, result }
+    }
+}
+
 /// What one input needs.
 struct Plan {
     /// Work, in bytes.
@@ -73,6 +90,16 @@ impl Convert {
         let inputs = without_repetition(&self.inputs);
         let results = result_paths(&inputs, &self.folder, self.target.ending());
         inputs.into_iter().zip(results).collect()
+    }
+
+    /// Looks at every input without writing anything.
+    pub fn preview(&self) -> Vec<Preview> {
+        let check = |input: &Path| {
+            self.target.check(input)?;
+            let is_inside = input.is_dir() && is_inside(&self.folder, input);
+            if is_inside { Err(Error::OutputInsideInput) } else { Ok(()) }
+        };
+        self.results().into_iter().map(|pair| Preview::new(pair, check)).collect()
     }
 
     pub fn run(&self, keys: Option<&KeySet>, monitor: &Monitor) -> Result<()> {

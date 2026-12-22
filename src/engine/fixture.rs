@@ -1,5 +1,7 @@
 //! Tiny packages with invented keys and content, for tests.
 
+#[cfg(test)]
+mod demo;
 mod nca;
 mod package;
 

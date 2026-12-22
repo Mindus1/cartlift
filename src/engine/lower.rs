@@ -2,7 +2,7 @@
 
 mod meta;
 
-use super::convert::{Hashing, in_order, nca_name};
+use super::convert::{Hashing, Preview, Target, in_order, nca_name};
 use super::error::{Error, Result};
 use super::firmware::Firmware;
 use super::keys::{KeySet, TitleKeys, to_hex};
@@ -35,6 +35,12 @@ impl Lower {
         let inputs = without_repetition(&self.files);
         let results = result_paths(&inputs, &self.folder, ".nsp");
         inputs.into_iter().zip(results).collect()
+    }
+
+    /// Looks at every input without writing anything.
+    pub fn preview(&self) -> Vec<Preview> {
+        let check = |input: &Path| Target::Nsp.check(input);
+        self.results().into_iter().map(|pair| Preview::new(pair, check)).collect()
     }
 
     pub fn run(&self, keys: Option<&KeySet>, monitor: &Monitor) -> Result<()> {
