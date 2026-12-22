@@ -1,6 +1,6 @@
 # Cartlift: what it is and does
 
-Cartlift is a desktop app for Windows that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust with GPUI Kit. It is one exe without an installer or a command line.
+Cartlift is a desktop app for Windows and Linux that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust with GPUI Kit. It is one file without an installer or a command line: an exe on Windows, an AppImage on Linux.
 
 This document says what the app does and which facts about file formats it needs. Names, structure, wording and algorithms are up to whoever builds it.
 
@@ -58,7 +58,7 @@ Output, below the chosen folder:
 - An update without its game gives ExeFS and control data. That the RomFS is missing is told as a problem.
 - Of several versions of a DLC the newest counts. The game of an add-on is in its cnmt; without one it is `(ID - 0x1000)` with the low 12 bits cleared.
 - The user chooses among ExeFS, RomFS, control data and DLC.
-- Names inside packages are not trusted: nothing may be written outside the output folder, and names that Windows can't have (`..`, `a:b`, `CON`, ending in a dot …) are skipped and told. Two names that differ only in case are one file on Windows; the later one counts, and it is told.
+- Names inside packages are not trusted: nothing may be written outside the output folder, and names that Windows can't have (`..`, `a:b`, `CON`, ending in a dot …) are skipped and told. Two names that differ only in case are one file on Windows; the later one counts, and it is told. These rules are the same on every system, so that results can be copied from one to another.
 - A half-written file doesn't keep its name.
 - Games have up to several hundred thousand small files. Write them with several threads.
 - A NUP is decrypted already and needs no keys. For each file of the RomFS the newest title that has it counts, also across several NUPs, and regardless of case.
@@ -132,7 +132,7 @@ The keys of generation `g` have the number `g - 1` in `prod.keys` (0 for generat
 
 `prod.keys` and optionally `title.keys` (`rights ID = key`) from the user's console. Tickets inside a package bring title keys, too. If a key is missing, the error names it. A `title.keys` that is gone is as good as none.
 
-On the first start the app looks beside the exe, in `%USERPROFILE%\.switch` and in `%APPDATA%\eden\keys`. Keys are only read. Their values never appear anywhere: not in a log, an error, a test or a debug output.
+On the first start the app looks beside the program and where the table below says. Keys are only read. Their values never appear anywhere: not in a log, an error, a test or a debug output.
 
 ## The window
 
@@ -146,15 +146,30 @@ On the first start the app looks beside the exe, in `%USERPROFILE%\.switch` and 
 
 **Firmware:** what it does and its limits (needs signature patches, a game may still crash, not tried on a console) under one warning sign, the files, the firmware, whether to lower the required version, the output folder, the start button.
 
-**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as Windows, light, dark), the version. Changes count at once.
+**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as the system, light, dark), the version. Changes count at once.
 
 **The job bar:** step, percent, bar, cancel, and the log on demand. Afterwards the result in one line, the first problems, a button to open the output folder, and one to close it. No message boxes. Closing the window during a job asks first; then the job is stopped, cleans up, and the app ends.
 
 **Always:** the window never waits for a disk. Every control works with the keyboard; one with only an icon has a label and a tooltip. While a list is being worked through, it can't be changed. Names from games are shown only if they are real text, in one line.
 
-**Languages:** English, German, French, Spanish and Japanese, complete, with Windows' language on the first start. A text that is missing in one language must not compile. Write them as a native speaker would for people who aren't technical: short, plain, no jargon where it can be avoided.
+**Languages:** English, German, French, Spanish and Japanese, complete, with the language of the system on the first start. A text that is missing in one language must not compile. Write them as a native speaker would for people who aren't technical: short, plain, no jargon where it can be avoided.
 
-**Settings file:** `%APPDATA%\Cartlift\settings.json`. A missing or broken one means defaults. Output folders start out as `Cartlift\Extracted`, `Converted` and `Patched` in the user's documents folder.
+**Settings file:** `settings.json`. A missing or broken one means defaults. Output folders start out as `Cartlift/Extracted`, `Converted` and `Patched` in the user's documents folder.
+
+## What differs between systems
+
+All of it is in `src/system/`.
+
+| | Windows | Linux |
+|---|---|---|
+| Settings | `%APPDATA%\Cartlift` | `$XDG_CONFIG_HOME/cartlift`, usually `~/.config/cartlift` |
+| Keys, besides those beside the program | `%USERPROFILE%\.switch`, `%APPDATA%\eden\keys` | `~/.switch`, `$XDG_DATA_HOME/eden/keys`, usually `~/.local/share/eden/keys` |
+| Documents folder | as Windows says | as `user-dirs.dirs` says |
+| Language | Windows' display language | `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG` |
+
+- On Linux two chosen files whose names differ only in case are two files. "No result replaces an input" still compares without regard to case, because not every disk does.
+- The close button in the title bar on Linux is ours and asks during a job, like the one of the system.
+- The AppImage runs with glibc 2.35 and newer, and brings `libxkbcommon` and `libxcb-xkb` along.
 
 ## Tests
 

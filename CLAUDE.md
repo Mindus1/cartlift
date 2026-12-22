@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Cartlift is a desktop app for Windows in Rust with GPUI Kit that extracts and converts Nintendo Switch game packages and lowers the firmware they need. What it does is in `docs/spec.md`; read it first.
+Cartlift is a desktop app for Windows and Linux in Rust with GPUI Kit that extracts and converts Nintendo Switch game packages and lowers the firmware they need. What it does is in `docs/spec.md`; read it first.
 
 ## Rules before everything else
 
@@ -19,11 +19,13 @@ cargo fmt
 cargo build --release
 ```
 
+On Linux, `linux/build.sh <version> <folder>` makes the AppImage and `linux/check.sh <AppImage>` starts it on clean systems.
+
 ## Code
 
 - Small functions, names that say what they mean, decisions apart from input and output. No speculative options or abstractions.
 - Comments say why. No banners, no comments that repeat the code.
-- The engine doesn't know the window.
+- The engine doesn't know the window. What differs between systems is in `src/system/` and nowhere else.
 - The standard library and existing dependencies come before a new one.
 - GPUI: the UI thread never waits (`background_spawn`), a dropped `Task` is cancelled, no state changes in `render`. Register `gpui_kit::assets::AllAssets`, or most icons stay blank.
 - Every text the user sees is there in all five languages.
