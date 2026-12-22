@@ -1,4 +1,4 @@
-//! The dialogs of Windows for files and folders. They run beside the window, which goes on working.
+//! The dialogs of the system for files and folders. They run beside the window, which goes on working.
 
 use gpui_kit::{App, AppContext as _, Context, Window};
 use rfd::{AsyncFileDialog, FileHandle};

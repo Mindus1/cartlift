@@ -182,7 +182,7 @@ pub struct Texts {
     pub forget_file: With,
     pub language: &'static str,
     pub appearance: &'static str,
-    pub as_windows: &'static str,
+    pub as_system: &'static str,
     pub light: &'static str,
     pub dark: &'static str,
     pub app_version: &'static str,
@@ -291,7 +291,7 @@ impl Texts {
 
     fn io_error(&self, error: &io::Error) -> String {
         match (error.kind(), error.raw_os_error()) {
-            (_, Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)) => self.in_use.into(),
+            (_, Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)) if cfg!(windows) => self.in_use.into(),
             (io::ErrorKind::NotFound, _) => self.not_found.into(),
             (io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem, _) => self.access_denied.into(),
             _ => (self.system_error)(&error.to_string()),
@@ -364,6 +364,13 @@ mod tests {
         assert_eq!(of(2 << 40), "2.0 TB");
         assert_eq!(Language::German.texts().size(1_500_000), "1,4\u{A0}MB");
         assert_eq!(Language::French.texts().size(1_500_000), "1,4\u{A0}Mo");
+    }
+
+    #[test]
+    fn a_number_that_means_a_file_in_use_does_so_only_on_windows() {
+        let texts = Language::English.texts();
+        let is_in_use = |number| texts.error(&Error::Io(io::Error::from_raw_os_error(number))) == texts.in_use;
+        assert_eq!([is_in_use(32), is_in_use(33)], [cfg!(windows); 2]);
     }
 
     #[test]
