@@ -78,7 +78,7 @@ fn files_are_known_once_and_folders_are_opened_only_for_extracting() {
     let folder = text(note.parent().unwrap());
     let new = |known: Vec<String>, added, opens| app.core.new_files(known, added, opens);
     assert_eq!(new(vec![], vec![folder.clone()], true), [text(&game)]);
-    assert_eq!(new(vec![], vec![folder.clone()], false), [folder.clone()]);
+    assert_eq!(new(vec![], vec![folder.clone()], false), std::slice::from_ref(&folder));
     assert!(new(vec![text(&game)], vec![folder, text(&game)], true).is_empty());
 }
 
