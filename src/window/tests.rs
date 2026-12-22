@@ -208,6 +208,25 @@ fn closing_during_a_job_asks_first(cx: &mut TestAppContext) {
     assert!(cx.windows().is_empty());
 }
 
+/// Only Linux has the button from GPUI Kit, which would close the window without a question.
+#[cfg(target_os = "linux")]
+#[gpui_kit::test]
+fn the_button_in_the_title_bar_asks_too(cx: &mut TestAppContext) {
+    use gpui_kit::{Decorations, Tiling};
+    let app = open("window-close-button", Language::English, true, cx);
+    cx.simulate_window_decorations_change(app.window.into(), Decorations::Client { tiling: Tiling::default() });
+    app.add_to_extract(vec![app.game()], cx);
+    app.click("start", cx);
+    app.click("close", cx);
+    assert_eq!(cx.windows().len(), 1);
+    app.draw(cx);
+    assert!(cx.update_window(app.window.into(), |_, window, cx| window.has_active_dialog(cx)).unwrap());
+    app.wait_for_job(cx);
+    cx.run_until_parked();
+    app.click("close", cx);
+    assert!(cx.windows().is_empty());
+}
+
 #[gpui_kit::test]
 fn without_keys_the_page_leads_to_the_settings(cx: &mut TestAppContext) {
     let app = open("window-no-keys", Language::Japanese, false, cx);
