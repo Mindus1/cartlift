@@ -1,4 +1,18 @@
-//! Checks with real games. They only run when they are asked for, and `CLAUDE.md` says how.
+//! Checks with real games. They only run when they are asked for:
+//!
+//! ```powershell
+//! cargo test --release --test real_games -- --ignored --nocapture --test-threads=1 extracting
+//! ```
+//!
+//! They only read games and keys, never print a key, and remove their results after a success. A run
+//! needs up to 50 GB. These variables have to be set:
+//!
+//! - `CARTLIFT_KEYS`: folder with `prod.keys` and `title.keys`
+//! - `CARTLIFT_GAMES`: folder with the packages of one game
+//! - `CARTLIFT_LIST`: list of all extracted files, `<sha256> <size> <path>` per line
+//! - `CARTLIFT_FIRMWARE`: list for lowering, `<title ID> <firmware> <size> <file>` per line
+//! - `CARTLIFT_OUT`: folder for results, on a disk with enough space
+//! - `CARTLIFT_LEVEL`: optional level for the NSZ, 18 unless it is set; 3 is enough to check the content
 
 use cartlift::engine::convert::{Convert, Target};
 use cartlift::engine::extract::{Extract, Parts};
