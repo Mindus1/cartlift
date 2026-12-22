@@ -227,6 +227,16 @@ mod tests {
     }
 
     #[test]
+    fn a_name_that_is_too_long_for_the_disk_is_told_and_the_others_go_on() {
+        let folder = fixture::folder("long-name");
+        // 200 characters are fine for Windows, but 600 bytes are too many for Linux.
+        let (written, monitor) = write_items(&folder, vec![item(&"あ".repeat(200), "x"), item("hello.txt", "x")]);
+        assert_eq!(written.unwrap() as usize + monitor.report().problems, 2);
+        assert!(folder.names().contains(&"hello.txt".into()));
+        assert_eq!(folder.names().len() + monitor.report().problems, 2);
+    }
+
+    #[test]
     fn a_short_file_leaves_nothing_behind_and_the_others_go_on() {
         let folder = fixture::folder("short");
         let source: Source = Arc::new(vec![1u8; 100]);

@@ -200,7 +200,7 @@ fn outcome_of(thread: JoinHandle<Outcome>) -> Outcome {
     thread.join().unwrap_or(Outcome::Failed(Error::Internal))
 }
 
-/// Takes the theme for what the user chose, or for what Windows has.
+/// Takes the theme for what the user chose, or for what the system has.
 pub fn apply_appearance(appearance: Appearance, cx: &mut App) {
     let mode = match appearance {
         Appearance::Light => ThemeMode::Light,

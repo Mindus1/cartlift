@@ -948,10 +948,12 @@ version = "0.1.1"
 dependencies = [
  "aes",
  "gpui-kit",
+ "libc",
  "libhac",
  "lz4_flex",
  "miniz_oxide 0.9.1",
  "nxformat-packer",
+ "objc2-foundation 0.3.2",
  "rfd",
  "serde",
  "serde_json",

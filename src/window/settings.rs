@@ -118,7 +118,7 @@ impl SettingsPage {
     fn appearance(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
         let current = self.session.read(cx).settings.appearance;
         let current = APPEARANCES.iter().position(|appearance| *appearance == current).unwrap_or(0);
-        let labels = [texts.as_windows, texts.light, texts.dark];
+        let labels = [texts.as_system, texts.light, texts.dark];
         let toggles =
             labels.into_iter().enumerate().map(|(index, label)| Toggle::new(("appearance", index)).label(label).checked(index == current));
         let group =

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Cartlift
+Comment=Extract and convert Nintendo Switch game packages
+Comment[de]=Nintendo-Switch-Spielpakete entpacken und umwandeln
+Comment[es]=Extrae y convierte paquetes de juegos de Nintendo Switch
+Comment[fr]=Extraire et convertir des paquets de jeux Nintendo Switch
+Comment[ja]=Nintendo Switchのゲームパッケージを展開、変換します
+Exec=Cartlift
+Icon=io.github.mindus1.cartlift
+Categories=Utility;
+Terminal=false
+StartupWMClass=io.github.mindus1.cartlift

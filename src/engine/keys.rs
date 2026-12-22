@@ -100,10 +100,7 @@ pub fn to_hex(bytes: &[u8]) -> String {
 
 /// Looks for `prod.keys` where it usually is and takes the `title.keys` beside it.
 pub fn find_key_files() -> Option<(PathBuf, Option<PathBuf>)> {
-    let beside_exe = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf()));
-    let in_profile = std::env::var_os("USERPROFILE").map(|home| Path::new(&home).join(".switch"));
-    let in_app_data = std::env::var_os("APPDATA").map(|data| Path::new(&data).join("eden").join("keys"));
-    [beside_exe, in_profile, in_app_data].into_iter().flatten().find_map(|folder| key_files_in(&folder))
+    crate::system::key_folders().iter().find_map(|folder| key_files_in(folder))
 }
 
 fn key_files_in(folder: &Path) -> Option<(PathBuf, Option<PathBuf>)> {

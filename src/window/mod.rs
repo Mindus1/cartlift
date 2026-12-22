@@ -70,6 +70,8 @@ pub fn run() {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(980.), px(680.)), cx))),
             window_min_size: Some(size(px(760.), px(560.))),
+            // A Linux desktop finds name and icon with it.
+            app_id: Some("io.github.mindus1.cartlift".into()),
             ..TitleBar::window_options()
         };
         gpui_kit::open_window(options, cx, move |window, cx| {
@@ -196,6 +198,13 @@ impl Shell {
         false
     }
 
+    /// For a button that doesn't come from the system, which would ask `may_close` itself.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.may_close(window, cx) {
+            window.remove_window();
+        }
+    }
+
     fn quit_after_job(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.is_quitting = true;
         if self.session.read(cx).is_working() {
@@ -240,7 +249,12 @@ impl Render for Shell {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
-            .child(TitleBar::new().bg(cx.theme().title_bar).child(title))
+            .child(
+                TitleBar::new()
+                    .bg(cx.theme().title_bar)
+                    .on_close_window(cx.listener(|this, _, window, cx| this.close(window, cx)))
+                    .child(title),
+            )
             .child(
                 h_flex().flex_1().min_h_0().items_start().child(self.sidebar(window, cx)).child(
                     v_flex().flex_1().min_w_0().h_full().child(div().flex_1().min_h_0().child(self.page())).child(self.job_bar.clone()),

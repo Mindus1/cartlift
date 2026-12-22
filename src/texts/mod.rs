@@ -182,7 +182,7 @@ pub struct Texts {
     pub forget_file: With,
     pub language: &'static str,
     pub appearance: &'static str,
-    pub as_windows: &'static str,
+    pub as_system: &'static str,
     pub light: &'static str,
     pub dark: &'static str,
     pub app_version: &'static str,
@@ -253,9 +253,6 @@ pub struct Texts {
     pub size_units: [&'static str; 4],
 }
 
-const ERROR_SHARING_VIOLATION: i32 = 32;
-const ERROR_LOCK_VIOLATION: i32 = 33;
-
 impl Texts {
     pub fn error(&self, error: &Error) -> String {
         match error {
@@ -291,7 +288,7 @@ impl Texts {
 
     fn io_error(&self, error: &io::Error) -> String {
         match (error.kind(), error.raw_os_error()) {
-            (_, Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)) => self.in_use.into(),
+            (_, Some(number)) if crate::system::IN_USE.contains(&number) => self.in_use.into(),
             (io::ErrorKind::NotFound, _) => self.not_found.into(),
             (io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem, _) => self.access_denied.into(),
             _ => (self.system_error)(&error.to_string()),
@@ -367,9 +364,18 @@ mod tests {
     }
 
     #[test]
+    fn a_number_that_means_a_file_in_use_does_so_only_on_windows() {
+        let texts = Language::English.texts();
+        let is_in_use = |number| texts.error(&Error::Io(io::Error::from_raw_os_error(number))) == texts.in_use;
+        assert_eq!([is_in_use(32), is_in_use(33)], [cfg!(windows); 2]);
+    }
+
+    #[test]
     fn languages_come_from_tags() {
         assert_eq!(Language::from_tag("de-AT"), Language::German);
         assert_eq!(Language::from_tag("ja"), Language::Japanese);
+        assert_eq!(Language::from_tag("de_AT.UTF-8"), Language::German);
+        assert_eq!(Language::from_tag("C.UTF-8"), Language::English);
         assert_eq!(Language::from_tag("pt-BR"), Language::English);
         assert_eq!(Language::from_tag(""), Language::English);
     }
