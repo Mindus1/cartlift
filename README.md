@@ -31,7 +31,7 @@ One program for Windows. No installer, no command line, nothing is sent anywhere
 > Cartlift is meant for games that you own, with the keys of your own console. It brings no keys and no games.
 
 > [!NOTE]
-> **Made with AI.** This software was fully generated with AI: the code, the tests, the texts in all languages and this page. It comes without any warranty, so keep a copy of files that matter to you.
+> **✨ Built entirely with AI.** A person had the idea and set the direction, and AI wrote everything you see here: the code, the tests, the translations and even this page. It was made with care and checked thoroughly, but nothing is perfect. So please keep a copy of the files you love, and use Cartlift at your own risk.
 
 ## Getting started
 
