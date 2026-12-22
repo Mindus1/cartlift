@@ -57,7 +57,7 @@ jobs:
         run: |
           name="Cartlift-$GITHUB_REF_NAME-windows-x64"
           mkdir -p "dist/$name"
-          cp target/release/Cartlift.exe THIRD-PARTY.md "dist/$name/"
+          cp target/release/Cartlift.exe LICENSE THIRD-PARTY.md "dist/$name/"
           cd dist
           7z a -tzip -mx=9 "$name.zip" "$name"
           sha256sum "$name.zip" > SHA256SUMS

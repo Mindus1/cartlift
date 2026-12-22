@@ -11,6 +11,7 @@ One program for Windows. No installer, no command line, nothing is sent anywhere
 [![CI](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml/badge.svg)](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
 ![Rust](https://img.shields.io/badge/Rust-1.100-2857C9)
+[![MIT License](https://img.shields.io/badge/License-MIT-2857C9)](LICENSE)
 
 [Download](https://github.com/Mindus1/cartlift/releases/latest) · [Getting started](#getting-started) · [Build it yourself](#build-it-yourself)
 
@@ -145,8 +146,8 @@ GitHub then runs all checks, builds the program and publishes a release with a Z
 
 </details>
 
-## Licenses
+## License
 
-The libraries in Cartlift and their licenses are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+Cartlift is free software under the [MIT License](LICENSE). The libraries it is built with have licenses of their own, which are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Cartlift has nothing to do with Nintendo. Nintendo Switch is a trademark of Nintendo. The game in the pictures is invented.

@@ -3,6 +3,8 @@ name = "cartlift"
 version = "0.1.0"
 edition = "2024"
 description = "Extracts and converts Nintendo Switch game packages"
+license = "MIT"
+repository = "https://github.com/Mindus1/cartlift"
 
 [[bin]]
 name = "Cartlift"
