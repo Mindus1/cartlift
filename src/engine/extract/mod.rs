@@ -59,7 +59,7 @@ impl Extract {
         let games: Vec<Game> = games.into_iter().map(|(id, members)| Game::new(self, keys, id, members, &protected)).collect();
         monitor.plan(games.iter().map(Game::weight).sum::<u64>() + nx_files.iter().map(|path| nx_size(path)).sum::<u64>());
 
-        std::fs::create_dir_all(&self.folder)?;
+        super::output::create_folder(&self.folder)?;
         for game in games {
             let title = format!("{:016X}", game.id);
             let written = monitor.attempt(&title, game.extract(monitor))?;

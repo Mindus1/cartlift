@@ -8,17 +8,25 @@ use crate::texts::Texts;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::progress::Progress;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, Entity, Hsla, ListSizingBehavior, SharedString, UniformListScrollHandle, Window, div, px, uniform_list};
+use gpui_kit::{
+    Context, Div, Entity, FocusHandle, Hsla, KeyDownEvent, ListSizingBehavior, Pixels, SharedString, UniformListScrollHandle, Window, div,
+    point, px, uniform_list,
+};
 
 /// More would push the page away. The log has them all.
 const SHOWN_PROBLEMS: usize = 3;
+
+/// The height of a line of the log.
+const LINE: Pixels = px(20.);
 
 pub struct JobBar {
     session: Entity<Session>,
     shows_log: bool,
     scroll: UniformListScrollHandle,
+    log_focus: FocusHandle,
     /// How long the log was when it was scrolled to its end.
     followed: usize,
 }
@@ -31,17 +39,37 @@ impl JobBar {
         })
         .detach();
         cx.subscribe(&session, |_, _, _: &SessionEvent, cx| cx.notify()).detach();
-        Self { session, shows_log: false, scroll: UniformListScrollHandle::new(), followed: 0 }
+        Self { session, shows_log: false, scroll: UniformListScrollHandle::new(), log_focus: cx.focus_handle(), followed: 0 }
     }
 
-    /// Keeps the newest line in sight as long as the job runs.
+    /// Keeps the newest line in sight, unless the user reads further up.
     fn follow_log(&mut self, cx: &mut Context<Self>) {
-        let session = self.session.read(cx);
-        let length = session.run.as_ref().map_or(0, |run| run.monitor.report().log.len());
-        if self.shows_log && length != self.followed && session.is_working() {
+        let length = self.session.read(cx).run.as_ref().map_or(0, |run| run.monitor.report().log.len());
+        let scroll = self.scroll.0.borrow().base_handle.clone();
+        // The offset is negative, and a line more or less doesn't matter.
+        let is_at_end = self.followed == 0 || scroll.max_offset().y + scroll.offset().y <= LINE * 2.;
+        if self.shows_log && length != self.followed && is_at_end {
             self.scroll.scroll_to_item(length.saturating_sub(1), gpui_kit::ScrollStrategy::Bottom);
         }
         self.followed = length;
+    }
+
+    /// Without a mouse the log has to scroll, too.
+    fn scroll_log(&mut self, key: &str, cx: &mut Context<Self>) {
+        let scroll = self.scroll.0.borrow().base_handle.clone();
+        let end = -scroll.max_offset().y;
+        let at = scroll.offset();
+        let y = match key {
+            "up" => at.y + LINE,
+            "down" => at.y - LINE,
+            "pageup" => at.y + scroll.bounds().size.height,
+            "pagedown" => at.y - scroll.bounds().size.height,
+            "home" => px(0.),
+            "end" => end,
+            _ => return,
+        };
+        scroll.set_offset(point(at.x, y.min(px(0.)).max(end)));
+        cx.notify();
     }
 
     fn log_button(&self, texts: &'static Texts, cx: &Context<Self>) -> Button {
@@ -82,7 +110,7 @@ impl JobBar {
             .child(Progress::new("progress").small().value(percent).accessibility_label(texts.progress))
     }
 
-    fn ended(&self, run: &Run, outcome: &Outcome, texts: &'static Texts, cx: &Context<Self>) -> Div {
+    fn ended(&self, run: &Run, outcome: &Outcome, texts: &'static Texts, window: &Window, cx: &Context<Self>) -> Div {
         let report = run.monitor.report();
         let (tone, text) = match outcome {
             Outcome::Done => (Tone::Good, texts.done.to_owned()),
@@ -104,11 +132,12 @@ impl JobBar {
             .on_click(move |_, _, cx| cx.open_with_system(&folder));
         let close = Button::new("dismiss").ghost().small().icon(IconName::X).accessibility_label(texts.close).tooltip(texts.close);
         let close = close.on_click(cx.listener(|this, _, _, cx| this.session.update(cx, |session, cx| session.dismiss(cx))));
-        let hidden = report.problems.saturating_sub(SHOWN_PROBLEMS);
+        let shown = if window.viewport_size().height < px(640.) { 1 } else { SHOWN_PROBLEMS };
+        let hidden = report.problems.saturating_sub(shown);
         let problems = report
             .first_problems()
-            .take(SHOWN_PROBLEMS)
-            .map(|problem| div().truncate().text_sm().child(problem_text(problem, texts)).into_any_element());
+            .take(shown)
+            .map(|problem| div().text_sm().line_clamp(3).child(problem_text(problem, texts)).into_any_element());
         v_flex()
             .gap_2()
             .child(
@@ -116,7 +145,7 @@ impl JobBar {
                     .gap_4()
                     .child(div().flex_1().min_w_0().child(note(tone, text, cx)))
                     .child(self.log_button(texts, cx))
-                    .when(!report.results.is_empty(), |this| this.child(open))
+                    .when(!report.results.is_empty() || run.monitor.has_left_files(), |this| this.child(open))
                     .child(close),
             )
             // The log has them, too.
@@ -132,23 +161,35 @@ impl JobBar {
         let monitor = run.monitor.clone();
         let count = monitor.report().log.len();
         let colors: [Hsla; 3] = [cx.theme().muted_foreground, cx.theme().foreground, Tone::Warning.color(cx)];
-        let font = cx.theme().mono_font_family.clone();
+        let (font, ring) = (cx.theme().mono_font_family.clone(), cx.theme().ring);
         let lines = uniform_list("log-lines", count, move |range, _, _| {
             let report = monitor.report();
-            let lines = report.log.get(range).unwrap_or_default().iter();
-            lines
-                .map(|entry| {
+            let lines = report.log.get(range.clone()).unwrap_or_default().iter();
+            range
+                .zip(lines)
+                .map(|(index, entry)| {
                     let (color, text) = match entry {
                         Entry::Step(step) => (colors[0], texts.step(step)),
                         Entry::Wrote(path) => (colors[1], (texts.wrote)(&path.display().to_string())),
                         Entry::Problem(problem) => (colors[2], problem_text(problem, texts).to_string()),
                     };
-                    div().h(px(20.)).truncate().text_color(color).child(text)
+                    let text = SharedString::from(text);
+                    let whole = text.clone();
+                    div()
+                        .id(("line", index))
+                        .h(LINE)
+                        .truncate()
+                        .text_color(color)
+                        .tooltip(move |window, cx| Tooltip::new(whole.clone()).max_w(px(560.)).build(window, cx))
+                        .child(text)
                 })
                 .collect::<Vec<_>>()
         });
         div()
             .id("log-area")
+            .track_focus(&self.log_focus.clone().tab_stop(true))
+            .focus_visible(|style| style.border_color(ring))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| this.scroll_log(&event.keystroke.key, cx)))
             .h(height)
             .w_full()
             .px_4()
@@ -175,7 +216,7 @@ impl Render for JobBar {
         let Some(run) = &session.run else { return div() };
         let state = match &run.outcome {
             None => self.running(run, texts, cx),
-            Some(outcome) => self.ended(run, outcome, texts, cx),
+            Some(outcome) => self.ended(run, outcome, texts, window, cx),
         };
         v_flex()
             .flex_none()

@@ -14,9 +14,14 @@ pub type TitleKeys = HashMap<RightsId, Key>;
 /// No key file comes close to this. It keeps a wrongly chosen game out of memory.
 const LARGEST_KEY_FILE: u64 = 64 << 20;
 
+/// Begins the name of a missing title key. The rights ID follows.
+pub const TITLE_KEY: &str = "title key ";
+
 pub struct KeySet {
     pub(super) console: libhac::Keys,
     titles: TitleKeys,
+    /// The chosen `title.keys` isn't there any more.
+    pub is_title_file_gone: bool,
 }
 
 impl KeySet {
@@ -29,7 +34,8 @@ impl KeySet {
             libhac::Error::ReadKeys { source, .. } if source.kind() != std::io::ErrorKind::InvalidData => source.into(),
             _ => Error::BadKeyFile,
         })?;
-        Ok(Self { console, titles: title_keys.map(read_title_keys).unwrap_or_default() })
+        let titles = title_keys.map(read_title_keys).unwrap_or_default();
+        Ok(Self { console, titles, is_title_file_gone: title_keys.is_some_and(|path| !path.exists()) })
     }
 
     pub fn title_key_count(&self) -> usize {
@@ -56,7 +62,7 @@ impl KeySet {
     /// Decrypts the title key for `rights`. Keys that came with the package go first.
     pub fn title_key(&self, rights: &RightsId, generation: u8, of_package: &TitleKeys) -> Result<Key> {
         let sealed =
-            of_package.get(rights).or_else(|| self.titles.get(rights)).ok_or_else(|| Error::MissingKey(format!("title key {rights}")))?;
+            of_package.get(rights).or_else(|| self.titles.get(rights)).ok_or_else(|| Error::MissingKey(format!("{TITLE_KEY}{rights}")))?;
         let revision = KeyGeneration(generation).master_key_revision();
         let kek = self.console.titlekek(revision).ok_or_else(|| Error::MissingKey(format!("titlekek_{revision:02x}")))?;
         Ok(crypto::decrypt_block(kek, sealed))

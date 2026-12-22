@@ -52,6 +52,13 @@ pub enum Error {
     NoVersion(String),
     /// Extracting would replace one of the files that are extracted.
     IsInput,
+    /// The folder for the results can't be made or used.
+    OutputFolder {
+        path: String,
+        reason: Box<Error>,
+    },
+    /// Only NSP, NSZ, XCI and XCZ make sense here.
+    PackagesOnly,
     /// The input isn't one that this target can be made from.
     WrongInput,
     /// The message of nxformat, in its own words.
@@ -85,6 +92,8 @@ impl From<io::Error> for Error {
         match error.downcast::<Carried>() {
             Ok(carried) => carried.0,
             Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => Error::damaged("ends too early"),
+            // Without a number it doesn't come from Windows but from a decoder that didn't like the data.
+            Err(error) if error.raw_os_error().is_none() => Error::Damaged(error.to_string().into()),
             Err(error) => Error::Io(error),
         }
     }
@@ -136,6 +145,12 @@ mod tests {
         assert!(matches!(Error::from(io::Error::from_raw_os_error(112)), Error::DiskFull));
         assert!(matches!(Error::from(io::Error::from_raw_os_error(39)), Error::DiskFull));
         assert!(matches!(Error::from(io::Error::from_raw_os_error(5)), Error::Io(_)));
+    }
+
+    #[test]
+    fn what_a_decoder_says_is_damage() {
+        let error = zstd::decode_all(&b"no zstd stream"[..]).unwrap_err();
+        assert!(matches!(Error::from(error), Error::Damaged(_)));
     }
 
     #[test]

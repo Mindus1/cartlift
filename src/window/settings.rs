@@ -104,6 +104,7 @@ impl SettingsPage {
         let count = session.key_set().map_or(0, |keys| keys.title_key_count());
         let title_state = match (&settings.title_keys, count) {
             (None, _) => muted(texts.title_keys_optional, cx),
+            (Some(_), 0) if session.key_set().is_some_and(|keys| keys.is_title_file_gone) => note(Tone::Warning, texts.file_gone, cx),
             // As good as none, but the user may wonder.
             (Some(_), 0) if session.key_set().is_some() => note(Tone::Warning, texts.keys_useless, cx),
             (Some(_), 0) => muted(texts.title_keys_optional, cx),

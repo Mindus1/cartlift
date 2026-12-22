@@ -8,6 +8,7 @@ mod ja;
 
 use crate::engine::convert::Target;
 use crate::engine::error::Error;
+use crate::engine::keys::TITLE_KEY;
 use crate::engine::monitor::Step;
 use crate::engine::scan::Obstacle;
 use serde::{Deserialize, Serialize};
@@ -124,6 +125,7 @@ pub struct Texts {
     pub not_in_files: &'static str,
     pub game_missing: &'static str,
     pub key_missing: With,
+    pub title_key_missing: With,
     pub start_extract: &'static str,
     /// Name, publisher, version and title ID in `info.txt`.
     pub info_labels: [&'static str; 4],
@@ -145,6 +147,8 @@ pub struct Texts {
     pub level_hint: &'static str,
     pub becomes: With,
     pub replaces: With,
+    /// After a job, when its result is there.
+    pub replaces_again: With,
     pub checking: &'static str,
     pub start_convert: &'static str,
 
@@ -154,6 +158,7 @@ pub struct Texts {
     pub firmware_crash: &'static str,
     pub firmware_untested: &'static str,
     pub firmware_target: &'static str,
+    pub nothing_to_choose: &'static str,
     pub firmware_no_keys: &'static str,
     pub lower_required: &'static str,
     pub lower_required_hint: &'static str,
@@ -233,6 +238,8 @@ pub struct Texts {
     pub output_inside_input: &'static str,
     pub not_enough_space: WithTwo,
     pub title_id_missing: &'static str,
+    pub output_folder: WithTwo,
+    pub packages_only: &'static str,
     pub no_version: With,
     pub is_input: &'static str,
     pub wrong_input: &'static str,
@@ -256,7 +263,7 @@ impl Texts {
             Error::Damaged(_) => self.damaged.into(),
             Error::UnknownFile => self.unknown_file.into(),
             Error::Unsupported(_) => self.unsupported.into(),
-            Error::MissingKey(name) => (self.key_missing)(name),
+            Error::MissingKey(name) => self.missing_key(name),
             Error::Unreadable => self.unreadable.into(),
             Error::BadKeyFile => self.bad_key_file.into(),
             Error::NoKeys => self.no_keys.into(),
@@ -270,6 +277,8 @@ impl Texts {
             Error::OutputInsideInput => self.output_inside_input.into(),
             Error::NotEnoughSpace { needed, free } => (self.not_enough_space)(&self.size(*needed), &self.size(*free)),
             Error::TitleIdMissing => self.title_id_missing.into(),
+            Error::OutputFolder { path, reason } => (self.output_folder)(path, &self.error(reason)),
+            Error::PackagesOnly => self.packages_only.into(),
             Error::NoVersion(name) => (self.no_version)(name),
             Error::IsInput => self.is_input.into(),
             Error::WrongInput => self.wrong_input.into(),
@@ -287,11 +296,18 @@ impl Texts {
         }
     }
 
+    fn missing_key(&self, name: &str) -> String {
+        match name.strip_prefix(TITLE_KEY) {
+            Some(rights) => (self.title_key_missing)(rights),
+            None => (self.key_missing)(name),
+        }
+    }
+
     pub fn obstacle(&self, obstacle: &Obstacle) -> String {
         match obstacle {
             Obstacle::NotInFiles => self.not_in_files.into(),
             Obstacle::GameMissing => self.game_missing.into(),
-            Obstacle::MissingKey(name) => (self.key_missing)(name),
+            Obstacle::MissingKey(name) => self.missing_key(name),
         }
     }
 
@@ -365,9 +381,11 @@ mod tests {
                 texts.update,
                 texts.version,
                 texts.key_missing,
+                texts.title_key_missing,
                 texts.free,
                 texts.becomes,
                 texts.replaces,
+                texts.replaces_again,
                 texts.keys_up_to,
                 texts.choose_file,
                 texts.forget_file,
@@ -386,7 +404,7 @@ mod tests {
                 texts.nxformat,
             ];
             assert!(with.iter().all(|text| text("NAME").contains("NAME")), "{language:?}");
-            for text in [texts.space, texts.too_little_space, texts.not_enough_space] {
+            for text in [texts.space, texts.too_little_space, texts.not_enough_space, texts.output_folder] {
                 let text = text("ONE", "TWO");
                 assert!(text.contains("ONE") && text.contains("TWO"), "{language:?}: {text}");
             }

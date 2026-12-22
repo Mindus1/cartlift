@@ -1,7 +1,8 @@
 //! What a running job tells about itself, and how it is stopped.
 
 use super::error::{Error, Result};
-use std::path::PathBuf;
+use super::paths::display_name;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -22,6 +23,8 @@ pub enum Step {
 pub struct Problem {
     /// The file it is about.
     pub file: String,
+    /// One of the files that the user gave, if it is about a whole one.
+    pub input: Option<PathBuf>,
     pub error: Error,
 }
 
@@ -67,6 +70,7 @@ impl Report {
 #[derive(Default)]
 pub struct Monitor {
     cancelled: AtomicBool,
+    has_left_files: AtomicBool,
     report: Mutex<Report>,
     /// Weights: of the whole job, of what is finished, of the stage that runs.
     whole: AtomicU64,
@@ -101,7 +105,11 @@ impl Monitor {
     }
 
     pub fn problem(&self, file: impl Into<String>, error: Error) {
-        let file = file.into();
+        self.note_problem(Problem { file: file.into(), input: None, error });
+    }
+
+    fn note_problem(&self, problem: Problem) {
+        let Problem { file, input, error } = problem;
         let mut report = self.report();
         // One missing key is in the way of the program and of the data. Once is enough.
         let is_repeated = matches!(report.log.last(), Some(Entry::Problem(last))
@@ -110,7 +118,7 @@ impl Monitor {
             return;
         }
         report.problems += 1;
-        report.note(Entry::Problem(Problem { file, error }));
+        report.note(Entry::Problem(Problem { file, input, error }));
     }
 
     pub fn wrote(&self, path: PathBuf) {
@@ -129,6 +137,26 @@ impl Monitor {
                 Ok(None)
             }
         }
+    }
+
+    /// The same for a whole file that the user gave.
+    pub fn attempt_input<T>(&self, input: &Path, result: Result<T>) -> Result<Option<T>> {
+        match result {
+            Err(error) if !error.stops_the_job() => {
+                self.note_problem(Problem { file: display_name(input), input: Some(input.to_path_buf()), error });
+                Ok(None)
+            }
+            other => other.map(Some),
+        }
+    }
+
+    /// Notes that files are on the disk now, even if the job doesn't come to its end.
+    pub fn left_files(&self) {
+        self.has_left_files.store(true, Ordering::Relaxed);
+    }
+
+    pub fn has_left_files(&self) -> bool {
+        self.has_left_files.load(Ordering::Relaxed)
     }
 
     /// How much work the whole job is, in any unit.

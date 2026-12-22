@@ -47,6 +47,7 @@ impl ConvertPage {
         cx.subscribe(&slider, |this, _, event: &SliderEvent, cx| {
             if let SliderEvent::Change(value) = event {
                 this.level = value.start().round() as i32;
+                this.list.update(cx, |list, cx| list.forget_endings(cx));
                 cx.notify();
             }
         })
@@ -64,6 +65,11 @@ impl ConvertPage {
         };
         this.ask_disk(cx);
         this
+    }
+
+    #[cfg(test)]
+    pub fn list(&self) -> Entity<FileList> {
+        self.list.clone()
     }
 
     fn target(&self) -> Target {
@@ -84,7 +90,7 @@ impl ConvertPage {
         self.list.update(cx, |list, cx| list.check(move || work.preview(), cx));
     }
 
-    fn ask_disk(&mut self, cx: &mut Context<Self>) {
+    pub fn ask_disk(&mut self, cx: &mut Context<Self>) {
         let free = pick::free_space(self.session.read(cx).settings.folders.converted.clone(), cx);
         self.asking_disk = cx.spawn(async move |this, cx| {
             let free = free.await;
@@ -143,6 +149,7 @@ impl ConvertPage {
     fn start(&mut self, cx: &mut Context<Self>) {
         if self.can_start(cx) {
             let work = self.work(self.list.read(cx).ready(), cx);
+            self.list.update(cx, |list, cx| list.forget_endings(cx));
             self.session.update(cx, |session, cx| {
                 session.start(Origin::Convert, work.folder.clone(), Work::Convert(work), cx);
             });

@@ -214,3 +214,108 @@ fn without_keys_the_page_leads_to_the_settings(cx: &mut TestAppContext) {
     app.click("open-settings", cx);
     assert_eq!(app.shell.read_with(cx, |shell, _| shell.page), Page::Settings);
 }
+
+#[gpui_kit::test]
+fn the_firmware_options_are_there_once(cx: &mut TestAppContext) {
+    let app = open("window-once", Language::English, true, cx);
+    app.go_to("page-firmware", cx);
+    let page = app.shell.read_with(cx, |shell, _| shell.firmware.clone());
+    page.update(cx, |page, cx| page.add(vec![app.game()], cx));
+    cx.run_until_parked();
+    // Looking for an ID that is there twice panics.
+    assert!(app.label("lower-required", cx).is_some());
+    let mut reached = Vec::new();
+    for _ in 0..12 {
+        cx.update_window(app.window.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.press("tab", cx);
+            window.render_frame(cx);
+            let ids = ["choose-files", "remove-all", "lower-required", "change-folder", "start"];
+            reached.extend(ids.into_iter().filter(|id| window.find(*id).focused() == Some(true)));
+        })
+        .unwrap();
+    }
+    reached.dedup();
+    assert!(
+        ["lower-required", "choose-files", "remove-all", "change-folder", "start"].iter().all(|id| reached.contains(id)),
+        "{reached:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn a_second_start_says_what_it_replaces(cx: &mut TestAppContext) {
+    let app = open("window-replaces", Language::English, true, cx);
+    app.go_to("page-convert", cx);
+    let list = app.shell.read_with(cx, |shell, cx| shell.convert.read(cx).list());
+    list.update(cx, |list, cx| list.add(vec![app.game()], cx));
+    cx.run_until_parked();
+    assert_eq!(list.read_with(cx, |list, _| list.state(0)), "becomes");
+    app.click("start", cx);
+    assert_eq!(list.read_with(cx, |list, _| list.state(0)), "becomes");
+    app.wait_for_job(cx);
+    cx.run_until_parked();
+    assert_eq!(list.read_with(cx, |list, _| list.state(0)), "done, replaces");
+    app.draw(cx);
+    app.click("start", cx);
+    assert_eq!(list.read_with(cx, |list, _| list.state(0)), "replaces");
+    app.wait_for_job(cx);
+}
+
+#[gpui_kit::test]
+fn files_with_the_same_name_keep_their_own_reasons(cx: &mut TestAppContext) {
+    let app = open("window-same-name", Language::English, true, cx);
+    let list = app.shell.read_with(cx, |shell, cx| shell.convert.read(cx).list());
+    let (gone, good) = (app.folder.write("one/Game.nsp", std::fs::read(app.game()).unwrap()), app.game());
+    list.update(cx, |list, cx| list.add(vec![gone.clone(), good], cx));
+    cx.run_until_parked();
+    // It disappears after it was looked at.
+    std::fs::remove_file(gone).unwrap();
+    app.go_to("page-convert", cx);
+    app.click("start", cx);
+    app.wait_for_job(cx);
+    cx.run_until_parked();
+    let states = list.read_with(cx, |list, _| [list.state(0), list.state(1)]);
+    assert_eq!(states, ["failed", "done, replaces"]);
+}
+
+#[gpui_kit::test]
+fn what_is_removed_does_not_come_back(cx: &mut TestAppContext) {
+    let app = open("window-removed", Language::English, true, cx);
+    let list = app.shell.read_with(cx, |shell, cx| shell.convert.read(cx).list());
+    let (first, second) = (app.game(), app.folder.write("Second.nsp", "x"));
+    list.update(cx, |list, cx| list.add(vec![first], cx));
+    cx.run_until_parked();
+    list.update(cx, |list, cx| list.add(vec![second.clone()], cx));
+    // Before the second one has arrived.
+    list.update(cx, |list, cx| list.clear(cx));
+    assert!(list.read_with(cx, |list, _| list.ready()).is_empty());
+    cx.run_until_parked();
+    assert_eq!(list.read_with(cx, |list, _| list.paths.clone()), [second]);
+}
+
+#[gpui_kit::test]
+fn new_keys_during_a_job_count_afterwards(cx: &mut TestAppContext) {
+    let app = open("window-late-keys", Language::English, false, cx);
+    let nup = crate::engine::fixture::small_nup(&app.folder.join("Free.nup"));
+    app.add_to_extract(vec![nup, app.game()], cx);
+    let page = app.shell.read_with(cx, |shell, _| shell.extract.clone());
+    assert_eq!(page.read_with(cx, |page, _| page.failures()), 1);
+    app.click("start", cx);
+    let (session, keys) = (app.shell.read_with(cx, |shell, _| shell.session.clone()), app.folder.join("prod.keys"));
+    session.update(cx, |session, cx| session.change(|settings| settings.prod_keys = Some(keys), cx));
+    cx.run_until_parked();
+    app.wait_for_job(cx);
+    cx.run_until_parked();
+    assert_eq!(page.read_with(cx, |page, _| page.failures()), 0);
+}
+
+#[gpui_kit::test]
+fn the_question_goes_away_with_the_job(cx: &mut TestAppContext) {
+    let app = open("window-question", Language::English, true, cx);
+    app.add_to_extract(vec![app.game()], cx);
+    app.click("start", cx);
+    cx.update_window(app.window.into(), |_, window, cx| app.shell.update(cx, |shell, cx| shell.may_close(window, cx))).unwrap();
+    app.wait_for_job(cx);
+    cx.run_until_parked();
+    assert!(!cx.update_window(app.window.into(), |_, window, cx| window.has_active_dialog(cx)).unwrap());
+}

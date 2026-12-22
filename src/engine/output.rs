@@ -94,6 +94,14 @@ impl Drop for TemporaryFolder {
     }
 }
 
+/// Makes the folder for results. An error names it.
+pub fn create_folder(folder: &Path) -> Result<()> {
+    fs::create_dir_all(folder).map_err(|error| match error.into() {
+        Error::DiskFull => Error::DiskFull,
+        reason => Error::OutputFolder { path: folder.display().to_string(), reason: Box::new(reason) },
+    })
+}
+
 /// Free bytes for the user on the disk of `path`, of which the end may not exist yet.
 pub fn free_space(path: &Path) -> Option<u64> {
     let existing = path.ancestors().find(|folder| folder.is_dir())?;
@@ -153,6 +161,14 @@ mod tests {
         fs::write(temporary.path().join("file"), "x").unwrap();
         drop(temporary);
         assert!(folder.names().is_empty() && fs::read_dir(&*folder).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_made_is_named() {
+        let folder = fixture::folder("no-folder");
+        let file = folder.write("file", "x");
+        let Err(Error::OutputFolder { path, .. }) = create_folder(&file.join("below")) else { panic!("a file has no folders") };
+        assert!(path.ends_with(r"file\below"));
     }
 
     #[test]

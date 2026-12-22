@@ -140,7 +140,10 @@ pub fn write(root: &Path, items: Vec<Item>, inputs: &Inputs, monitor: &Monitor) 
             let result =
                 if inputs.contain(&real_root, path) { Err(Error::IsInput) } else { item.write(&root.join(path), monitor, &mut buffer) };
             match monitor.attempt(&item.name, result) {
-                Ok(Some(())) => _ = written.fetch_add(1, Ordering::Relaxed),
+                Ok(Some(())) => {
+                    written.fetch_add(1, Ordering::Relaxed);
+                    monitor.left_files();
+                }
                 Ok(None) => {}
                 Err(error) => {
                     next.store(files.len(), Ordering::Relaxed);

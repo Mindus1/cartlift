@@ -12,8 +12,8 @@ use super::input::{FileKind, file_kind};
 use super::keys::KeySet;
 use super::monitor::Monitor;
 use super::nup::Contents;
-use super::output::check_space;
-use super::paths::{display_name, is_inside, result_paths, without_repetition};
+use super::output::{check_space, create_folder};
+use super::paths::{is_inside, result_paths, without_repetition};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -109,12 +109,12 @@ impl Convert {
         if self.inputs.iter().any(|input| input.is_dir() && is_inside(&self.folder, input)) {
             return Err(Error::OutputInsideInput);
         }
-        std::fs::create_dir_all(&self.folder)?;
+        create_folder(&self.folder)?;
         let mut work = Vec::new();
         for (input, result) in self.results() {
             monitor.check()?;
             let plan = self.target.check(&input).and_then(|()| self.plan(&input, keys, monitor));
-            if let Some(plan) = monitor.attempt(&display_name(&input), plan)? {
+            if let Some(plan) = monitor.attempt_input(&input, plan)? {
                 work.push((input, result, plan));
             }
         }
@@ -122,7 +122,7 @@ impl Convert {
         monitor.plan(work.iter().map(|(.., plan)| plan.weight).sum());
         for (input, result, plan) in work {
             let converted = self.convert(&input, &result, &plan, keys, monitor);
-            if monitor.attempt(&display_name(&input), converted)?.is_some() {
+            if monitor.attempt_input(&input, converted)?.is_some() {
                 monitor.wrote(result);
             }
         }

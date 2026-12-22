@@ -100,15 +100,28 @@ fn load_theme(cx: &mut App) {
 impl Shell {
     fn new(session: Entity<Session>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(&session, |_, _, cx| cx.notify()).detach();
-        cx.subscribe_in(&session, window, |this, _, event: &SessionEvent, window, _| {
-            if matches!(event, SessionEvent::JobEnded(_)) && this.is_quitting {
+        cx.subscribe_in(&session, window, |this, _, event: &SessionEvent, window, cx| {
+            if !matches!(event, SessionEvent::JobEnded(_)) {
+                return;
+            }
+            if this.is_quitting {
                 window.remove_window();
+            } else if window.has_active_dialog(cx) {
+                // There is nothing left to ask about.
+                window.close_all_dialogs(cx);
             }
         })
         .detach();
         cx.observe_window_appearance(window, |this, _, cx| {
             let appearance = this.session.read(cx).settings.appearance;
             apply_appearance(appearance, cx);
+        })
+        .detach();
+        cx.observe_window_activation(window, |this, window, cx| {
+            // The user may have made room meanwhile.
+            if window.is_window_active() {
+                this.ask_disk(cx);
+            }
         })
         .detach();
         let this = cx.weak_entity();
@@ -142,7 +155,18 @@ impl Shell {
 
     fn show(&mut self, page: Page, cx: &mut Context<Self>) {
         self.page = page;
+        self.ask_disk(cx);
         cx.notify();
+    }
+
+    /// Free space changes behind our back.
+    fn ask_disk(&self, cx: &mut Context<Self>) {
+        match self.page {
+            Page::Extract => self.extract.update(cx, |page, cx| page.ask_disk(cx)),
+            Page::Convert => self.convert.update(cx, |page, cx| page.ask_disk(cx)),
+            Page::Firmware => self.firmware.update(cx, |page, cx| page.ask_disk(cx)),
+            Page::Settings => {}
+        }
     }
 
     /// Closing the window during a job asks first.

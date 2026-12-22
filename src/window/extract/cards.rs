@@ -58,7 +58,7 @@ fn card(id: u64, mut titles: Vec<(usize, &Found)>) -> Card {
     for (file, title) in &titles {
         let (what, is_unused) = match title.kind {
             Kind::Game => (What::Game, rows.iter().any(|row| row.what == What::Game)),
-            Kind::Update => (What::Update(version_text(title)), std::mem::replace(&mut has_update, true)),
+            Kind::Update => (What::Update(version_text(title)), std::mem::replace(&mut has_update, true) && !title.is_layer),
             Kind::Dlc => match rows.last_mut() {
                 Some(Row { what: What::Dlc(count), file: last, .. }) if last == file => {
                     *count += 1;
@@ -110,7 +110,7 @@ mod tests {
     fn title(kind: Kind, id: u64, version: u32, name: &str) -> Found {
         let control = Control { name: Some(name.into()), version: Some(format!("1.{version}")), ..Control::default() };
         let control = (kind != Kind::Dlc).then_some(control);
-        Found { kind, id, game: 0x1000, version, control, sizes: Default::default(), needs_game: false, missing_key: None }
+        Found { kind, id, game: 0x1000, version, control, sizes: Default::default(), needs_game: false, is_layer: false, missing_key: None }
     }
 
     #[test]

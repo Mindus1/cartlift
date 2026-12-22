@@ -9,7 +9,7 @@ use super::keys::{KeySet, TitleKeys, to_hex};
 use super::monitor::{Monitor, Step};
 use super::nca::{HEADER_SIZE, Header, Nca};
 use super::ncz::Ncz;
-use super::output::check_space;
+use super::output::{check_space, create_folder};
 use super::package::{Entry, Package, PackageWriter};
 use super::paths::{display_name, result_paths, without_repetition};
 use super::stream;
@@ -39,17 +39,20 @@ impl Lower {
 
     /// Looks at every input without writing anything.
     pub fn preview(&self) -> Vec<Preview> {
-        let check = |input: &Path| Target::Nsp.check(input);
+        let check = |input: &Path| match Target::Nsp.check(input) {
+            Err(Error::WrongInput) => Err(Error::PackagesOnly),
+            other => other,
+        };
         self.results().into_iter().map(|pair| Preview::new(pair, check)).collect()
     }
 
     pub fn run(&self, keys: Option<&KeySet>, monitor: &Monitor) -> Result<()> {
         let keys = keys.ok_or(Error::NoKeys)?;
         keys.key_area_key(self.firmware.generation, 0)?;
-        std::fs::create_dir_all(&self.folder)?;
+        create_folder(&self.folder)?;
         let mut work = Vec::new();
         for (input, result) in self.results() {
-            if let Some(size) = monitor.attempt(&display_name(&input), unpacked_size(&input))? {
+            if let Some(size) = monitor.attempt_input(&input, unpacked_size(&input))? {
                 work.push((input, result, size));
             }
         }
@@ -57,7 +60,7 @@ impl Lower {
         check_space(&self.folder, size)?;
         monitor.plan(size);
         for (input, result, _) in work {
-            if monitor.attempt(&display_name(&input), self.lower(&input, &result, keys, monitor))?.is_some() {
+            if monitor.attempt_input(&input, self.lower(&input, &result, keys, monitor))?.is_some() {
                 monitor.wrote(result);
             }
         }

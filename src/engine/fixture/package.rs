@@ -173,3 +173,14 @@ fn ticket(spec: &NcaSpec) -> Vec<u8> {
 pub fn joined(titles: &[&TitleSpec]) -> Vec<File> {
     titles.iter().flat_map(|title| title.files()).collect()
 }
+
+/// A game that needs no keys.
+pub fn small_nup(target: &std::path::Path) -> std::path::PathBuf {
+    use crate::engine::nup::{Contents, FolderFile, NupWriter};
+    let source = target.with_extension("content");
+    std::fs::write(&source, "x").unwrap();
+    let files = vec![FolderFile { path: "romfs/file".into(), source, size: 1 }];
+    let game = Contents { kind: crate::engine::titles::Kind::Game, id: GAME + 0x10000, version: 0, is_alone: false, files };
+    NupWriter::write(target, &[game], false, &Default::default()).unwrap();
+    target.to_path_buf()
+}

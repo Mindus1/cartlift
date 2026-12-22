@@ -159,10 +159,11 @@ fn empty_title(kind: Kind, id: u64, game: u64) -> Title {
 }
 
 fn is_patch(header: &Header) -> bool {
-    (0..SECTION_COUNT).any(|i| {
-        let section = header.section_range(i).map(|range| Section::parse(range, header.section(i)));
-        section.is_some_and(|section| section.is_ok_and(|section| section.is_patch()))
-    })
+    (0..SECTION_COUNT).any(|index| section(header, index).is_some_and(|section| section.is_patch()))
+}
+
+pub fn section(header: &Header, index: usize) -> Option<Section> {
+    Section::parse(header.section_range(index)?, header.section(index)).ok()
 }
 
 #[cfg(test)]

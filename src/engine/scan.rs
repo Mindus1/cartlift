@@ -7,7 +7,7 @@ use super::input::{self, Input, TitlePackage};
 use super::keys::KeySet;
 use super::nca::Header;
 use super::nup::NupPackage;
-use super::titles::{Kind, Title};
+use super::titles::{Kind, Title, section};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -32,6 +32,8 @@ pub struct Found {
     pub sizes: Sizes,
     /// The RomFS only makes sense together with the one of the game.
     pub needs_game: bool,
+    /// It lies over older versions, which count, too.
+    pub is_layer: bool,
     /// The name of the key without which the content can't be read.
     pub missing_key: Option<String>,
 }
@@ -80,7 +82,9 @@ fn from_package(package: &TitlePackage, title: &Title, keys: &KeySet, languages:
         version: title.version,
         control: control.and_then(|(_, nca)| read_control(&nca, languages).ok()),
         sizes,
-        needs_game: title.kind == Kind::Update,
+        // One that is complete by itself needs nothing else.
+        needs_game: title.kind == Kind::Update && !program.as_ref().and_then(|header| section(header, 1)).is_some_and(|s| !s.is_patch()),
+        is_layer: false,
         missing_key,
     }
 }
@@ -105,6 +109,7 @@ fn from_nup(package: &NupPackage, languages: &[&str]) -> Found {
         version: package.version,
         control: nacp,
         sizes,
+        is_layer: true,
         needs_game: package.kind == Kind::Update && !package.is_alone,
         missing_key: None,
     }
@@ -177,7 +182,8 @@ fn romfs(titles: &[&Found]) -> Result<u64, Obstacle> {
     if title.needs_game && !has_game {
         return Err(Obstacle::GameMissing);
     }
-    for title in versions(titles) {
+    // Updates in between are of no use, so their keys don't matter.
+    for title in versions(titles).filter(|other| other.kind == Kind::Game || other.version == title.version) {
         readable(title, 0)?;
     }
     match versions(titles).map(|title| title.sizes.romfs).max() {
@@ -242,6 +248,16 @@ mod tests {
         let only_dlc = Parts { exefs: false, romfs: false, control: false, dlc: true };
         assert_eq!(offer.size(only_dlc), offer.dlc.clone().unwrap());
         assert!(offer.size(Parts::ALL) > offer.size(only_dlc));
+    }
+
+    #[test]
+    fn a_complete_update_needs_no_game_and_old_keys_do_not_matter() {
+        let mut complete = update();
+        complete.ncas[0].sections[1] = crate::engine::fixture::SectionSpec::romfs(&[("/all", b"x")]);
+        assert!(offer(&[&complete]).romfs.is_ok());
+        let mut old = TitleSpec::update(&TitleSpec::game(), 0x8000, &[("/hello.txt", b"old")]);
+        old.ncas[0].generation = 30;
+        assert!(offer(&[&TitleSpec::game(), &old, &update()]).romfs.is_ok());
     }
 
     #[test]

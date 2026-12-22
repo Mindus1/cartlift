@@ -48,6 +48,7 @@ impl FirmwarePage {
             let SelectEvent::Confirm(name) = event;
             let firmware = this.firmwares.iter().find(|firmware| Some(name_of(**firmware)) == *name);
             this.chosen = firmware.copied().or(this.chosen);
+            this.list.update(cx, |list, cx| list.forget_endings(cx));
             cx.notify();
         })
         .detach();
@@ -96,7 +97,7 @@ impl FirmwarePage {
         self.list.update(cx, |list, cx| list.check(move || work.preview(), cx));
     }
 
-    fn ask_disk(&mut self, cx: &mut Context<Self>) {
+    pub fn ask_disk(&mut self, cx: &mut Context<Self>) {
         let free = pick::free_space(self.session.read(cx).settings.folders.patched.clone(), cx);
         self.asking_disk = cx.spawn(async move |this, cx| {
             let free = free.await;
@@ -137,6 +138,7 @@ impl FirmwarePage {
     fn start(&mut self, cx: &mut Context<Self>) {
         let Some(firmware) = self.chosen.filter(|_| self.can_start(cx)) else { return };
         let work = self.work(self.list.read(cx).ready(), firmware, cx);
+        self.list.update(cx, |list, cx| list.forget_endings(cx));
         self.session.update(cx, |session, cx| {
             session.start(Origin::Firmware, work.folder.clone(), Work::Lower(work), cx);
         });
@@ -160,6 +162,7 @@ impl FirmwarePage {
             .child(
                 Select::new(&self.select)
                     .w(px(160.))
+                    .placeholder(texts.nothing_to_choose)
                     .accessibility_label(texts.firmware_target)
                     .disabled(is_locked || self.firmwares.is_empty()),
             )
@@ -172,6 +175,7 @@ impl FirmwarePage {
             .disabled(is_locked)
             .on_click(cx.listener(|this, on: &bool, _, cx| {
                 this.lower_required_version = *on;
+                this.list.update(cx, |list, cx| list.forget_endings(cx));
                 cx.notify();
             }))
             .child(muted(texts.lower_required_hint, cx).pb_1());
@@ -192,7 +196,7 @@ impl FirmwarePage {
             .label(texts.remove_all)
             .disabled(is_locked)
             .on_click(cx.listener(|this, _, _, cx| this.list.update(cx, |list, cx| list.clear(cx))));
-        v_flex().gap_4().child(h_flex().gap_2().child(choose).child(clear)).child(self.list.clone()).child(self.choices(texts, cx))
+        v_flex().gap_4().child(h_flex().gap_2().child(choose).child(clear)).child(self.list.clone())
     }
 
     fn empty(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {

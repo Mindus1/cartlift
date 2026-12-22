@@ -44,7 +44,11 @@ pub struct ExtractPage {
     is_slow: bool,
     scroll: ScrollHandle,
     adding: Task<()>,
-    patience: Task<()>,
+    /// Files that were dropped and aren't on the page yet.
+    is_adding: bool,
+    /// Keys or the language changed while the files were locked.
+    has_to_scan: bool,
+    patience: Option<Task<()>>,
     asking_disk: Task<()>,
 }
 
@@ -53,7 +57,12 @@ impl ExtractPage {
         cx.observe(&session, |_, _, cx| cx.notify()).detach();
         cx.subscribe(&session, |this, _, event: &SessionEvent, cx| match event {
             SessionEvent::KeysChanged | SessionEvent::LanguageChanged => this.scan_all(cx),
-            SessionEvent::JobEnded(_) => this.ask_disk(cx),
+            SessionEvent::JobEnded(_) => {
+                this.ask_disk(cx);
+                if std::mem::take(&mut this.has_to_scan) {
+                    this.scan_all(cx);
+                }
+            }
         })
         .detach();
         let mut this = Self {
@@ -66,7 +75,9 @@ impl ExtractPage {
             is_slow: false,
             scroll: ScrollHandle::new(),
             adding: Task::ready(()),
-            patience: Task::ready(()),
+            is_adding: false,
+            has_to_scan: false,
+            patience: None,
             asking_disk: Task::ready(()),
         };
         this.ask_disk(cx);
@@ -76,6 +87,11 @@ impl ExtractPage {
     #[cfg(test)]
     pub fn paths(&self) -> Vec<PathBuf> {
         self.files.iter().map(|file| file.path.clone()).collect()
+    }
+
+    #[cfg(test)]
+    pub fn failures(&self) -> usize {
+        self.files.iter().filter(|file| matches!(file.state, State::Failed(_))).count()
     }
 
     fn is_locked(&self, cx: &Context<Self>) -> bool {
@@ -88,6 +104,8 @@ impl ExtractPage {
         }
         // Whether two paths are the same file, only the disk knows. What was dropped before is still coming.
         let before = std::mem::replace(&mut self.adding, Task::ready(()));
+        self.is_adding = true;
+        self.start_patience(cx);
         self.adding = cx.spawn(async move |this, cx| {
             before.await;
             let known = this.update(cx, |this, _| this.files.iter().map(|file| file.path.clone()).collect::<Vec<_>>());
@@ -98,6 +116,7 @@ impl ExtractPage {
             };
             let fresh = cx.background_spawn(sort_out).await;
             let _ = this.update(cx, |this, cx| {
+                this.is_adding = false;
                 for path in fresh {
                     if !this.is_locked(cx) {
                         let file = this.file(path, cx);
@@ -112,6 +131,10 @@ impl ExtractPage {
     /// A file that is being read from now on.
     fn file(&self, path: PathBuf, cx: &mut Context<Self>) -> File {
         let session = self.session.read(cx);
+        if session.are_keys_being_read() {
+            // `scan_all` comes back to it when they are there.
+            return File { name: display_name(&path), path, state: State::Reading, _scan: Task::ready(()) };
+        }
         let keys = session.key_set();
         let languages = session.settings.language.of_games();
         let scan = cx.background_spawn({
@@ -135,7 +158,11 @@ impl ExtractPage {
 
     /// With other keys or another language, everything may look different.
     fn scan_all(&mut self, cx: &mut Context<Self>) {
-        if self.is_locked(cx) || self.session.read(cx).are_keys_being_read() {
+        if self.is_locked(cx) {
+            self.has_to_scan = true;
+            return;
+        }
+        if self.session.read(cx).are_keys_being_read() {
             return;
         }
         let paths: Vec<PathBuf> = self.files.drain(..).map(|file| file.path).collect();
@@ -166,7 +193,7 @@ impl ExtractPage {
     }
 
     fn is_reading(&self) -> bool {
-        self.files.iter().any(|file| matches!(file.state, State::Reading))
+        self.is_adding || self.files.iter().any(|file| matches!(file.state, State::Reading))
     }
 
     fn nx_size(&self) -> u64 {
@@ -188,17 +215,26 @@ impl ExtractPage {
         self.update_needed_space();
         if !self.is_reading() {
             self.is_slow = false;
-            self.patience = Task::ready(());
-        } else if !self.is_slow {
-            self.patience = cx.spawn(async move |this, cx| {
-                cx.background_executor().timer(PATIENCE).await;
-                let _ = this.update(cx, |this, cx| {
-                    this.is_slow = this.is_reading();
-                    cx.notify();
-                });
-            });
+            self.patience = None;
+        } else {
+            self.start_patience(cx);
         }
         cx.notify();
+    }
+
+    /// Counts from the first file. Others that come later or are finished don't start it anew.
+    fn start_patience(&mut self, cx: &mut Context<Self>) {
+        if self.is_slow || self.patience.is_some() {
+            return;
+        }
+        self.patience = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(PATIENCE).await;
+            let _ = this.update(cx, |this, cx| {
+                this.is_slow = this.is_reading();
+                this.patience = None;
+                cx.notify();
+            });
+        }));
     }
 
     fn update_needed_space(&mut self) {
@@ -206,7 +242,7 @@ impl ExtractPage {
         self.space.needed = Some(needed).filter(|needed| *needed > 0);
     }
 
-    fn ask_disk(&mut self, cx: &mut Context<Self>) {
+    pub fn ask_disk(&mut self, cx: &mut Context<Self>) {
         let free = pick::free_space(self.session.read(cx).settings.folders.extracted.clone(), cx);
         self.asking_disk = cx.spawn(async move |this, cx| {
             let free = free.await;
