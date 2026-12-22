@@ -1,0 +1,127 @@
+# Makes the files of a release and starts them on clean systems. It publishes nothing, so it can be tried at any time.
+name: Packages
+
+on:
+  # The release takes its files from here.
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths: ["linux/**", .github/workflows/package.yml, .github/workflows/release.yml, build.rs, rust-toolchain.toml]
+
+permissions: {}
+
+concurrency:
+  group: package-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: 10
+
+# Without a cache in any of the builds, so that nothing from another run gets into a release.
+jobs:
+  windows:
+    name: Build for Windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust as rust-toolchain.toml says
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked
+      - name: Pack
+        run: |
+          name="Cartlift-v$(.github/version.sh)-windows-x64"
+          mkdir -p "dist/$name"
+          cp target/release/Cartlift.exe LICENSE THIRD-PARTY.md "dist/$name/"
+          cd dist
+          7z a -tzip -mx=9 "$name.zip" "$name"
+          rm -r "$name"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-windows
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    name: Build for Linux
+    runs-on: ubuntu-24.04
+    # The program needs at least the glibc of the system that builds it, so this is an old one.
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install what the build needs
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential ca-certificates curl file git pkg-config \
+            libfontconfig-dev libfreetype-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust as rust-toolchain.toml says
+        run: |
+          curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
+      - name: Build and pack
+        run: linux/build.sh "$(.github/version.sh)" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-linux
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  start-windows:
+    name: Start on Windows
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-windows
+      - name: There is a window
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-Item *.zip) -DestinationPath app
+          $program = Start-Process (Get-ChildItem app -Recurse -Filter Cartlift.exe).FullName -PassThru
+          foreach ($i in 1..60) {
+            Start-Sleep -Milliseconds 500
+            $program.Refresh()
+            if ($program.HasExited) { throw "Cartlift ended by itself with $($program.ExitCode)" }
+            if ($program.MainWindowTitle -eq 'Cartlift') { "It has a window."; $program.Kill(); exit 0 }
+          }
+          throw 'There is no window'
+
+  start-linux:
+    name: Start on clean Linux systems
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-linux
+          path: dist
+      - run: linux/check.sh dist/*.AppImage

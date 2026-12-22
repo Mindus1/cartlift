@@ -59,6 +59,13 @@ On Linux, `linux/build.sh <version> <folder>` makes the AppImage and `linux/chec
 
 Good: `fix(engine): refuse a section that ends past the file`. Bad: `Fixed stuff.`
 
+## Checks on GitHub
+
+- `ci.yml`: format, scripts and workflows first, then clippy and tests on every system. "Format, clippy and tests" sums it up and is what the rules of the branches ask for.
+- `libraries.yml`: weaknesses, licenses and origins, by `deny.toml`. A new license there needs its text in `THIRD-PARTY.md`.
+- `package.yml`: builds the files of a release and starts them. `release.yml` uses it and only adds the publishing.
+- Actions and images are pinned to a commit or digest. Every job has only the permissions it needs and a time limit.
+
 ## Guards
 
 Once per clone: `git config core.hooksPath .githooks`. Never use `--no-verify`.

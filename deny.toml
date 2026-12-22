@@ -1,0 +1,44 @@
+# What `cargo deny check` accepts. .github/workflows/libraries.yml runs it.
+
+[graph]
+# Only what gets into the programs, not everything that the libraries could be built for. macOS isn't here,
+# because the systems are looked at as one, and then GPUI's part for the Mac counts, which we don't build.
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+
+[advisories]
+yanked = "deny"
+# A crate that nobody looks after is only a problem if we chose it ourselves.
+unmaintained = "workspace"
+ignore = [
+  { id = "RUSTSEC-2023-0071", reason = "rsa, through libhac: needs somebody who can time many answers. Cartlift works on the user's own files and answers nobody. There is no fixed version." },
+]
+
+[licenses]
+# THIRD-PARTY.md has their texts. A new license here needs its text there.
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "Unicode-3.0",
+  "Zlib",
+]
+exceptions = [
+  # It is used unchanged, and THIRD-PARTY.md says where its source is.
+  { crate = "option-ext", allow = ["MPL-2.0"] },
+  # In no program: only the renderer for Linux wants it, and only on Windows.
+  { crate = "dwrote", allow = ["MPL-2.0"] },
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/fab918/nxformat"]

@@ -5,144 +5,93 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: read
+permissions: {}
 
-env:
-  CARGO_TERM_COLOR: always
+concurrency:
+  group: release-${{ github.ref }}
+  # Half a release is worse than a late one.
+  cancel-in-progress: false
 
 jobs:
   version:
     name: Tag matches Cargo.toml and CHANGELOG.md
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Compare
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          version=$(.github/version.sh)
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version."
             exit 1
           fi
-          mkdir dist
-          if ! .github/release-notes.sh "$version" > dist/notes.md; then
+          mkdir notes
+          if ! .github/release-notes.sh "$version" > notes/notes.md; then
             echo "::error::CHANGELOG.md says nothing about $version."
             exit 1
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notes
-          path: dist/
+          path: notes/
           if-no-files-found: error
           retention-days: 7
 
   check:
     needs: version
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci.yml
 
-  # Without a cache in any of the builds, so that nothing from another run gets into a release.
-  windows:
-    name: Build for Windows
-    needs: check
-    runs-on: windows-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust as rust-toolchain.toml says
-        run: rustup show active-toolchain || rustup toolchain install
-      - name: Build
-        run: cargo build --release --locked
-      - name: Pack
-        run: |
-          name="Cartlift-$GITHUB_REF_NAME-windows-x64"
-          mkdir -p "dist/$name"
-          cp target/release/Cartlift.exe LICENSE THIRD-PARTY.md "dist/$name/"
-          cd dist
-          7z a -tzip -mx=9 "$name.zip" "$name"
-          rm -r "$name"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: windows
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
-
-  linux:
-    name: Build for Linux
-    needs: check
-    runs-on: ubuntu-latest
-    # The program needs at least the glibc of the system that builds it.
-    container: ubuntu:22.04
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Install what the build needs
-        run: |
-          apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential ca-certificates curl file git pkg-config \
-            libfontconfig-dev libfreetype-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust as rust-toolchain.toml says
-        run: |
-          curl -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          "$HOME/.cargo/bin/rustup" toolchain install
-      - name: Build and pack
-        run: linux/build.sh "${GITHUB_REF_NAME#v}" dist
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: linux
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
-
-  linux-check:
-    name: Start on clean Linux systems
-    needs: linux
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: linux
-          path: dist
-      - run: linux/check.sh dist/*.AppImage
+  # At the same time as the checks. Nothing is published unless both are green.
+  package:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package.yml
 
   publish:
     name: Publish
-    needs: [version, windows, linux-check]
+    needs: [check, package]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Only this job may change anything in the repository, and it runs none of its code.
     permissions:
-      contents: write
+      contents: write # for the release
+      id-token: write # to prove to the attestation that this workflow asks for it
+      attestations: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: "{windows,linux,notes}"
+          pattern: package-*
           merge-multiple: true
           path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: notes
+      - name: All files are there
+        run: |
+          cd dist
+          for file in "Cartlift-$GITHUB_REF_NAME-windows-x64.zip" "Cartlift-$GITHUB_REF_NAME-linux-x64.AppImage"; do
+            [ -s "$file" ] || { echo "::error::$file is missing."; exit 1; }
+          done
+          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" .
+      - name: Attest that these files come from this source
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          (cd dist && sha256sum *.zip *.AppImage > SHA256SUMS)
-          options=(--verify-tag --title "Cartlift ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md)
+          options=(--verify-tag --title "Cartlift ${GITHUB_REF_NAME#v}" --notes-file notes/notes.md)
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.AppImage dist/SHA256SUMS "${options[@]}"
+          gh release create "$GITHUB_REF_NAME" dist/* "${options[@]}"

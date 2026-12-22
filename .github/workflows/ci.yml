@@ -1,3 +1,4 @@
+# Cheap checks come first, so that a forgotten `cargo fmt` doesn't cost half an hour on three systems.
 name: CI
 
 on:
@@ -10,73 +11,121 @@ on:
   workflow_call:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # The event is part of it, or a release and a push to the same place would stop each other.
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # Only a pull request has no use for its older runs.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 10
+  # Nobody debugs here. Without it everything builds faster and the cache is much smaller.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  RUST_BACKTRACE: 1
 
 jobs:
-  check:
-    name: Format, clippy and tests
-    runs-on: windows-latest
-    timeout-minutes: 60
+  quick:
+    name: Format, scripts and workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request is a merge commit, and its first parent is what it is compared with.
+          fetch-depth: 2
+      - name: See if there is more than texts
+        id: changes
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 | grep -qvE '\.md$|^docs/'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install Rust as rust-toolchain.toml says
         run: rustup show active-toolchain || rustup toolchain install
-        shell: bash
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Format
         run: cargo fmt --check
-      - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Tests
-        run: cargo test --locked
+      - name: Scripts
+        run: shellcheck linux/*.sh .github/*.sh .githooks/*
+      - name: Workflows
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      - name: Security of the workflows
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          min-severity: medium
 
-  linux:
-    name: Linux
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+  test:
+    name: ${{ matrix.system }}
+    needs: quick
+    if: needs.quick.outputs.code == 'true'
+    strategy:
+      # What fails on one system says nothing about the others.
+      fail-fast: false
+      matrix:
+        include:
+          - system: Windows
+            runner: windows-2025
+          - system: Linux
+            runner: ubuntu-24.04
+          # Only the engine. The Mac app has a window of its own.
+          - system: macOS
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install what the window needs
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libfontconfig-dev libfreetype-dev
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libfontconfig-dev libfreetype-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
       - name: Install Rust as rust-toolchain.toml says
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Tests
-        run: cargo test --locked
-
-  # Only the engine. The Mac app has a window of its own.
-  macos:
-    name: macOS
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-      - name: Install Rust as rust-toolchain.toml says
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+          # Pull requests read the cache of dev. If each wrote its own, they would push that one out.
+          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Tests
         run: cargo test --locked
       - name: Free space on a drive that isn't Apple's
+        if: runner.os == 'macOS'
         run: |
           hdiutil create -quiet -size 64m -fs ExFAT -volname FOREIGN "$RUNNER_TEMP/foreign.dmg"
           hdiutil attach -quiet "$RUNNER_TEMP/foreign.dmg"
           CARTLIFT_VOLUME=/Volumes/FOREIGN cargo test --locked --lib space_is_known_on_foreign_drives -- --ignored
+
+  # The rules of the branches ask for this name, so that they don't have to know the systems.
+  check:
+    name: Format, clippy and tests
+    needs: [quick, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Everything went well, or wasn't needed
+        env:
+          QUICK: ${{ needs.quick.result }}
+          CODE: ${{ needs.quick.outputs.code }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "quick: $QUICK, code: $CODE, test: $TEST"
+          [ "$QUICK" = success ] && { [ "$TEST" = success ] || { [ "$CODE" != true ] && [ "$TEST" = skipped ]; }; }
