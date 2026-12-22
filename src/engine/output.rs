@@ -3,10 +3,8 @@
 use super::error::{Error, Result};
 use std::fs::{self, File, OpenOptions};
 use std::io::{ErrorKind, Seek, SeekFrom, Write};
-use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 
 /// Tries names that only this program would use until `create` makes something new.
 fn create_unique<T>(folder: &Path, create: impl Fn(&Path) -> std::io::Result<T>) -> std::io::Result<(PathBuf, T)> {
@@ -104,12 +102,7 @@ pub fn create_folder(folder: &Path) -> Result<()> {
 
 /// Free bytes for the user on the disk of `path`, of which the end may not exist yet.
 pub fn free_space(path: &Path) -> Option<u64> {
-    let existing = path.ancestors().find(|folder| folder.is_dir())?;
-    let wide: Vec<u16> = existing.as_os_str().encode_wide().chain([0]).collect();
-    let mut free = 0;
-    // SAFETY: the path ends in a zero, and the numbers that aren't wanted may be null.
-    let done = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut()) };
-    (done != 0).then_some(free)
+    crate::system::free_space(path.ancestors().find(|folder| folder.is_dir())?)
 }
 
 /// Fails if `needed` bytes certainly don't fit.
@@ -168,7 +161,7 @@ mod tests {
         let folder = fixture::folder("no-folder");
         let file = folder.write("file", "x");
         let Err(Error::OutputFolder { path, .. }) = create_folder(&file.join("below")) else { panic!("a file has no folders") };
-        assert!(path.ends_with(r"file\below"));
+        assert!(Path::new(&path).ends_with(Path::new("file").join("below")));
     }
 
     #[test]

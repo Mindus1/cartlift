@@ -370,6 +370,8 @@ mod tests {
     fn languages_come_from_tags() {
         assert_eq!(Language::from_tag("de-AT"), Language::German);
         assert_eq!(Language::from_tag("ja"), Language::Japanese);
+        assert_eq!(Language::from_tag("de_AT.UTF-8"), Language::German);
+        assert_eq!(Language::from_tag("C.UTF-8"), Language::English);
         assert_eq!(Language::from_tag("pt-BR"), Language::English);
         assert_eq!(Language::from_tag(""), Language::English);
     }
