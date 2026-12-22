@@ -5,6 +5,7 @@ mod nup;
 mod package;
 
 pub use folder::is_extracted_game;
+pub use package::{Hashing, check_id, in_order, nca_name};
 
 use super::error::{Error, Result};
 use super::input::{FileKind, file_kind};

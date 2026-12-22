@@ -90,8 +90,11 @@ fn write_unpacked(package: &Package, entry: &Entry, file: &mut NewFile, monitor:
     let _stage = monitor.stage(ncz.nca_size(), ncz.nca_size());
     let mut hashing = Hashing { inner: file, hasher: Sha256::new() };
     ncz.unpack(true, &mut hashing, monitor)?;
-    // An NCA is named by its hash.
-    let hash: [u8; 32] = hashing.hasher.finalize().into();
+    check_id(entry, hashing.hasher.finalize().into())
+}
+
+/// An NCA is named by its hash.
+pub fn check_id(entry: &Entry, hash: [u8; 32]) -> Result<()> {
     match from_hex::<16>(entry.id()) {
         Some(id) if id != hash[..16] => Err(Error::damaged("hash of an unpacked NCA")),
         _ => Ok(()),

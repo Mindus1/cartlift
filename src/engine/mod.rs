@@ -10,6 +10,7 @@ pub mod firmware;
 pub mod input;
 pub mod job;
 pub mod keys;
+pub mod lower;
 pub mod monitor;
 pub mod nca;
 pub mod ncz;

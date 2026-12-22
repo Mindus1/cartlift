@@ -4,6 +4,7 @@ use super::convert::Convert;
 use super::error::{Error, Result};
 use super::extract::Extract;
 use super::keys::KeySet;
+use super::lower::Lower;
 use super::monitor::Monitor;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -18,6 +19,7 @@ pub struct KeyFiles {
 pub enum Work {
     Extract(Extract),
     Convert(Convert),
+    Lower(Lower),
 }
 
 #[derive(Clone, Debug)]
@@ -58,6 +60,7 @@ impl Job {
         match &self.work {
             Work::Extract(extract) => extract.run(keys.as_ref(), monitor),
             Work::Convert(convert) => convert.run(keys.as_ref(), monitor),
+            Work::Lower(lower) => lower.run(keys.as_ref(), monitor),
         }
     }
 }
