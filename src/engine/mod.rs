@@ -20,6 +20,7 @@ pub mod nx;
 pub mod output;
 pub mod package;
 pub mod paths;
+pub mod scan;
 pub mod stream;
 pub mod titles;
 pub mod tree;

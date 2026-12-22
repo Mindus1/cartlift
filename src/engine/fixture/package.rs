@@ -134,7 +134,7 @@ impl TitleSpec {
     fn meta(&self, files: &[File]) -> NcaSpec {
         let contents: Vec<_> = self.ncas.iter().zip(files).map(|(spec, (_, data))| (spec.content_type, data)).collect();
         let cnmt = cnmt(self.kind, self.id, self.version, &contents);
-        let generation = self.ncas.first().map_or(1, |spec| spec.generation);
+        let generation = self.ncas.last().map_or(1, |spec| spec.generation);
         let section = SectionSpec::pfs0(&[("Title.cnmt", &cnmt)]);
         NcaSpec { generation, start: 0xC00, ..NcaSpec::new(1, self.id, vec![section]) }
     }
