@@ -127,7 +127,7 @@ The program is then in `target\release\Cartlift.exe`. `cargo test` runs the test
 <details>
 <summary><b>Making a release</b></summary>
 
-1. Set the new `version` in `Cargo.toml`, run `cargo build` so that `Cargo.lock` follows, and commit both.
+1. Set the new `version` in `Cargo.toml`, run `cargo build` so that `Cargo.lock` follows, and describe what is new in [CHANGELOG.md](CHANGELOG.md) under `## ` and the version. Commit all three.
 2. Tag that commit with the same version and push the tag:
 
    ```powershell
@@ -138,7 +138,7 @@ The program is then in `target\release\Cartlift.exe`. `cargo test` runs the test
    git push origin v0.1.0
    ```
 
-GitHub then runs all checks, builds the program and publishes a release with a ZIP file and its checksum. A tag that doesn't match `Cargo.toml` stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
+GitHub then runs all checks, builds the program and publishes a release with a ZIP file, its checksum and the text from the changelog. A tag that doesn't match `Cargo.toml`, or a version without a text, stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
 
 </details>
 
