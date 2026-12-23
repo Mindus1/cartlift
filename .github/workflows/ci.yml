@@ -53,11 +53,12 @@ jobs:
       - name: Format
         run: cargo fmt --check
       - name: Scripts
-        run: shellcheck linux/*.sh .github/*.sh .githooks/*
+        run: shellcheck linux/*.sh mac/*.sh mac/homebrew/*.sh .github/*.sh .githooks/*
       - name: Workflows
         run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo \
-            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color \
+            .github/workflows/*.yml mac/homebrew/tap/.github/workflows/*.yml
       - name: Security of the workflows
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
@@ -113,10 +114,18 @@ jobs:
           hdiutil attach -quiet "$RUNNER_TEMP/foreign.dmg"
           CARTLIFT_VOLUME=/Volumes/FOREIGN cargo test --locked --lib space_is_known_on_foreign_drives -- --ignored
 
+  mac:
+    name: Mac app
+    needs: quick
+    if: needs.quick.outputs.code == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mac.yml
+
   # The rules of the branches ask for this name, so that they don't have to know the systems.
   check:
     name: Format, clippy and tests
-    needs: [quick, test]
+    needs: [quick, test, mac]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -125,7 +134,7 @@ jobs:
         env:
           QUICK: ${{ needs.quick.result }}
           CODE: ${{ needs.quick.outputs.code }}
-          TEST: ${{ needs.test.result }}
+          TESTS: ${{ needs.test.result }} ${{ needs.mac.result }}
         run: |
-          echo "quick: $QUICK, code: $CODE, test: $TEST"
-          [ "$QUICK" = success ] && { [ "$TEST" = success ] || { [ "$CODE" != true ] && [ "$TEST" = skipped ]; }; }
+          echo "quick: $QUICK, code: $CODE, tests: $TESTS"
+          [ "$QUICK" = success ] && { [ "$TESTS" = "success success" ] || { [ "$CODE" != true ] && [ "$TESTS" = "skipped skipped" ]; }; }

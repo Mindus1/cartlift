@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Cartlift is a desktop app for Windows and Linux in Rust with GPUI Kit that extracts and converts Nintendo Switch game packages and lowers the firmware they need. What it does is in `docs/spec.md`; read it first.
+Cartlift is a desktop app for Windows, macOS and Linux that extracts and converts Nintendo Switch game packages and lowers the firmware they need. It is written in Rust, with GPUI Kit on Windows and Linux and SwiftUI on macOS. What it does is in `docs/spec.md`; read it first.
 
 ## Rules before everything else
 
@@ -19,7 +19,7 @@ cargo fmt
 cargo build --release
 ```
 
-On Linux, `linux/build.sh <version> <folder>` makes the AppImage and `linux/check.sh <AppImage>` starts it on clean systems.
+On Linux, `linux/build.sh <version> <folder>` makes the AppImage and `linux/check.sh <AppImage>` starts it on clean systems. On a Mac, `mac/build.sh <version> <folder>` makes the disk image and `mac/test.sh <folder>` clicks through the app and takes pictures.
 
 ## Code
 
@@ -28,7 +28,8 @@ On Linux, `linux/build.sh <version> <folder>` makes the AppImage and `linux/chec
 - The engine doesn't know the window. What differs between systems is in `src/system/`.
 - The standard library and existing dependencies come before a new one.
 - GPUI: the UI thread never waits (`background_spawn`), a dropped `Task` is cancelled, no state changes in `render`. Register `gpui_kit::assets::AllAssets`, or most icons stay blank.
-- Every text the user sees is there in all five languages.
+- Every text the user sees is there in all five languages. Swift has none of its own; they come through `mac/bridge`.
+- The Mac app uses only what the system has: no colors, materials or controls of our own.
 
 ## Branches
 
@@ -63,6 +64,7 @@ Good: `fix(engine): refuse a section that ends past the file`. Bad: `Fixed stuff
 
 - `ci.yml`: format, scripts and workflows first, then clippy and tests on every system. "Format, clippy and tests" sums it up and is what the rules of the branches ask for.
 - `libraries.yml`: weaknesses, licenses and origins, by `deny.toml`. A new license there needs its text in `THIRD-PARTY.md`.
+- `mac.yml`: the Mac app on three versions of macOS, with pictures as artifacts. `ci.yml` uses it.
 - `package.yml`: builds the files of a release and starts them. `release.yml` uses it and only adds the publishing.
 - Actions and images are pinned to a commit or digest. Every job has only the permissions it needs and a time limit.
 

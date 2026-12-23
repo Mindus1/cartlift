@@ -217,9 +217,9 @@ impl Render for Updater {
                 .gap_2()
                 .child(muted(texts.updates_installing, cx))
                 .child(Progress::new("update-progress").small().value(part * 100.0).accessibility_label(texts.updates_installing))
-                .child(
-                    Button::new("cancel-update").ghost().small().label(texts.cancel).on_click(cx.listener(|this, _, _, _| this.cancel())),
-                )
+                .child(h_flex().child(
+                    Button::new("cancel-update").outline().small().label(texts.cancel).on_click(cx.listener(|this, _, _, _| this.cancel())),
+                ))
                 .into_any_element(),
             // Without a network it is worth trying again.
             (state, Some(_)) if !matches!(state, State::Failed(Trouble::Offline)) => Button::new("open-downloads")
@@ -240,7 +240,7 @@ impl Render for Updater {
                 .on_click(cx.listener(|this, _, _, cx| this.install(cx)))
                 .into_any_element(),
         };
-        let news = Button::new("update-news").ghost().small().label(texts.updates_news).on_click(move |_, _, cx| cx.open_url(&page));
+        let news = Button::new("update-news").link().small().px_0().label(texts.updates_news).on_click(move |_, _, cx| cx.open_url(&page));
         v_flex()
             .id("update-note")
             .p_2()
@@ -248,7 +248,7 @@ impl Render for Updater {
             .child(div().text_sm().font_medium().child((texts.updates_available)(&version)))
             .child(muted(trouble.unwrap_or_else(|| texts.updates_restarts.into()), cx))
             .child(action)
-            .when(!matches!(self.state, State::Installing(_)), |this| this.child(news))
+            .when(!matches!(self.state, State::Installing(_)), |this| this.child(h_flex().child(news)))
             .into_any_element()
     }
 }

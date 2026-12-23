@@ -4,10 +4,14 @@ use super::error::{Error, Result};
 use super::keys::{KeySet, TitleKeys};
 use super::nup::Nup;
 use super::package::{Package, open_file};
+use super::paths::has_ending;
 use super::titles::{Title, read_titles};
 use libhac::ReadAt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+/// The endings of everything that can be extracted.
+pub const ALL_FILES: [&str; 6] = ["nsp", "nsz", "xci", "xcz", "nup", "nx"];
 
 pub enum Input {
     Package(Box<TitlePackage>),
@@ -55,4 +59,21 @@ pub fn open(path: &Path, keys: Option<&KeySet>) -> Result<Input> {
             Ok(Input::Package(Box::new(TitlePackage { package, title_keys, titles, troubles })))
         }
     }
+}
+
+/// A folder stands for the game files directly in it.
+pub fn files_of(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    for path in paths {
+        if !path.is_dir() {
+            files.push(path);
+            continue;
+        }
+        let entries = std::fs::read_dir(&path).into_iter().flatten().flatten().map(|entry| entry.path());
+        let is_game = |file: &PathBuf| ALL_FILES.iter().any(|ending| has_ending(file, ending));
+        let mut inside: Vec<PathBuf> = entries.filter(|file| is_game(file) && file.is_file()).collect();
+        inside.sort();
+        files.extend(inside);
+    }
+    files
 }

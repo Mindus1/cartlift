@@ -265,9 +265,33 @@ pub struct Texts {
     pub nxformat: With,
     pub internal: &'static str,
 
+    pub mac: MacTexts,
+
     pub decimal_mark: char,
     /// Kilobytes, megabytes, gigabytes and terabytes.
     pub size_units: [&'static str; 4],
+}
+
+/// Where the Mac says it in its own way: English titles have capitals, and three dots stand for another question.
+pub struct MacTexts {
+    pub add_files: &'static str,
+    pub add_folder: &'static str,
+    pub choose: &'static str,
+    pub change: &'static str,
+    pub remove: &'static str,
+    pub remove_all: &'static str,
+    pub create_copy: &'static str,
+    pub drop_files: &'static str,
+    pub show_in_finder: &'static str,
+    pub show_log: &'static str,
+    pub hide_log: &'static str,
+    pub open_settings: &'static str,
+    pub quit_confirm: &'static str,
+    pub quit_keep: &'static str,
+    pub check_for_updates: &'static str,
+    pub help: &'static str,
+    /// Instead of "The system doesn't allow access".
+    pub access: &'static str,
 }
 
 impl Texts {
@@ -346,6 +370,16 @@ impl Texts {
             Target::Nup => self.about_nup,
             Target::Nx => self.about_nx,
         }
+    }
+
+    /// How much is needed and free. Nothing if the disk doesn't say.
+    pub fn space_line(&self, needed: Option<u64>, free: Option<u64>) -> Option<String> {
+        let free_text = self.size(free?);
+        Some(match needed {
+            Some(needed) if Some(needed) > free => (self.too_little_space)(&self.size(needed), &free_text),
+            Some(needed) => (self.space)(&self.size(needed), &free_text),
+            None => (self.free)(&free_text),
+        })
     }
 
     /// Three digits are enough to compare, and the Explorer of Windows counts in 1024, too.

@@ -5,7 +5,6 @@ use rfd::{AsyncFileDialog, FileHandle};
 use std::path::{Path, PathBuf};
 
 pub const PACKAGES: &[&str] = &["nsp", "nsz", "xci", "xcz"];
-pub const ALL_FILES: &[&str] = &["nsp", "nsz", "xci", "xcz", "nup", "nx"];
 
 pub enum Wanted<'a> {
     Files { filter: &'a str, endings: &'a [&'a str] },

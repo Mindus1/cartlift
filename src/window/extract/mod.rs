@@ -1,18 +1,18 @@
 //! The page that extracts games.
 
-mod cards;
 mod view;
 
 use super::parts::Space;
 use super::pick::{self, Wanted, pick};
 use super::session::{Origin, Session, SessionEvent};
+use crate::cards::{Card, cards};
 use crate::engine::error::{Error, Result};
 use crate::engine::extract::{Extract, Parts};
+use crate::engine::input::{ALL_FILES, files_of};
 use crate::engine::job::Work;
 use crate::engine::paths::{display_name, without_repetition};
 use crate::engine::scan::{Found, Offer, Scan, scan};
-use cards::{Card, cards};
-use gpui_kit::{AppContext as _, Context, Entity, ScrollHandle, Task, Window};
+use gpui_kit::{AppContext as _, Context, Entity, Image, ImageFormat, ScrollHandle, Task, Window};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -36,7 +36,7 @@ enum State {
 pub struct ExtractPage {
     session: Entity<Session>,
     files: Vec<File>,
-    cards: Vec<Card>,
+    cards: Vec<(Card, Option<Arc<Image>>)>,
     offer: Offer,
     parts: Parts,
     space: Space,
@@ -210,7 +210,11 @@ impl ExtractPage {
 
     fn files_changed(&mut self, cx: &mut Context<Self>) {
         let titles = self.titles();
-        let (cards, offer) = (cards(&titles), Offer::of(&titles.iter().map(|(_, title)| *title).collect::<Vec<_>>()));
+        let cards = cards(&titles).into_iter().map(|card| {
+            let icon = card.icon.as_deref().map(image);
+            (card, icon)
+        });
+        let (cards, offer) = (cards.collect(), Offer::of(&titles.iter().map(|(_, title)| *title).collect::<Vec<_>>()));
         (self.cards, self.offer) = (cards, offer);
         self.update_needed_space();
         if !self.is_reading() {
@@ -261,7 +265,7 @@ impl ExtractPage {
 
     fn choose_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let filter = self.session.read(cx).texts().filter_packages;
-        pick(Wanted::Files { filter, endings: pick::ALL_FILES }, None, window, cx, Self::add);
+        pick(Wanted::Files { filter, endings: &ALL_FILES }, None, window, cx, Self::add);
     }
 
     fn choose_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -306,19 +310,8 @@ impl ExtractPage {
     }
 }
 
-/// A folder stands for the game files directly in it.
-fn files_of(paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    let mut files = Vec::new();
-    for path in paths {
-        if !path.is_dir() {
-            files.push(path);
-            continue;
-        }
-        let entries = std::fs::read_dir(&path).into_iter().flatten().flatten().map(|entry| entry.path());
-        let is_game = |file: &PathBuf| pick::ALL_FILES.iter().any(|ending| crate::engine::paths::has_ending(file, ending));
-        let mut inside: Vec<PathBuf> = entries.filter(|file| is_game(file) && file.is_file()).collect();
-        inside.sort();
-        files.extend(inside);
-    }
-    files
+/// The card has checked that it is one of these.
+fn image(bytes: &[u8]) -> Arc<Image> {
+    let format = if bytes.starts_with(b"\x89PNG") { ImageFormat::Png } else { ImageFormat::Jpeg };
+    Arc::new(Image::from_bytes(format, bytes.to_vec()))
 }

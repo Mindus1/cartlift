@@ -1,0 +1,66 @@
+# Builds the Mac app and clicks through it. The pictures are what the look of it is judged by.
+name: Mac app
+
+on:
+  # ci.yml does that.
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mac-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 10
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  test:
+    name: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS 15
+            runner: macos-15
+            xcode: /Applications/Xcode_26.3.app
+          - system: macOS 26
+            runner: macos-26
+            xcode: /Applications/Xcode_26.6.app
+          # The label is called like the Xcode, but it has macOS 27, too.
+          - system: macOS 27
+            runner: xcode-27
+            xcode: /Applications/Xcode_27.1.app
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: ${{ matrix.xcode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust as rust-toolchain.toml says
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.runner }}
+          # As in ci.yml.
+          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+      - name: Bridge
+        run: |
+          cargo clippy --locked -p cartlift-bridge --all-targets -- -D warnings
+          cargo test --locked -p cartlift-bridge
+      - name: App
+        run: mac/test.sh pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pictures-${{ matrix.runner }}
+          path: pictures/
+          retention-days: 7

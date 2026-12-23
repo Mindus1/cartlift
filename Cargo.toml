@@ -1,3 +1,8 @@
+[workspace]
+members = ["mac/bridge"]
+# The Mac app is only built on a Mac, by `mac/build.sh`.
+default-members = ["."]
+
 [package]
 name = "cartlift"
 version = "0.1.1"
@@ -43,6 +48,8 @@ gpui-kit = { version = "1", features = ["test-support"] }
 [features]
 # Lets a script click through the window and take pictures of it. Only for looking at it during development.
 driver = ["gpui-kit/driver"]
+# The invented games of the tests, for the tests of the Mac app.
+fixture = []
 
 [build-dependencies]
 winresource = "0.1"

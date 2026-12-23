@@ -26,7 +26,7 @@ pub mod stream;
 pub mod titles;
 pub mod tree;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "fixture"))]
 pub mod fixture;
 
 use libhac::ReadAt;

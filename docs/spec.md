@@ -1,6 +1,6 @@
 # Cartlift: what it is and does
 
-Cartlift is a desktop app for Windows and Linux that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust with GPUI Kit. It is one file without an installer or a command line: an exe on Windows, an AppImage on Linux.
+Cartlift is a desktop app for Windows, macOS and Linux that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust, with a window in GPUI Kit on Windows and Linux and one in SwiftUI on macOS. It is one file without an installer or a command line: an exe on Windows, an AppImage on Linux, a disk image with an app on macOS.
 
 This document says what the app does and which facts about file formats it needs. Names, structure, wording and algorithms are up to whoever builds it.
 
@@ -166,16 +166,30 @@ On the first start the app looks beside the program and where the table below sa
 - Closing the window stops a download, and waits for a swap that has begun.
 - An AppImage only counts as ours if the running program is inside of it, because its variables are inherited.
 
+## The Mac app
+
+It is in `mac/` and does the same with the same words, in the way of the Mac. Where this section says nothing, "The window" counts.
+
+- Only controls, materials, symbols and colors of the system. Swift has no text of its own; `Texts` has all of them, and `Texts::mac` those that only the Mac needs.
+- One window with a sidebar for the three pages and a toolbar with "Add Files…" and the main button. Closing it ends the app; during a job it asks first, like quitting.
+- Settings (⌘,) have a window of their own with the key files and updates. The language is chosen in macOS for each app, light and dark for the whole system.
+- Files can be dropped on the page and on the icon in the Dock, or opened with "Open With". Folders for results start out in Downloads, because the documents folder is often in iCloud.
+- The icon in the Dock shows how far a job is.
+- `mac/bridge` hands over finished sentences and is the only thing that Swift knows of Rust.
+- Sparkle does the updates, with the same key as the others. The feed is `appcast.xml` in the release, for betas on the branch `updates`.
+- Without an Apple account the app has a signature that names nobody. The user allows the first start in the system settings.
+- `mac/homebrew/` has the cask and what belongs into the repository of the tap.
+
 ## What differs between systems
 
 Folders, language, free space and error numbers are in `src/system/`.
 
-| | Windows | Linux |
-|---|---|---|
-| Settings | `%APPDATA%\Cartlift` | `$XDG_CONFIG_HOME/cartlift`, usually `~/.config/cartlift` |
-| Keys, besides those beside the program | `%USERPROFILE%\.switch`, `%APPDATA%\eden\keys` | `~/.switch`, `$XDG_DATA_HOME/eden/keys`, usually `~/.local/share/eden/keys` |
-| Documents folder | as Windows says | as `user-dirs.dirs` says |
-| Language | Windows' display language | `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG` |
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Settings | `%APPDATA%\Cartlift` | `$XDG_CONFIG_HOME/cartlift`, usually `~/.config/cartlift` | `~/Library/Application Support/Cartlift` |
+| Keys, besides those beside the program | `%USERPROFILE%\.switch`, `%APPDATA%\eden\keys` | `~/.switch`, `$XDG_DATA_HOME/eden/keys`, usually `~/.local/share/eden/keys` | `~/.switch`, `~/Library/Application Support/eden/keys`, `~/.local/share/eden/keys` |
+| Results | documents, as Windows says | documents, as `user-dirs.dirs` says | Downloads |
+| Language | Windows' display language | `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG` | what macOS chose for the app |
 
 - On Linux two chosen files whose names differ only in case are two files. "No result replaces an input" still compares without regard to case, because not every disk does.
 - The close button in the title bar on Linux is ours and asks during a job, like the one of the system.

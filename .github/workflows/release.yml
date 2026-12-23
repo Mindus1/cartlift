@@ -78,6 +78,10 @@ jobs:
           pattern: package-*
           merge-multiple: true
           path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: notes
       - name: Sign
         env:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
@@ -86,7 +90,9 @@ jobs:
           printf '%s\n' "$UPDATE_KEY" > "$RUNNER_TEMP/key.pem"
           trap 'rm -f "$RUNNER_TEMP/key.pem"' EXIT
           mkdir signed
-          .github/sign-updates.sh "${GITHUB_REF_NAME#v}" dist "$RUNNER_TEMP/key.pem" > signed/update.txt
+          version=${GITHUB_REF_NAME#v}
+          .github/sign-updates.sh "$version" dist "$RUNNER_TEMP/key.pem" > signed/update.txt
+          mac/appcast.sh "$version" "dist/Cartlift-v$version-macos-universal.dmg" "$RUNNER_TEMP/key.pem" notes/notes.md > signed/appcast.xml
       - name: This version of Cartlift would believe it
         run: .github/check-updates.sh signed/update.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -123,7 +129,8 @@ jobs:
       - name: All files are there
         run: |
           cd dist
-          for file in "Cartlift-$GITHUB_REF_NAME-windows-x64.zip" "Cartlift-$GITHUB_REF_NAME-linux-x64.AppImage" update.txt; do
+          for file in "Cartlift-$GITHUB_REF_NAME-windows-x64.zip" "Cartlift-$GITHUB_REF_NAME-linux-x64.AppImage" \
+            "Cartlift-$GITHUB_REF_NAME-macos-universal.dmg" update.txt appcast.xml; do
             [ -s "$file" ] || { echo "::error::$file is missing."; exit 1; }
           done
           sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
@@ -160,20 +167,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          place="repos/$GH_REPO/contents/beta/update.txt"
+          place="repos/$GH_REPO/contents/beta"
           version() { tail -n +2 "$1" | jq -r .version; }
           # 0.2.0-beta.2 comes before 0.2.0, which `sort -V` doesn't know.
           order() {
             [[ $1 =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-beta\.([0-9]+))?$ ]] || exit 1
             printf '%08d%08d%08d%08d' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[5]:-99999999}"
           }
-          options=(-f "message=chore: point betas to $GITHUB_REF_NAME" -f branch=updates -f "content=$(base64 -w 0 signed/update.txt)")
-          if gh api "$place?ref=updates" > old.json 2> /dev/null; then
+          if gh api "$place/update.txt?ref=updates" > old.json 2> /dev/null; then
             jq -r .content old.json | base64 -d > old.txt
             if [[ $(order "$(version signed/update.txt)") < $(order "$(version old.txt)") ]]; then
               echo "Betas know something newer already."
               exit 0
             fi
-            options+=(-f "sha=$(jq -r .sha old.json)")
           fi
-          gh api --silent --method PUT "$place" "${options[@]}"
+          for file in appcast.xml update.txt; do
+            options=(-f "message=chore: point betas to $GITHUB_REF_NAME" -f branch=updates -f "content=$(base64 -w 0 "signed/$file")")
+            if gh api "$place/$file?ref=updates" > old.json 2> /dev/null; then options+=(-f "sha=$(jq -r .sha old.json)"); fi
+            gh api --silent --method PUT "$place/$file" "${options[@]}"
+          done
