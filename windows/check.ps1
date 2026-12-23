@@ -1,0 +1,64 @@
+# Starts what is in the ZIP file, then installs, starts and removes Cartlift: windows/check.ps1 <folder with both files>
+param([Parameter(Mandatory)][string]$Folder)
+$ErrorActionPreference = 'Stop'
+
+function Test-Window([string]$File) {
+  $program = Start-Process $File -PassThru
+  try {
+    foreach ($i in 1..60) {
+      Start-Sleep -Milliseconds 500
+      $program.Refresh()
+      if ($program.HasExited) { throw "Cartlift ended by itself with $($program.ExitCode)" }
+      if ($program.MainWindowTitle -eq 'Cartlift') { "It has a window: $File"; return }
+    }
+    throw "There is no window: $File"
+  } finally {
+    if (-not $program.HasExited) { $program.Kill(); $program.WaitForExit() }
+  }
+}
+
+function Invoke-Silently([string]$File) {
+  (Start-Process $File '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru -Wait).ExitCode
+}
+
+$installed = "$env:LOCALAPPDATA\Programs\Cartlift"
+$shortcut = "$([Environment]::GetFolderPath('Programs'))\Cartlift.lnk"
+$entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\io.github.mindus1.cartlift_is1'
+if ((Test-Path $installed) -or (Test-Path $entry)) { throw 'Cartlift is installed here already. This check would remove it.' }
+
+$unpacked = Join-Path ([IO.Path]::GetTempPath()) "cartlift-check-$PID"
+try {
+  Expand-Archive (Get-Item "$Folder\*.zip") $unpacked
+  Test-Window (Get-ChildItem $unpacked -Recurse -Filter Cartlift.exe).FullName
+} finally {
+  Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+$setup = (Get-Item "$Folder\*-setup.exe").FullName
+# The second time is like installing a newer version over an older one.
+foreach ($i in 1..2) {
+  $code = Invoke-Silently $setup
+  if ($code -ne 0) { throw "The installer ended with $code" }
+}
+if (-not (Test-Path $shortcut)) { throw 'There is no entry in the start menu' }
+if ((Get-ItemProperty $entry).PSObject.Properties['DisplayVersion']) { throw 'Windows shows a version that gets old' }
+Test-Window "$installed\Cartlift.exe"
+
+# What an update leaves, and what the user put there.
+Set-Content "$installed\~cartlift-old.tmp" 'old'
+Set-Content "$installed\mine.txt" 'mine'
+$program = Start-Process "$installed\Cartlift.exe" -PassThru
+Start-Sleep 2
+# A running Cartlift removes what an update left, so it has to be there again.
+Set-Content "$installed\~cartlift-old.tmp" 'old'
+$code = Invoke-Silently "$installed\unins000.exe"
+$program.Kill(); $program.WaitForExit()
+if ($code -eq 0 -or -not (Test-Path "$installed\Cartlift.exe")) { throw 'It was removed while it was running' }
+
+$code = Invoke-Silently "$installed\unins000.exe"
+if ($code -ne 0) { throw "The uninstaller ended with $code" }
+$left = @(Get-ChildItem $installed -Force).Name
+if ("$left" -ne 'mine.txt') { throw "Left behind: $left" }
+if ((Test-Path $shortcut) -or (Test-Path $entry)) { throw 'Windows still knows Cartlift' }
+Remove-Item $installed -Recurse
+'Installed, started and removed.'

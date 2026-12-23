@@ -129,7 +129,10 @@ jobs:
       - name: All files are there
         run: |
           cd dist
-          for file in "Cartlift-$GITHUB_REF_NAME-windows-x64.zip" "Cartlift-$GITHUB_REF_NAME-linux-x64.AppImage" \
+          # The version in the name of a package for Arch has no hyphen, see linux/arch/PKGBUILD.
+          version=${GITHUB_REF_NAME#v}
+          for file in "Cartlift-$GITHUB_REF_NAME-windows-x64.zip" "Cartlift-$GITHUB_REF_NAME-windows-x64-setup.exe" \
+            "Cartlift-$GITHUB_REF_NAME-linux-x64.AppImage" "cartlift-${version/-/}-1-x86_64.pkg.tar.zst" \
             "Cartlift-$GITHUB_REF_NAME-macos-universal.dmg" update.txt appcast.xml; do
             [ -s "$file" ] || { echo "::error::$file is missing."; exit 1; }
           done

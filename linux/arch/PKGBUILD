@@ -1,0 +1,39 @@
+# linux/arch/build.sh fills in the version and the checksum.
+pkgname=cartlift
+_version=@VERSION@
+# A version can't have a hyphen here. pacman knows that 0.2.0beta.1 comes before 0.2.0.
+pkgver=${_version/-/}
+pkgrel=1
+pkgdesc='Extracts and converts Nintendo Switch game packages'
+arch=(x86_64)
+url=https://github.com/Mindus1/cartlift
+license=(MIT)
+# Wayland, Vulkan and the portal are only looked for while it runs, so namcap doesn't see them.
+depends=(fontconfig glibc hicolor-icon-theme libgcc libxcb libxkbcommon libxkbcommon-x11 vulkan-driver vulkan-icd-loader wayland
+  xdg-desktop-portal)
+makedepends=(cargo git)
+# Without lto, because the C libraries inside of Rust ones can't be linked with that of makepkg.
+options=(!debug !lto)
+source=("$pkgname-$_version.tar.gz::$url/archive/refs/tags/v$_version.tar.gz")
+sha256sums=(@SHA256@)
+
+prepare() {
+  cd "$pkgname-$_version"
+  cargo fetch --locked
+}
+
+build() {
+  cd "$pkgname-$_version"
+  export CARGO_TARGET_DIR=target
+  cargo build --release --frozen
+}
+
+package() {
+  cd "$pkgname-$_version"
+  local id=io.github.mindus1.cartlift
+  install -Dm755 target/release/Cartlift "$pkgdir/usr/bin/cartlift"
+  install -Dm644 "linux/$id.desktop" -t "$pkgdir/usr/share/applications/"
+  sed -i 's/^Exec=.*/Exec=cartlift/' "$pkgdir/usr/share/applications/$id.desktop"
+  install -Dm644 assets/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/$id.svg"
+  install -Dm644 LICENSE THIRD-PARTY.md -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
