@@ -2,6 +2,37 @@
 
 Written for the people who use Cartlift. The section of a version becomes the text of its release.
 
+## 0.1.2
+
+Cartlift comes to the Mac and to Linux, and from now on it can update itself.
+
+### Cartlift for the Mac
+
+- A real Mac app for macOS 15 and newer, on Apple and Intel processors, with everything that the Windows version has.
+- Drop files on the window or on the icon in the Dock, which also shows how far a job is.
+- macOS refuses to open Cartlift until you allow it once. [How that works](https://github.com/Mindus1/cartlift#the-first-start-on-a-mac).
+- You can also install it with Homebrew: `brew install --cask mindus1/cartlift/cartlift`
+
+### Cartlift for Linux
+
+- A single file for 64-bit PCs, an AppImage. It runs on Ubuntu 22.04, Debian 12 and anything newer.
+
+### Updates with one click
+
+- Cartlift asks GitHub once a day whether there is a newer version, and tells you if there is. Nothing is installed until you click.
+- Nothing about you, your keys or your games is sent, and you can turn this off in the settings.
+- Cartlift refuses updates that don't have its signature. On Windows and Linux it also tries the new version before it replaces the old one.
+
+### Also new
+
+- If you may not write to the folder for the results, Cartlift says so before it starts working.
+
+### Coming from 0.1.1
+
+This is the last time that you replace the program by hand. Unpack the ZIP file and replace your old `Cartlift.exe`. Your settings stay.
+
+Lowering the firmware still hasn't been tried on a real console.
+
 ## 0.1.2-beta.2
 
 This beta is there to try out the update itself. The app works the same as in beta.1.

@@ -1062,7 +1062,7 @@ dependencies = [
 
 [[package]]
 name = "cartlift"
-version = "0.1.2-beta.2"
+version = "0.1.2"
 dependencies = [
  "aes",
  "aws-lc-rs",
