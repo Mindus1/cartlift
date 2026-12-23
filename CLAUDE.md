@@ -19,7 +19,7 @@ cargo fmt
 cargo build --release
 ```
 
-On Linux, `linux/build.sh <version> <folder>` makes the AppImage and `linux/check.sh <AppImage>` starts it on clean systems. On a Mac, `mac/build.sh <version> <folder>` makes the disk image and `mac/test.sh <folder>` clicks through the app and takes pictures.
+On Windows, `windows/build.sh <version> <folder>` packs the release build as an installer and `windows/check.ps1 <folder>` tries it and the ZIP file. On Linux, `linux/build.sh <version> <folder>` makes the AppImage, `linux/arch/build.sh <version> <folder>` the package for Arch, and `linux/check.sh <file>` starts either on clean systems. On a Mac, `mac/build.sh <version> <folder>` makes the disk image and `mac/test.sh <folder>` clicks through the app and takes pictures.
 
 ## Code
 

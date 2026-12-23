@@ -6,7 +6,7 @@
 
 **Take Nintendo Switch game packages apart, convert them, and make copies for older firmware.**
 
-For Windows, macOS and Linux, without an installer or a command line. Your keys and games never leave your computer.
+For Windows, macOS and Linux, without a command line. Your keys and games never leave your computer.
 
 [![CI](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml/badge.svg)](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
@@ -39,9 +39,10 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
 ## Getting started
 
 1. Download the file for your system from the [latest release](https://github.com/Mindus1/cartlift/releases/latest).
-   - **Windows** 10 or 11, 64-bit: unpack the ZIP file and start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
+   - **Windows** 10 or 11, 64-bit: run the installer (`-setup.exe`), which needs no administrator, or unpack the ZIP file and start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
    - **macOS** 15 or newer, Apple or Intel: open the disk image and drag Cartlift to your applications. See [the first start on a Mac](#the-first-start-on-a-mac).
    - **Linux**, 64-bit PC: allow the AppImage to run (in its properties, or with `chmod +x`) and start it. It runs on Ubuntu 22.04, Debian 12 and anything newer.
+   - **Arch Linux**: download the package (`.pkg.tar.zst`) and install it with `sudo pacman -U <file>`.
 2. Cartlift looks for your key files in `.switch` in your user folder and in the `keys` folder of Eden, and on Windows and Linux also beside the program. If it doesn't find them, choose your `prod.keys` in the settings. A `title.keys` is only needed for games without a ticket.
 3. Drop your files onto the window.
 
@@ -151,6 +152,7 @@ Cartlift asks GitHub once a day whether there is a newer version, and tells you 
 - Nothing about you, your keys or your games is sent. GitHub sees your IP address, as any website does.
 - You can turn this off in the settings.
 - Cartlift refuses updates that don't have its signature. On Windows and Linux it also starts the new version once before it replaces the old one.
+- The package for Arch Linux doesn't replace itself. Cartlift tells you about a newer version, and you install its package with pacman.
 - If Cartlift doesn't start after an update on Windows or Linux, look for `~cartlift-old.tmp` beside it. That is the version you had before. Give it the old name back.
 
 ## What happens to your files
@@ -161,7 +163,7 @@ Cartlift asks GitHub once a day whether there is a newer version, and tells you 
 
 If the computer loses power or Cartlift is ended by force, files or folders named `~cartlift-….tmp` can be left behind. You can delete them, once Cartlift starts as usual.
 
-The settings are in `%APPDATA%\Cartlift\settings.json` on Windows, in `~/Library/Application Support/Cartlift/settings.json` on macOS and in `~/.config/cartlift/settings.json` on Linux. Delete the file to start over.
+The settings are in `%APPDATA%\Cartlift\settings.json` on Windows, in `~/Library/Application Support/Cartlift/settings.json` on macOS and in `~/.config/cartlift/settings.json` on Linux. Delete the file to start over. Uninstalling Cartlift keeps it.
 
 ## Build it yourself
 
@@ -171,7 +173,7 @@ With [Rust](https://rustup.rs) and, on Windows, the C++ build tools of Visual St
 cargo build --release
 ```
 
-The program is then in `target/release`. The Mac app is made by `mac/build.sh <version> <folder>`, which needs Rust and Xcode 26 or 27. `cargo test` runs the tests. They use tiny invented packages and need no keys.
+The program is then in `target/release`. On Windows, `windows/build.sh <version> <folder>` then packs the installer, in Git Bash. On Arch Linux, `linux/arch/build.sh <version> <folder>` makes the package. The Mac app is made by `mac/build.sh <version> <folder>`, which needs Rust and Xcode 26 or 27. `cargo test` runs the tests. They use tiny invented packages and need no keys.
 
 <details>
 <summary>Making a release</summary>

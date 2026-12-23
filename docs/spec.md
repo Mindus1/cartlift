@@ -1,6 +1,6 @@
 # Cartlift: what it is and does
 
-Cartlift is a desktop app for Windows, macOS and Linux that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust, with a window in GPUI Kit on Windows and Linux and one in SwiftUI on macOS. It is one file without an installer or a command line: an exe on Windows, an AppImage on Linux, a disk image with an app on macOS.
+Cartlift is a desktop app for Windows, macOS and Linux that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust, with a window in GPUI Kit on Windows and Linux and one in SwiftUI on macOS. It is one file without a command line: an exe on Windows, an AppImage on Linux, a disk image with an app on macOS. For Windows there is an installer as well, and for Arch Linux a package.
 
 This document says what the app does and which facts about file formats it needs. Names, structure, wording and algorithms are up to whoever builds it.
 
@@ -164,6 +164,8 @@ On the first start the app looks beside the program and where the table below sa
 - On a click the package is fetched beside the program, compared with size and SHA-256, started once with `--version`, and swapped with the running program, which becomes `~cartlift-old.tmp`. Whatever fails, the old version stays. When the new one has its window, it removes the old one.
 - Updates and jobs keep out of each other's way.
 - Closing the window stops a download, and waits for a swap that has begun.
+- The installer for Windows puts Cartlift into the user's own folder (`%LOCALAPPDATA%\Programs\Cartlift`) without the rights of an administrator, so updates work there as well. Uninstalling keeps the settings and whatever else is in that folder.
+- The package for Arch Linux belongs to pacman. Cartlift tells about a newer version, but doesn't replace itself.
 - An AppImage only counts as ours if the running program is inside of it, because its variables are inherited.
 
 ## The Mac app

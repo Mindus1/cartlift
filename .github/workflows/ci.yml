@@ -53,7 +53,7 @@ jobs:
       - name: Format
         run: cargo fmt --check
       - name: Scripts
-        run: shellcheck linux/*.sh mac/*.sh mac/homebrew/*.sh .github/*.sh .githooks/*
+        run: shellcheck linux/*.sh linux/arch/*.sh windows/*.sh mac/*.sh mac/homebrew/*.sh .github/*.sh .githooks/*
       - name: Workflows
         run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo \
