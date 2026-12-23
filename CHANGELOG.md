@@ -2,6 +2,14 @@
 
 Written for the people who use Cartlift. The section of a version becomes the text of its release.
 
+## 0.1.2-beta.2
+
+This beta is there to try out the update itself. The app works the same as in beta.1.
+
+If you have beta.1, open the settings and look for updates, or wait until Cartlift tells you. Your settings stay. If the update doesn't work, please [report it](https://github.com/Mindus1/cartlift/issues) and say which system you use.
+
+On a Mac, macOS may ask you again for access to your folders.
+
 ## 0.1.2-beta.1
 
 A test version of 0.1.2, for people who want to try the Mac app, the Linux version and the updates before everybody else. If something doesn't work, please [report it](https://github.com/Mindus1/cartlift/issues).
