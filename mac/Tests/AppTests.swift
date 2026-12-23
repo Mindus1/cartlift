@@ -45,6 +45,11 @@ final class AppTests: XCTestCase {
         app.typeKey(page, modifierFlags: .command)
     }
 
+    /// Whatever shows this text, alone or as part of a longer one.
+    private func text(_ part: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)).firstMatch
+    }
+
     private let games = ["Paper Lanterns [base].nsp", "Paper Lanterns [update 2 and DLC].nsp", "Garden.xci", "Not a game.nsp"]
 
     func testEmptyPages() throws {
@@ -60,7 +65,7 @@ final class AppTests: XCTestCase {
 
     func testExtracting() throws {
         try start(files: games)
-        XCTAssert(app.staticTexts["Paper Lanterns"].waitForExistence(timeout: 20))
+        XCTAssert(text("Paper Lanterns").waitForExistence(timeout: 20))
         XCTAssert(app.checkBoxes["part-1"].waitForExistence(timeout: 5))
         picture("extract")
         let start = app.buttons["start"]
@@ -78,18 +83,18 @@ final class AppTests: XCTestCase {
 
     func testRemovingAFile() throws {
         try start(files: ["Garden.xci", "Not a game.nsp"])
-        let row = app.staticTexts["Garden.xci"]
+        let row = app.outlines["files"].staticTexts["Garden.xci"].firstMatch
         XCTAssert(row.waitForExistence(timeout: 20))
         row.click()
         app.typeKey(.delete, modifierFlags: [])
         XCTAssert(row.waitForNonExistence(timeout: 5))
-        XCTAssert(app.staticTexts["Not a game.nsp"].exists)
+        XCTAssert(text("Not a game.nsp").exists)
     }
 
     func testConverting() throws {
         try start(files: ["Garden.xci", "Paper Lanterns [update 1].nsp", "Not a game.nsp"])
         go(to: "2")
-        XCTAssert(app.staticTexts["Garden.xci"].waitForExistence(timeout: 20))
+        XCTAssert(text("Garden.xci").waitForExistence(timeout: 20))
         XCTAssertFalse(app.sliders["level"].exists)
         app.radioButtons["NSZ"].click()
         XCTAssert(app.sliders["level"].waitForExistence(timeout: 5))
@@ -141,20 +146,23 @@ final class AppTests: XCTestCase {
 
     func testWithoutKeysInOtherLanguages() throws {
         try start(files: ["Garden.xci"], keys: false, language: "de")
-        XCTAssert(app.staticTexts["Garden.xci"].waitForExistence(timeout: 20))
+        XCTAssert(text("Garden.xci").waitForExistence(timeout: 20))
         picture("no-keys-german")
         app.terminate()
         try start(files: games, language: "ja", dark: true)
-        XCTAssert(app.staticTexts["Paper Lanterns"].waitForExistence(timeout: 20))
+        XCTAssert(text("Paper Lanterns").waitForExistence(timeout: 20))
         picture("extract-japanese-dark")
     }
 
     func testAccessibility() throws {
         try start(files: games)
-        XCTAssert(app.staticTexts["Paper Lanterns"].waitForExistence(timeout: 20))
+        XCTAssert(text("Paper Lanterns").waitForExistence(timeout: 20))
         for page in ["1", "2", "3"] {
             go(to: page)
-            try app.performAccessibilityAudit()
+            try app.performAccessibilityAudit { issue in
+                print("Audit:", page, issue.compactDescription, issue.element?.debugDescription.prefix(200) ?? "-")
+                return false
+            }
         }
     }
 

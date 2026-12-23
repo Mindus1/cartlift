@@ -20,15 +20,21 @@ TEST_RUNNER_CARTLIFT_DEMO=$demo xcodebuild -quiet -project Cartlift.xcodeproj -s
   -derivedDataPath build/xcode -destination "platform=macOS,arch=$(uname -m)" -resultBundlePath build/tests.xcresult \
   ${options[@]+"${options[@]}"} test || result=$?
 if [ -e build/tests.xcresult ]; then
-  xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments
-  # They have names that say nothing. The list beside them knows the real ones.
+  xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments > /dev/null
+  xcrun xcresulttool get test-results summary --path build/tests.xcresult > build/summary.json
+  # The files have names that say nothing. The list beside them knows the real ones.
   python3 - "$out" <<'PYTHON'
 import json, pathlib, re, shutil, sys
 source, target = pathlib.Path("build/attachments"), pathlib.Path(sys.argv[1])
 for test in json.loads((source / "manifest.json").read_text()):
     for item in test["attachments"]:
         name = re.sub(r"_\d+_[0-9A-F-]{36}", "", item["suggestedHumanReadableName"])
-        shutil.copy(source / item["exportedFileName"], target / name)
+        if name.endswith(".png"):
+            shutil.copy(source / item["exportedFileName"], target / re.sub(r"[^\w .-]", "", name))
+        elif name.startswith("App UI hierarchy"):
+            shutil.copy(source / item["exportedFileName"], target / (re.sub(r"\W", "", test["testIdentifier"].split("/")[-1]) + ".txt"))
+for failure in json.loads(pathlib.Path("build/summary.json").read_text()).get("testFailures", []):
+    print("Failed:", failure.get("testName"), failure.get("failureText"))
 PYTHON
 fi
 rm -rf "$demo"
