@@ -13,7 +13,9 @@ mkdir -p "$tap/Casks"
 cask=$tap/Casks/cartlift.rb
 "$here/fill.sh" "$version" "$(shasum -a 256 "$image" | cut -d ' ' -f 1)" > "$cask"
 brew style "$cask"
-brew audit --cask --except=version cartlift/check/cartlift || echo "::warning::brew audit has something to say, see above."
+# Homebrew only looks into sources that somebody trusts.
+brew trust cartlift/check
+brew audit --cask cartlift/check/cartlift
 
 # The release isn't there yet, so the image comes from here.
 sed -i '' "s|^  url .*|  url \"file://$image\"|" "$cask"
