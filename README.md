@@ -38,7 +38,7 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
 
 ## Getting started
 
-1. Download the file for your system from the [latest release](https://github.com/Mindus1/cartlift/releases/latest). Until 0.1.2 is out, only the [betas](https://github.com/Mindus1/cartlift/releases) have files for macOS and Linux.
+1. Download the file for your system from the [latest release](https://github.com/Mindus1/cartlift/releases/latest).
    - **Windows** 10 or 11, 64-bit: unpack the ZIP file and start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
    - **macOS** 15 or newer, Apple or Intel: open the disk image and drag Cartlift to your applications. See [the first start on a Mac](#the-first-start-on-a-mac).
    - **Linux**, 64-bit PC: allow the AppImage to run (in its properties, or with `chmod +x`) and start it. It runs on Ubuntu 22.04, Debian 12 and anything newer.
@@ -61,6 +61,12 @@ Cartlift isn't registered with Apple, so macOS refuses to open it until you allo
 3. Click **Open Anyway** next to Cartlift and confirm.
 
 You only do this once. After an update, macOS may ask you again for access to your folders.
+
+You can also install Cartlift with [Homebrew](https://brew.sh). The first start is the same:
+
+```
+brew install --cask mindus1/cartlift/cartlift
+```
 
 <details>
 <summary>Check that a file really comes from this source</summary>
