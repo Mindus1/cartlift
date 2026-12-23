@@ -286,7 +286,7 @@ impl ExtractPage {
     fn can_start(&self, cx: &Context<Self>) -> bool {
         let Parts { exefs, romfs, control, dlc } = self.possible_parts();
         let has_work = exefs || romfs || control || dlc || self.has_nx();
-        has_work && !self.is_reading() && !self.space.is_too_small() && !self.session.read(cx).is_working()
+        has_work && !self.is_reading() && !self.space.is_too_small() && self.session.read(cx).may_start()
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {

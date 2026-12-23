@@ -1,0 +1,2 @@
+89c6a7a9f121bde45092f49fc1ca33063c20ff021611285656a7d7b4ac50808561bbf6e62cdae6787fdc6c9c626cb950d029e689eafa28a20221de522fb6730e
+{"version":"9.8.7","files":{"windows-x64":{"name":"Cartlift-v9.8.7-windows-x64.zip","size":1234,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"linux-x64":{"name":"Cartlift-v9.8.7-linux-x64.AppImage","size":5678,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}}

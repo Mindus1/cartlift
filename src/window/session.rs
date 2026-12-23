@@ -55,6 +55,10 @@ pub struct Session {
     pub settings: Settings,
     pub keys: Keys,
     pub run: Option<Run>,
+    /// Cartlift is about to be replaced, so nothing else may start.
+    pub is_updating: bool,
+    /// The window closes as soon as that can't hurt any more.
+    pub is_quitting: bool,
     store: Store,
     reading_keys: Task<()>,
 }
@@ -72,7 +76,8 @@ impl Session {
             cx.background_spawn(async move { store.write() })
         })
         .detach();
-        let mut this = Self { settings, keys: Keys::None, run: None, store, reading_keys: Task::ready(()) };
+        let mut this =
+            Self { settings, keys: Keys::None, run: None, is_updating: false, is_quitting: false, store, reading_keys: Task::ready(()) };
         this.read_keys(cx);
         this
     }
@@ -142,13 +147,17 @@ impl Session {
         self.run.as_ref().is_some_and(|run| run.outcome.is_none())
     }
 
+    pub fn may_start(&self) -> bool {
+        !self.is_working() && !self.is_updating
+    }
+
     /// While a list is being worked through, its page can't change it.
     pub fn is_working_for(&self, origin: Origin) -> bool {
         self.is_working() && self.run.as_ref().is_some_and(|run| run.origin == origin)
     }
 
     pub fn start(&mut self, origin: Origin, folder: PathBuf, work: Work, cx: &mut Context<Self>) {
-        if self.is_working() {
+        if !self.may_start() {
             return;
         }
         let monitor = Arc::new(Monitor::default());

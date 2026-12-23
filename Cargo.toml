@@ -23,8 +23,10 @@ zstd = { version = "0.14", features = ["experimental", "zstdmt"] }
 
 # The Mac app has a window of its own, in `mac/`.
 [target.'cfg(not(target_os = "macos"))'.dependencies]
+aws-lc-rs = "1"
 gpui-kit = "1"
 rfd = "0.18"
+ureq = { version = "3.6", default-features = false, features = ["platform-verifier", "rustls"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Globalization", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }

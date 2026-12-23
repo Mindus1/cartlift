@@ -185,7 +185,24 @@ pub struct Texts {
     pub as_system: &'static str,
     pub light: &'static str,
     pub dark: &'static str,
-    pub app_version: &'static str,
+
+    // Updates.
+    pub updates: &'static str,
+    pub updates_automatic: &'static str,
+    pub updates_automatic_hint: &'static str,
+    pub updates_check: &'static str,
+    pub updates_none: &'static str,
+    pub updates_available: With,
+    pub updates_install: &'static str,
+    pub updates_installing: &'static str,
+    /// Below the version, before somebody clicks.
+    pub updates_restarts: &'static str,
+    pub updates_news: &'static str,
+    pub updates_page: &'static str,
+    pub updates_offline: &'static str,
+    pub updates_untrusted: &'static str,
+    pub updates_no_access: &'static str,
+    pub updates_no_start: &'static str,
 
     // The running job.
     pub starting: &'static str,
@@ -395,6 +412,7 @@ mod tests {
                 texts.replaces,
                 texts.replaces_again,
                 texts.keys_up_to,
+                texts.updates_available,
                 texts.choose_file,
                 texts.forget_file,
                 texts.step_reading,

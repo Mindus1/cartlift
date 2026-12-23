@@ -26,6 +26,23 @@ pub struct Folders {
     pub patched: PathBuf,
 }
 
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Updates {
+    /// Looks for them once a day without being asked.
+    pub automatic: bool,
+    /// When that was answered last, in seconds since 1970.
+    pub checked: u64,
+    /// The newest version that is known, which may be older than this one.
+    pub newest: Option<String>,
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Self { automatic: true, checked: 0, newest: None }
+    }
+}
+
 /// Fields that a file lacks get their default, so that older files stay useful.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -35,6 +52,7 @@ pub struct Settings {
     pub language: Language,
     pub appearance: Appearance,
     pub folders: Folders,
+    pub updates: Updates,
 }
 
 impl Default for Settings {
@@ -55,6 +73,7 @@ impl Settings {
             language: Language::from_tag(&system::language()),
             appearance: Appearance::System,
             folders: Folders { extracted: folder("Extracted"), converted: folder("Converted"), patched: folder("Patched") },
+            updates: Updates::default(),
         }
     }
 
@@ -138,5 +157,6 @@ mod tests {
         std::fs::write(&path, r#"{"appearance":"dark","unknown":1}"#).unwrap();
         let settings = Store::at(path).load();
         assert_eq!((settings.appearance, settings.prod_keys), (Appearance::Dark, None));
+        assert!(settings.updates.automatic, "a file of 0.1.1 says nothing about updates");
     }
 }

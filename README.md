@@ -6,7 +6,7 @@
 
 **Take Nintendo Switch game packages apart, convert them, and make copies for older firmware.**
 
-A single file for Windows or Linux, without an installer or a command line. It doesn't send anything anywhere.
+A single file for Windows or Linux, without an installer or a command line. Your keys and games never leave your computer.
 
 [![CI](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml/badge.svg)](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
@@ -121,13 +121,22 @@ A game can ask for newer firmware than your console has. This page makes a copy 
 > - A game can still crash if it uses something that the older firmware doesn't have.
 > - This hasn't been tried on a real console yet.
 
+## Updates
+
+Once a day, Cartlift asks GitHub for the newest version. If there is one, a note appears at the bottom left, and one click updates Cartlift and starts it again. It never does that by itself.
+
+- The question says nothing about you, your keys or your games. GitHub sees your IP address, as with any website.
+- You can turn it off in the settings.
+- Cartlift only installs files that carry its own signature, and tries the new version before it replaces the old one.
+- If an update ever leaves you without a working Cartlift, the version before it is beside the program as `~cartlift-old.tmp`. Give it back its old name.
+
 ## What happens to your files
 
 - Keys and games are only read.
 - A result gets its name when it is complete. Unfinished files are removed.
 - Cartlift doesn't touch files it didn't create, except when a new result has the same name as an older file. When converting, the page tells you before you start.
 
-If the computer loses power or Cartlift is ended by force, files or folders named `~cartlift-….tmp` can be left behind. You can delete them.
+If the computer loses power or Cartlift is ended by force, files or folders named `~cartlift-….tmp` can be left behind. You can delete them, once Cartlift starts as usual.
 
 The settings are in `%APPDATA%\Cartlift\settings.json` on Windows and in `~/.config/cartlift/settings.json` on Linux. Delete the file to start over.
 

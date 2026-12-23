@@ -132,7 +132,7 @@ impl FirmwarePage {
     }
 
     fn can_start(&self, cx: &Context<Self>) -> bool {
-        self.chosen.is_some() && !self.session.read(cx).is_working() && !self.list.read(cx).ready().is_empty()
+        self.chosen.is_some() && self.session.read(cx).may_start() && !self.list.read(cx).ready().is_empty()
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {
@@ -224,7 +224,7 @@ impl Render for FirmwarePage {
             .primary()
             .label(texts.start_lower)
             .disabled(!self.can_start(cx))
-            .when(self.session.read(cx).is_working() && !is_locked, |this| this.tooltip(texts.busy))
+            .when(!self.session.read(cx).may_start() && !is_locked, |this| this.tooltip(texts.busy))
             .on_click(cx.listener(|this, _, _, cx| this.start(cx)));
         let change = cx.listener(|this, _, window, cx| this.choose_output(window, cx));
         let folder = &self.session.read(cx).settings.folders.patched;

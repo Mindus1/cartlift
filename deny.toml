@@ -28,6 +28,8 @@ allow = [
   "Zlib",
 ]
 exceptions = [
+  # Not code but a list of certificate authorities.
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
   # It is used unchanged, and THIRD-PARTY.md says where its source is.
   { crate = "option-ext", allow = ["MPL-2.0"] },
   # In no program: only the renderer for Linux wants it, and only on Windows.
