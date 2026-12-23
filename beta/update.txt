@@ -1,0 +1,2 @@
+56ff1501b4439a1f9b9ea8a1fbd92df53d24a4a66e12ed86536951f12f1fb3a4cdc4dbfa7bef084acf487614f7bad7f96fce2f29fdd6aec300a9b61e7facfa0c
+{"version":"0.1.2-beta.1","files":{"windows-x64":{"name":"Cartlift-v0.1.2-beta.1-windows-x64.zip","size":13431671,"sha256":"5a68756dbe16ae90f4511f697e31ea368187db33b46ff630a2ea1d77c1c016e5"},"linux-x64":{"name":"Cartlift-v0.1.2-beta.1-linux-x64.AppImage","size":20384248,"sha256":"066c3ea0ed48583597e63e06222e22286b14d4ad6a8b123473ecdfd255ea5316"}}}
