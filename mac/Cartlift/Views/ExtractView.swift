@@ -10,6 +10,7 @@ private struct RowID: Hashable {
 struct ExtractView: View {
     @Environment(AppModel.self) private var model
     @State private var selection = Set<RowID>()
+    @FocusState private var hasFocus: Bool
 
     private var extract: ExtractModel { model.extract }
     private var isLocked: Bool { model.isLocked(.extract) }
@@ -34,9 +35,7 @@ struct ExtractView: View {
             ForEach(extract.games?.cards ?? [], id: \.id) { card in
                 Section {
                     ForEach(rows(of: card), id: \.id) { GameRowView(row: $0.row) }
-                    ForEach(card.notes.map { "\(card.id) \($0.text)" }, id: \.self) { id in
-                        if let note = card.notes.first(where: { id.hasSuffix($0.text) }) { NoteView(note).selectionDisabled() }
-                    }
+                    ForEach(notes(of: card), id: \.id) { NoteView($0.note).selectionDisabled() }
                 } header: {
                     GameHeader(card: card)
                 }
@@ -66,6 +65,10 @@ struct ExtractView: View {
             Button(model.labels.removeAll) { extract.removeAll() }.disabled(isLocked)
         }
         .onDeleteCommand { remove(selection) }
+        .focused($hasFocus)
+        // macOS 27 leaves the focus in the sidebar when a row is clicked.
+        .onChange(of: selection) { if !selection.isEmpty { hasFocus = true } }
+        .accessibilityLabel(model.labels.title(of: .extract))
         .accessibilityIdentifier("files")
     }
 
@@ -95,6 +98,11 @@ struct ExtractView: View {
 
     private func rows(of card: GameCard) -> [(id: RowID, row: GameRow)] {
         card.rows.enumerated().map { (RowID(card: card.id, number: $0.offset, path: $0.element.path), $0.element) }
+    }
+
+    private func notes(of card: GameCard) -> [(id: RowID, note: Note)] {
+        // Counted on from the rows, so that they aren't taken for each other either.
+        card.notes.enumerated().map { (RowID(card: card.id, number: card.rows.count + $0.offset, path: ""), $0.element) }
     }
 
     /// A row stands for its file.

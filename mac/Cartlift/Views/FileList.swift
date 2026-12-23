@@ -5,6 +5,7 @@ struct FileList: View {
     @Environment(AppModel.self) private var model
     let list: FileListModel
     @State private var selection = Set<String>()
+    @FocusState private var hasFocus: Bool
 
     private var isLocked: Bool { model.isLocked(list.page) }
 
@@ -21,6 +22,10 @@ struct FileList: View {
             Button(model.labels.removeAll) { list.removeAll() }.disabled(isLocked)
         }
         .onDeleteCommand { remove(selection) }
+        .focused($hasFocus)
+        // macOS 27 leaves the focus in the sidebar when a row is clicked.
+        .onChange(of: selection) { if !selection.isEmpty { hasFocus = true } }
+        .accessibilityLabel(model.labels.title(of: list.page))
         .accessibilityIdentifier("files")
     }
 

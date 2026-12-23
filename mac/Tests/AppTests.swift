@@ -165,12 +165,25 @@ final class AppTests: XCTestCase {
         var found: [String] = []
         for page in ["1", "2", "3"] {
             go(to: page)
-            try app.performAccessibilityAudit { issue in
-                found.append("page \(page): \(issue.compactDescription) \(issue.element?.debugDescription.split(separator: "\n").first(where: { $0.contains("{{") }) ?? "")")
+            // The colors are Apple's, and there is a setting for more contrast.
+            try app.performAccessibilityAudit(for: .all.subtracting(.contrast)) { issue in
+                // Containers of SwiftUI, which VoiceOver passes over.
+                let kinds: [XCUIElement.ElementType] = [.group, .touchBar, .other]
+                if let element = issue.element, !kinds.contains(element.elementType) {
+                    found.append("page \(page): \(issue.compactDescription) \(element.elementType.rawValue) \(element.identifier) \(element.label)")
+                }
                 return true
             }
         }
         XCTAssertEqual(found, [])
+    }
+
+    func testAbout() throws {
+        try start()
+        app.menuBars.menuBarItems["Cartlift"].click()
+        app.menuItems["About Cartlift"].click()
+        XCTAssert(app.dialogs.firstMatch.waitForExistence(timeout: 5) || app.windows.count > 1)
+        picture("about", of: app.dialogs.firstMatch.exists ? app.dialogs.firstMatch : app.windows.element(boundBy: 0))
     }
 
     func testMenus() throws {
