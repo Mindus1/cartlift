@@ -1,0 +1,1 @@
+Installed betas of Cartlift look here for updates. The release workflow writes it.
