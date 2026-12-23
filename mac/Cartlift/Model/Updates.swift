@@ -35,9 +35,10 @@ final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
     nonisolated func updater(
         _ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem, untilInvokingBlock installHandler: @escaping () -> Void
     ) -> Bool {
-        MainActor.assumeIsolated {
+        // Sparkle calls this on the main thread and wants to be called back there.
+        nonisolated(unsafe) let install = installHandler
+        return MainActor.assumeIsolated {
             guard let job = AppModel.shared.job, job.isRunning else { return false }
-            nonisolated(unsafe) let install = installHandler
             Task {
                 await job.untilEnd()
                 install()
