@@ -2,7 +2,7 @@
 
 Cartlift is built with the libraries below. Every one of them has a license that allows this. Where a library offers several licenses, the first one that Cartlift can meet by this notice is used.
 
-This list is for the builds for Windows and Linux and the versions in `Cargo.lock`. It has to be renewed when they change.
+This list is for the builds for Windows, Linux and macOS and the versions in `Cargo.lock`. It has to be renewed when they change.
 
 ## Used directly
 
@@ -749,6 +749,54 @@ This list is for the builds for Windows and Linux and the versions in `Cargo.loc
 | zvariant_utils | 4.2.0 | MIT |
 
 `option-ext` is used as it is. Its source is at <https://crates.io/crates/option-ext>.
+
+## Only in the build for macOS
+
+Of the libraries above, it has those of the engine.
+
+| Library | Version | License |
+|---|---|---|
+| [Sparkle](https://sparkle-project.org) | 2.11.0 | MIT and others, see below |
+| askama | 0.16.1 | MIT OR Apache-2.0 |
+| askama_derive | 0.16.1 | MIT OR Apache-2.0 |
+| askama_macros | 0.16.1 | MIT OR Apache-2.0 |
+| askama_parser | 0.16.1 | MIT OR Apache-2.0 |
+| basic-toml | 0.1.10 | MIT OR Apache-2.0 |
+| block2 | 0.6.2 | MIT |
+| camino | 1.2.6 | MIT OR Apache-2.0 |
+| cargo-platform | 0.3.3 | MIT OR Apache-2.0 |
+| cargo_metadata | 0.23.1 | MIT |
+| dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT |
+| fs-err | 3.3.3 | MIT OR Apache-2.0 |
+| goblin | 0.8.2 | MIT |
+| minimal-lexical | 0.2.1 | MIT OR Apache-2.0 |
+| nom | 7.1.3 | MIT |
+| objc2 | 0.6.5 | MIT |
+| objc2-core-foundation | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-encode | 4.1.0 | MIT |
+| objc2-foundation | 0.3.2 | MIT |
+| plain | 0.2.3 | MIT OR Apache-2.0 |
+| scroll | 0.12.0 | MIT |
+| scroll_derive | 0.12.1 | MIT |
+| semver | 1.0.28 | MIT OR Apache-2.0 |
+| serde_spanned | 1.1.3 | MIT OR Apache-2.0 |
+| smawk | 0.3.3 | MIT |
+| target-lexicon | 0.13.6 | Apache-2.0 WITH LLVM-exception |
+| textwrap | 0.16.4 | MIT |
+| toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 |
+| toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
+| uniffi | 0.33.0 | MPL-2.0 |
+| uniffi_bindgen | 0.33.0 | MPL-2.0 |
+| uniffi_core | 0.33.0 | MPL-2.0 |
+| uniffi_internal_macros | 0.33.0 | MPL-2.0 |
+| uniffi_macros | 0.33.0 | MPL-2.0 |
+| uniffi_meta | 0.33.0 | MPL-2.0 |
+| uniffi_parse_rs | 0.33.0 | MPL-2.0 |
+| uniffi_pipeline | 0.33.0 | MPL-2.0 |
+| uniffi_udl | 0.33.0 | MPL-2.0 |
+| weedle2 | 5.0.0 | MIT |
+
+The `uniffi` libraries are used as they are. Their source is at <https://github.com/mozilla/uniffi-rs/tree/v0.33.0>, and the MPL-2.0 is at <https://www.mozilla.org/MPL/2.0/>.
 
 ## Copyright notices
 
@@ -2014,6 +2062,46 @@ rustls-platform-verifier 0.7.1
   Copyright (c) 2022 1Password
 windows-sys 0.52.0
   Copyright (c) Microsoft Corporation.
+askama 0.16.1
+  Copyright 2017-2020 Dirkjan Ochtman
+  Copyright (c) 2017-2020 Dirkjan Ochtman
+askama_derive 0.16.1
+  Copyright 2017-2020 Dirkjan Ochtman
+  Copyright (c) 2017-2020 Dirkjan Ochtman
+askama_macros 0.16.1
+  Copyright 2017-2020 Dirkjan Ochtman
+  Copyright (c) 2017-2020 Dirkjan Ochtman
+askama_parser 0.16.1
+  Copyright 2017-2020 Dirkjan Ochtman
+  Copyright (c) 2017-2020 Dirkjan Ochtman
+goblin 0.8.2
+  Copyright (c) m4b 2016-2024
+minimal-lexical 0.2.1
+  Copyright (c) 2009 The Go Authors. All rights reserved.
+nom 7.1.3
+  Copyright (c) 2014-2019 Geoffroy Couprie
+plain 0.2.3
+  Copyright (c) 2017 Plain contributors
+scroll 0.12.0
+  Copyright (c) m4b 2016
+scroll_derive 0.12.1
+  Copyright (c) 2017
+serde_spanned 1.1.3
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+smawk 0.3.3
+  Copyright (c) 2017 Martin Geisler
+textwrap 0.16.4
+  Copyright (c) 2016 Martin Geisler
+toml 1.2.3+spec-1.1.0
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+toml_writer 1.2.0+spec-1.1.0
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+weedle2 5.0.0
+  Copyright 2018-Present Sharad Chand
+  Copyright 2022 Jan-Erik Rediger
 ```
 
 ## License texts
@@ -2849,4 +2937,143 @@ agreement.
 5.4. "Results" means any outcome obtained by computational analysis
 of Data, including for example machine learning models and models'
 insights.
+```
+
+### Sparkle
+
+```text
+Copyright (c) 2006-2013 Andy Matuschak.
+Copyright (c) 2009-2013 Elgato Systems GmbH.
+Copyright (c) 2011-2014 Kornel Lesiński.
+Copyright (c) 2015-2017 Mayur Pawashe.
+Copyright (c) 2014 C.W. Betts.
+Copyright (c) 2014 Petroules Corporation.
+Copyright (c) 2014 Big Nerd Ranch.
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+=================
+EXTERNAL LICENSES
+=================
+
+bspatch.c and bsdiff.c, from bsdiff 4.3 <http://www.daemonology.net/bsdiff/>:
+
+Copyright 2003-2005 Colin Percival
+All rights reserved
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted providing that the following conditions 
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+--
+
+sais.c and sais.h, from sais-lite (2010/08/07) <https://sites.google.com/site/yuta256/sais>:
+
+The sais-lite copyright is as follows:
+
+Copyright (c) 2008-2010 Yuta Mori All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+--
+
+Portable C implementation of Ed25519, from https://github.com/orlp/ed25519
+
+Copyright (c) 2015 Orson Peters <orsonpeters@gmail.com>
+
+This software is provided 'as-is', without any express or implied warranty. In no event will the
+authors be held liable for any damages arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose, including commercial
+applications, and to alter it and redistribute it freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim that you wrote the
+   original software. If you use this software in a product, an acknowledgment in the product
+   documentation would be appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not be misrepresented as
+   being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+
+--
+
+SUSignatureVerifier.m:
+
+Copyright (c) 2011 Mark Hamlin.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted providing that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
 ```

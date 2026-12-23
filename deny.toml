@@ -32,6 +32,13 @@ exceptions = [
   { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
   # It is used unchanged, and THIRD-PARTY.md says where its source is.
   { crate = "option-ext", allow = ["MPL-2.0"] },
+  # Only in the Mac app and also unchanged.
+  { crate = "uniffi", allow = ["MPL-2.0"] },
+  { crate = "uniffi_core", allow = ["MPL-2.0"] },
+  { crate = "uniffi_internal_macros", allow = ["MPL-2.0"] },
+  { crate = "uniffi_macros", allow = ["MPL-2.0"] },
+  { crate = "uniffi_meta", allow = ["MPL-2.0"] },
+  { crate = "uniffi_pipeline", allow = ["MPL-2.0"] },
   # In no program: only the renderer for Linux wants it, and only on Windows.
   { crate = "dwrote", allow = ["MPL-2.0"] },
 ]
