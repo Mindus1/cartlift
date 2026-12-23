@@ -90,7 +90,7 @@ jobs:
 
   mac:
     name: Build for macOS
-    # With the newest SDK, which decides how the app looks on the newest macOS.
+    # GitHub's machine with macOS 27. Its SDK decides how the app looks on the newest macOS.
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
@@ -113,12 +113,15 @@ jobs:
           retention-days: 7
 
   start-mac:
-    name: Start on ${{ matrix.runner }}
+    name: Start on ${{ matrix.system }}
     needs: mac
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel, macos-26]
+        include:
+          - { system: macOS 15, runner: macos-15 }
+          - { system: macOS 15 (Intel), runner: macos-15-intel }
+          - { system: macOS 26, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     permissions:
@@ -134,12 +137,16 @@ jobs:
       - run: mac/check.sh dist/*.dmg
 
   update-mac:
-    name: Update itself on ${{ matrix.runner }}
+    name: Update itself on ${{ matrix.system }}
     needs: mac
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-26, xcode-27]
+        include:
+          - { system: macOS 15, runner: macos-15 }
+          - { system: macOS 26, runner: macos-26 }
+          # GitHub names its machine with macOS 27 after the Xcode on it.
+          - { system: macOS 27, runner: xcode-27 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     permissions:
