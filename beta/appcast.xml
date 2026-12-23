@@ -3,40 +3,20 @@
   <channel>
     <title>Cartlift</title>
     <item>
-      <title>Cartlift 0.1.2-beta.1</title>
-      <link>https://github.com/Mindus1/cartlift/releases/tag/v0.1.2-beta.1</link>
-      <pubDate>Wed, 23 Dec 2026 10:56:22 +0000</pubDate>
-      <sparkle:version>0.1.2b1</sparkle:version>
-      <sparkle:shortVersionString>0.1.2-beta.1</sparkle:shortVersionString>
+      <title>Cartlift 0.1.2-beta.2</title>
+      <link>https://github.com/Mindus1/cartlift/releases/tag/v0.1.2-beta.2</link>
+      <pubDate>Wed, 23 Dec 2026 12:06:27 +0000</pubDate>
+      <sparkle:version>0.1.2b2</sparkle:version>
+      <sparkle:shortVersionString>0.1.2-beta.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <description sparkle:format="markdown"><![CDATA[
-A test version of 0.1.2, for people who want to try the Mac app, the Linux version and the updates before everybody else. If something doesn't work, please [report it](https://github.com/Mindus1/cartlift/issues).
+This beta is there to try out the update itself. The app works the same as in beta.1.
 
-### New on the Mac
+If you have beta.1, open the settings and look for updates, or wait until Cartlift tells you. Your settings stay. If the update doesn't work, please [report it](https://github.com/Mindus1/cartlift/issues) and say which system you use.
 
-- Cartlift is now a Mac app for macOS 15 and newer, on Apple and Intel processors. It has everything that the Windows version has.
-- macOS refuses to open it until you allow it once. [How that works](https://github.com/Mindus1/cartlift/tree/dev#the-first-start-on-a-mac).
-
-### New on Linux
-
-- Cartlift runs on 64-bit PCs with Ubuntu 22.04, Debian 12 and anything newer. It is a single file, an AppImage.
-
-### Updates
-
-- Cartlift asks GitHub once a day whether there is a newer version. Nothing is installed until you click, and you can turn this off in the settings.
-- As somebody with a beta, you get the next betas and then 0.1.2 itself.
-
-### Also new
-
-- If you may not write to the folder for the results, Cartlift says so before it starts working.
-
-### Known limits
-
-- The Mac app has mostly been tested by programs that click through it. How it feels in daily use is what this beta is for.
-- After an update, macOS may ask you again for access to your folders.
-- Lowering the firmware still hasn't been tried on a real console.
+On a Mac, macOS may ask you again for access to your folders.
 ]]></description>
-      <enclosure url="https://github.com/Mindus1/cartlift/releases/download/v0.1.2-beta.1/Cartlift-v0.1.2-beta.1-macos-universal.dmg" length="11443227" type="application/octet-stream" sparkle:edSignature="KC193l+BCrXis2KSA5bMcfkcRDZSeLNLnz+lKHaXBK7/I+mCmKagzFLxLCBptBsi0+hK2yIStQqEh+H4MGFdAA=="/>
+      <enclosure url="https://github.com/Mindus1/cartlift/releases/download/v0.1.2-beta.2/Cartlift-v0.1.2-beta.2-macos-universal.dmg" length="11437941" type="application/octet-stream" sparkle:edSignature="dT5qb5DJES9Wv3W64IdAgmTe0JPyV7O8uvTqVs8ihTXvfmyLNG2uhokmXapXeTNwZu+kG8oljHnhCnci6dBVBQ=="/>
     </item>
   </channel>
 </rss>
