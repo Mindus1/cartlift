@@ -45,23 +45,35 @@ python3 -m http.server 8765 --bind localhost --directory "$work/web" > "$work/se
 server=$!
 
 installed() { defaults read "$app/Contents/Info" CFBundleShortVersionString; }
+quit() {
+  osascript -e 'tell application "Cartlift" to quit'
+  for _ in $(seq 20); do pgrep -x Cartlift > /dev/null || break; sleep 1; done
+}
 run_and_quit() {
-  defaults delete io.github.mindus1.cartlift 2> /dev/null || true
-  : > "$work/server.log"
+  # As if the last check was long ago.
+  defaults delete io.github.mindus1.cartlift SULastCheckTime 2> /dev/null || true
+  local before
+  before=$(grep -c "GET /Cartlift.dmg" "$work/server.log" || true)
   open "$app"
-  for _ in $(seq 60); do grep -q "GET /Cartlift.dmg" "$work/server.log" && break; sleep 1; done
+  for _ in $(seq 60); do [ "$(grep -c "GET /Cartlift.dmg" "$work/server.log" || true)" -gt "$before" ] && break; sleep 1; done
+  # Without this, "nothing was installed" would prove nothing.
+  [ "$(grep -c "GET /Cartlift.dmg" "$work/server.log" || true)" -gt "$before" ] || { echo "It didn't fetch the update." >&2; exit 1; }
   # Unpacking and checking the signature.
   sleep 10
-  osascript -e 'tell application "Cartlift" to quit'
-  for _ in $(seq 40); do [ "$(installed 2> /dev/null)" = 0.0.2 ] && break; sleep 1; done
+  quit
+  for _ in $(seq 25); do [ "$(installed 2> /dev/null)" = 0.0.2 ] && break; sleep 1; done
 }
 
 echo "A changed image has to be refused."
 ditto "$work/0.0.1/Cartlift.app" "$app"
 cp "$work/web/Cartlift.dmg" "$work/good.dmg"
 printf 'x' | dd of="$work/web/Cartlift.dmg" bs=1 seek=100000 conv=notrunc 2> /dev/null
+# Sparkle doesn't look for updates when an app is started for the first time.
+defaults delete io.github.mindus1.cartlift 2> /dev/null || true
+open "$app"
+sleep 5
+quit
 run_and_quit
-cat "$work/server.log"
 [ "$(installed)" = 0.0.1 ] || { echo "It installed something that was changed." >&2; exit 1; }
 
 echo "The right one has to be installed."
