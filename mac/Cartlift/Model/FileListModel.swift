@@ -11,8 +11,7 @@ final class FileListModel {
     /// How the last job ended for each file, until something changes.
     private(set) var ends: [String: Note] = [:]
     private(set) var isChecking = false
-    private(set) var space: Space?
-    private(set) var folder: String
+    let folder: SaveFolder
 
     // Converting.
     var target = Target.nsp { didSet { if target != oldValue { check() } } }
@@ -26,13 +25,15 @@ final class FileListModel {
     private let core: Core
     @ObservationIgnored private var adding: Task<Void, Never>?
     @ObservationIgnored private var checking: Task<Void, Never>?
-    private var isAdding = false
+    /// How many times files are on their way.
+    private var arriving = 0
+    /// Whether the list is being worked through.
+    @ObservationIgnored var isLocked: @MainActor () -> Bool = { false }
 
     init(core: Core, page: Page) {
         self.core = core
         self.page = page
-        folder = core.folder(page: page)
-        askDisk()
+        folder = SaveFolder(core: core, page: page)
     }
 
     /// NUP and NX are made from folders with an extracted game.
@@ -40,10 +41,10 @@ final class FileListModel {
 
     /// Files that something can be made of. None while that isn't known.
     var ready: [String] {
-        isChecking || isAdding ? [] : paths.filter { states[$0]?.fits == true }
+        isChecking || arriving > 0 ? [] : paths.filter { states[$0]?.fits == true }
     }
 
-    var canStart: Bool { !ready.isEmpty && (page == .convert || generation != nil) }
+    var canStart: Bool { !ready.isEmpty && !folder.isChanging && (page == .convert || generation != nil) }
 
     func work(for files: [String]) -> FileWork {
         page == .convert
@@ -60,12 +61,13 @@ final class FileListModel {
     func add(_ urls: [URL]) {
         let before = adding
         let added = urls.map { $0.path(percentEncoded: false) }
-        isAdding = true
+        arriving += 1
         adding = Task {
             await before?.value
             let (core, known) = (core, paths)
-            let fresh = await Task.detached { core.newFiles(known: known, added: added, opensFolders: false) }.value
-            isAdding = false
+            let fresh = await inBackground { core.newFiles(known: known, added: added, opensFolders: false) }
+            arriving -= 1
+            guard !isLocked() else { return }
             paths += fresh.filter { !paths.contains($0) }
             check()
         }
@@ -102,27 +104,15 @@ final class FileListModel {
         isChecking = !paths.isEmpty
         checking?.cancel()
         checking = Task {
-            let states = await Task.detached { core.preview(work: work) }.value
+            let states = await inBackground { core.preview(work: work) }
             guard !Task.isCancelled else { return }
             self.states = Dictionary(states.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
             isChecking = false
         }
     }
 
-    // MARK: The folder
-
+    /// Another folder may have other files that would be replaced.
     func setFolder(_ url: URL) {
-        let (core, page, path) = (core, page, url.path(percentEncoded: false))
-        folder = path
-        Task {
-            await Task.detached { core.setFolder(page: page, folder: path) }.value
-            askDisk()
-            check()
-        }
-    }
-
-    func askDisk() {
-        let (core, page) = (core, page)
-        Task { space = await Task.detached { core.space(page: page, needed: nil) }.value }
+        folder.set(url, needed: nil) { [weak self] in self?.check() }
     }
 }

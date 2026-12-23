@@ -104,11 +104,13 @@ fn each_file_has_its_own_end() {
         |files: &[&PathBuf]| FileWork::Convert { files: files.iter().map(|file| text(file)).collect(), target: Target::Nsz, level: 200 };
     let states = app.core.preview(work(&[&game, &broken]));
     assert_eq!((states[0].fits, states[0].note.text.as_str(), states[1].fits), (true, "Becomes Game.nsz", false));
+    assert_eq!(states[0].again, None);
     let end = wait(&app.core.start_files(work(&[&game, &broken])));
     assert_eq!(end.note.tone, Tone::Warning);
     assert_eq!(end.files.iter().map(|file| file.note.tone).collect::<Vec<_>>(), [Tone::Good, Tone::Bad]);
     assert!(app.folder.join("converted/Game.nsz").is_file());
-    assert_eq!(app.core.preview(work(&[&game]))[0].note.tone, Tone::Warning, "the next start replaces it");
+    let after = &app.core.preview(work(&[&game]))[0];
+    assert_eq!((after.note.tone, after.again.as_deref()), (Tone::Warning, Some("The next start replaces Game.nsz")));
 }
 
 #[test]

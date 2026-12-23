@@ -6,7 +6,7 @@ on:
   workflow_call:
   workflow_dispatch:
   pull_request:
-    paths: ["linux/**", mac/*.sh, mac/project.yml, "mac/homebrew/**", .github/workflows/package.yml, .github/workflows/release.yml, build.rs, rust-toolchain.toml]
+    paths: ["linux/**", mac/*.sh, mac/project.yml, "mac/homebrew/**", "mac/bridge/**", mac/Cartlift/Info.plist, mac/Cartlift/Model/Updates.swift, assets/update-key.txt, .github/workflows/package.yml, .github/workflows/release.yml, build.rs, rust-toolchain.toml]
 
 permissions: {}
 

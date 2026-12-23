@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the cask with a disk image that was just built, and removes it again: mac/homebrew/check.sh <disk image>
 set -euo pipefail
+[ ! -e /Applications/Cartlift.app ] || { echo "Cartlift is installed already, and this check would remove it with its settings." >&2; exit 1; }
 image=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 version=$(basename "$image" | sed -E 's/^Cartlift-v(.*)-macos-universal\.dmg$/\1/')
 here=$(cd "$(dirname "$0")" && pwd)

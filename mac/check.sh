@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Opens the app in a disk image and looks for its window: mac/check.sh <disk image>
 set -euo pipefail
+if pgrep -x Cartlift > /dev/null; then echo "Cartlift is running, and this check would end it." >&2; exit 1; fi
 work=$(mktemp -d)
 trap 'pkill -x Cartlift || true; rm -rf "$work"' EXIT
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$work/mounted" "$1"

@@ -14,10 +14,15 @@ struct FileList: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(URL(filePath: path).lastPathComponent).lineLimit(1).truncationMode(.middle).help(path)
                 NoteView(note(for: path)).font(.callout)
+                if list.ends[path]?.tone == .good, !isLocked, !list.isChecking, let again = list.states[path]?.again {
+                    Text(again).font(.callout).foregroundStyle(.secondary)
+                }
             }
             .padding(.vertical, 2)
         }
         .contextMenu(forSelectionType: String.self) { chosen in
+            Button(model.labels.showInFinder) { showInFinder(Array(chosen)) }.disabled(chosen.isEmpty)
+            Divider()
             Button(model.labels.remove) { remove(chosen) }.disabled(isLocked || chosen.isEmpty)
             Button(model.labels.removeAll) { list.removeAll() }.disabled(isLocked)
         }

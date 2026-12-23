@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A sentence with the sign of its tone, so that the color isn't all there is.
 struct NoteView: View {
@@ -59,6 +60,11 @@ struct DropArea: View {
     }
 }
 
+@MainActor
+func showInFinder(_ paths: [String]) {
+    NSWorkspace.shared.activateFileViewerSelecting(paths.map { URL(filePath: $0) })
+}
+
 extension View {
     /// The look of the main button. Disabled it would be blue on blue, so then it looks like any other.
     @ViewBuilder
@@ -92,8 +98,7 @@ struct MissingKeys: View {
 /// The folder for results, and what is free there.
 struct SaveTo: View {
     @Environment(AppModel.self) private var model
-    let folder: String
-    let space: Space?
+    let folder: SaveFolder
     let isLocked: Bool
     let onChange: (URL) -> Void
     @State private var isChoosing = false
@@ -101,32 +106,25 @@ struct SaveTo: View {
     var body: some View {
         LabeledContent(model.labels.saveTo) {
             HStack {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: existing))
+                Image(nsImage: NSWorkspace.shared.icon(for: .folder))
                     .resizable()
                     .frame(width: 16, height: 16)
                     .accessibilityHidden(true)
-                Text((folder as NSString).abbreviatingWithTildeInPath)
+                Text((folder.path as NSString).abbreviatingWithTildeInPath)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .help(folder)
+                    .help(folder.path)
                 Button(model.labels.change) { isChoosing = true }
                     .disabled(isLocked)
                     .accessibilityLabel("\(model.labels.saveTo): \(model.labels.change)")
                 Spacer()
-                if let note = space?.note { NoteView(note).font(.callout) }
+                if let note = folder.space?.note { NoteView(note).font(.callout) }
             }
         }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) {
             if case let .success(url) = $0 { onChange(url) }
         }
-        .fileDialogDefaultDirectory(URL(filePath: existing))
-    }
-
-    /// The folder is only made when there is something to put into it.
-    private var existing: String {
-        var url = URL(filePath: folder)
-        while !FileManager.default.fileExists(atPath: url.path) && url.pathComponents.count > 1 { url.deleteLastPathComponent() }
-        return url.path
+        .fileDialogDefaultDirectory(folder.existing.map { URL(filePath: $0) })
     }
 }
 

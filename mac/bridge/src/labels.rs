@@ -29,10 +29,10 @@ labels! {
     convert_to about_nsp about_nsz about_nup about_nx level level_hint checking
     firmware_about firmware_signature firmware_crash firmware_untested firmware_target nothing_to_choose firmware_no_keys
     lower_required lower_required_hint
-    no_keys_title no_keys_text keys keys_hint
-    starting progress cancel cancelling close busy
+    no_keys_title keys keys_hint
+    starting cancel close busy
     quit_title quit_text
     updates updates_automatic updates_automatic_hint;
     add_files add_folder choose change remove remove_all create_copy drop_files show_in_finder show_log hide_log open_settings
-    quit_confirm quit_keep check_for_updates help access
+    quit_confirm quit_keep check_for_updates help
 }

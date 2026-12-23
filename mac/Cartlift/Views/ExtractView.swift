@@ -61,6 +61,8 @@ struct ExtractView: View {
             }
         }
         .contextMenu(forSelectionType: RowID.self) { chosen in
+            Button(model.labels.showInFinder) { showInFinder(chosen.map(\.path)) }.disabled(chosen.isEmpty)
+            Divider()
             Button(model.labels.remove) { remove(chosen) }.disabled(isLocked || chosen.isEmpty)
             Button(model.labels.removeAll) { extract.removeAll() }.disabled(isLocked)
         }
@@ -93,7 +95,7 @@ struct ExtractView: View {
                 }
             }
         }
-        SaveTo(folder: extract.folder, space: extract.space, isLocked: isLocked) { extract.setFolder($0) }
+        SaveTo(folder: extract.folder, isLocked: isLocked) { extract.folder.set($0, needed: extract.games?.needed) }
     }
 
     private func rows(of card: GameCard) -> [(id: RowID, row: GameRow)] {

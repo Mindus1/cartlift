@@ -9,7 +9,8 @@ struct ConvertView: View {
         let isLocked = model.isLocked(.convert)
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
-                if !list.takesFolders { MissingKeys() }
+                // Only what is encrypted needs keys, and an NSZ becomes an NSP without them.
+                if list.target == .nsz { MissingKeys() }
                 Picker(labels.convertTo, selection: $list.target) {
                     Text(verbatim: "NSP").tag(Target.nsp)
                     Text(verbatim: "NSZ").tag(Target.nsz)
@@ -30,7 +31,7 @@ struct ConvertView: View {
             } else {
                 FileList(list: list)
                 BottomBar {
-                    SaveTo(folder: list.folder, space: list.space, isLocked: isLocked) { list.setFolder($0) }
+                    SaveTo(folder: list.folder, isLocked: isLocked) { list.setFolder($0) }
                 }
             }
         }

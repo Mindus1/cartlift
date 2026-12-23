@@ -49,7 +49,7 @@ struct FirmwareView: View {
             } else {
                 FileList(list: list)
                 BottomBar {
-                    SaveTo(folder: list.folder, space: list.space, isLocked: isLocked) { list.setFolder($0) }
+                    SaveTo(folder: list.folder, isLocked: isLocked) { list.setFolder($0) }
                 }
             }
         }

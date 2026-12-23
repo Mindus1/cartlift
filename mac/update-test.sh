@@ -30,6 +30,7 @@ for version in 0.0.1 0.0.2; do
   set_value SUFeedURL string http://localhost:8765/appcast.xml
   set_value SUPublicEDKey string "$public"
   # Without questions: it fetches the update by itself and installs it when it is quit.
+  set_value SUAllowsAutomaticUpdates bool true
   set_value SUAutomaticallyUpdate bool true
   set_value NSAppTransportSecurity dict ""
   /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist"

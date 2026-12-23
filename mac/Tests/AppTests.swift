@@ -109,6 +109,7 @@ final class AppTests: XCTestCase {
         app.typeKey(.return, modifierFlags: .command)
         XCTAssert(button("show-in-finder").waitForExistence(timeout: 60))
         XCTAssert(FileManager.default.fileExists(atPath: folder.appending(path: "converted/Garden.nsz").path))
+        XCTAssert(text("The next start replaces Garden.nsz").waitForExistence(timeout: 10))
         picture("convert-done")
     }
 
@@ -139,7 +140,17 @@ final class AppTests: XCTestCase {
         picture("quit-question")
         keep.click()
         XCTAssert(button("cancel").exists)
+        // Also from the Dock, where the window has to come back for the question.
+        app.typeKey("m", modifierFlags: .command)
         app.typeKey("q", modifierFlags: .command)
+        XCTAssert(keep.waitForExistence(timeout: 10))
+        // Return doesn't stop anything.
+        app.typeKey(.return, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssert(keep.waitForNonExistence(timeout: 5))
+        XCTAssert(button("cancel").exists)
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssert(keep.waitForExistence(timeout: 5))
         app.sheets.buttons["Stop and Quit"].click()
         XCTAssert(app.wait(for: .notRunning, timeout: 30))
         let left = try FileManager.default.subpathsOfDirectory(atPath: folder.path).filter { $0.contains("~cartlift") || $0.hasSuffix(".nsz") }

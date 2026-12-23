@@ -8,7 +8,7 @@ struct JobBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let end = job.end { ended(end) } else { running }
-            if job.showsLog { LogView(lines: job.log) }
+            if job.showsLog { LogView(text: job.log) }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -30,7 +30,6 @@ struct JobBar: View {
                 .foregroundStyle(.secondary)
             logButton
             Button(model.labels.cancel) { job.cancel() }
-                .keyboardShortcut(".")
                 .disabled(isCancelling)
                 .accessibilityIdentifier("cancel")
         }
@@ -67,22 +66,18 @@ struct JobBar: View {
     }
 }
 
-/// All lines, following the newest one unless somebody reads further up.
+/// All lines as one text, so that it can be selected as a whole. It follows the newest line unless somebody reads
+/// further up.
 private struct LogView: View {
-    let lines: [LogLine]
+    let text: String
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 2) {
-                ForEach(lines) { line in
-                    Text(line.note.text)
-                        .foregroundStyle(line.note.tone == .neutral ? .secondary : .primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .font(.callout.monospaced())
-            .textSelection(.enabled)
-            .padding(8)
+            Text(text)
+                .font(.callout.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
         }
         .defaultScrollAnchor(.bottom)
         .frame(height: 140)

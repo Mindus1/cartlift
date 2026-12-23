@@ -28,6 +28,10 @@ jobs:
           tag=$(gh api "repos/$FROM/releases/latest" --jq .tag_name)
           version=${tag#v}
           image="Cartlift-$tag-macos-universal.dmg"
+          if ! gh release view "$tag" --repo "$FROM" --json assets --jq '.assets[].name' | grep -qxF "$image"; then
+            echo "$tag has no disk image."
+            exit 0
+          fi
           gh release download "$tag" --repo "$FROM" --pattern SHA256SUMS --pattern "$image" --dir "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP" && grep -F "  $image" SHA256SUMS | shasum -a 256 --check)
           # GitHub's record says that the release workflow of Cartlift made this file.

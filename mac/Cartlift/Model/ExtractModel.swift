@@ -15,8 +15,7 @@ final class ExtractModel {
 
     private(set) var files: [File] = []
     private(set) var games: Games?
-    private(set) var space: Space?
-    private(set) var folder: String
+    let folder: SaveFolder
     /// Reading takes longer than one would wait without noticing.
     private(set) var isSlow = false
     var parts = Parts(exefs: true, romfs: true, control: true, dlc: true) {
@@ -29,30 +28,35 @@ final class ExtractModel {
     @ObservationIgnored private var adding: Task<Void, Never>?
     @ObservationIgnored private var sorting: Task<Void, Never>?
     @ObservationIgnored private var patience: Task<Void, Never>?
-    private var isAdding = false
+    /// How many times files are on their way.
+    private var arriving = 0
+    /// Goes up when everything is read again. An answer from before doesn't count any more.
+    @ObservationIgnored private var round = 0
+    /// Whether the list is being worked through.
+    @ObservationIgnored var isLocked: @MainActor () -> Bool = { false }
 
     init(core: Core) {
         self.core = core
-        folder = core.folder(page: .extract)
-        askDisk()
+        folder = SaveFolder(core: core, page: .extract)
     }
 
-    var isEmpty: Bool { files.isEmpty && !(isAdding && isSlow) }
-    var isReading: Bool { isAdding || files.contains { $0.found == nil } }
+    var isEmpty: Bool { files.isEmpty && !(arriving > 0 && isSlow) }
+    var isReading: Bool { arriving > 0 || files.contains { $0.found == nil } }
     var scanned: [ScannedFile] { files.compactMap(\.found) }
-    var canStart: Bool { games?.hasWork == true && !isReading && space?.isTooSmall != true }
+    var canStart: Bool { games?.hasWork == true && !isReading && !folder.isChanging && folder.space?.isTooSmall != true }
 
     func add(_ urls: [URL]) {
         let before = adding
         let added = urls.map { $0.path(percentEncoded: false) }
-        isAdding = true
+        arriving += 1
         startPatience()
         adding = Task {
             // What was dropped before is still coming.
             await before?.value
             let (core, known) = (core, files.map(\.path))
-            let fresh = await Task.detached { core.newFiles(known: known, added: added, opensFolders: true) }.value
-            isAdding = false
+            let fresh = await inBackground { core.newFiles(known: known, added: added, opensFolders: true) }
+            arriving -= 1
+            guard !isLocked() else { return }
             // What came in between may be the same.
             files += fresh.filter { path in !files.contains { $0.path == path } }.map { File(path: $0) }
             if !isWaitingForKeys { fresh.forEach(read) }
@@ -72,17 +76,18 @@ final class ExtractModel {
 
     func readAgain() {
         hasToReadAgain = false
+        round += 1
         for index in files.indices { files[index].found = nil }
         files.map(\.path).forEach(read)
         sortOut()
     }
 
     private func read(_ path: String) {
-        let core = core
+        let (core, round) = (core, round)
         startPatience()
         Task {
-            let found = await Task.detached { core.scan(path: path) }.value
-            guard let index = files.firstIndex(where: { $0.path == path }) else { return }
+            let found = await inBackground { core.scan(path: path) }
+            guard round == self.round, let index = files.firstIndex(where: { $0.path == path }) else { return }
             files[index].found = found
             sortOut()
         }
@@ -97,10 +102,10 @@ final class ExtractModel {
         let (core, scanned, parts) = (core, scanned, parts)
         sorting?.cancel()
         sorting = Task {
-            let games = await Task.detached { core.games(files: scanned, parts: parts) }.value
+            let games = await inBackground { core.games(files: scanned, parts: parts) }
             guard !Task.isCancelled else { return }
             self.games = games
-            askDisk()
+            folder.ask(needed: games.needed)
         }
     }
 
@@ -112,21 +117,5 @@ final class ExtractModel {
             isSlow = isReading
             patience = nil
         }
-    }
-
-    // MARK: The folder
-
-    func setFolder(_ url: URL) {
-        let (core, path) = (core, url.path(percentEncoded: false))
-        folder = path
-        Task {
-            await Task.detached { core.setFolder(page: .extract, folder: path) }.value
-            askDisk()
-        }
-    }
-
-    func askDisk() {
-        let (core, needed) = (core, games?.needed)
-        Task { space = await Task.detached { core.space(page: .extract, needed: needed) }.value }
     }
 }

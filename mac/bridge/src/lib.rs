@@ -23,6 +23,7 @@ use cartlift::engine::paths::{display_name, without_repetition};
 use cartlift::settings::{Settings, Store};
 use cartlift::texts::{Language, Texts};
 use std::io::ErrorKind;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -110,6 +111,8 @@ pub struct FileState {
     pub path: String,
     pub name: String,
     pub note: Note,
+    /// After a job: that the next start replaces its result.
+    pub again: Option<String>,
     pub fits: bool,
 }
 
@@ -140,7 +143,10 @@ impl Core {
     pub fn read_keys(&self) -> KeyState {
         let settings = self.settings().clone();
         let loaded = settings.key_files().map(|files| KeySet::load(&files.prod, files.title.as_deref()).map(Arc::new));
-        *lock(&self.keys) = loaded.as_ref().and_then(|keys| keys.as_ref().ok().cloned());
+        // A slow drive may have answered after the user has chosen another file.
+        if self.settings().key_files() == settings.key_files() {
+            *lock(&self.keys) = loaded.as_ref().and_then(|keys| keys.as_ref().ok().cloned());
+        }
         let texts = self.texts();
         let path = |path: &Option<PathBuf>| path.as_ref().map(|path| path.display().to_string());
         let trouble = match &loaded {
@@ -216,11 +222,14 @@ impl Core {
 
     pub fn preview(&self, work: FileWork) -> Vec<FileState> {
         let texts = self.texts();
-        let previews = match self.work(work) {
+        let work = self.work(work);
+        let look = || match &work {
             Work::Convert(convert) => convert.preview(),
             Work::Lower(lower) => lower.preview(),
             Work::Extract(_) => Vec::new(),
         };
+        // A bug in reading a broken file must not end the app. Without an answer nothing can be started.
+        let previews = catch_unwind(AssertUnwindSafe(look)).unwrap_or_default();
         previews.iter().map(|preview| state_of(preview, texts)).collect()
     }
 
@@ -312,7 +321,13 @@ fn state_of(preview: &Preview, texts: &Texts) -> FileState {
         None if preview.replaces => Note::new(Tone::Warning, (texts.replaces)(&result)),
         None => Note::new(Tone::Neutral, (texts.becomes)(&result)),
     };
-    FileState { path: preview.input.display().to_string(), name: display_name(&preview.input), note, fits: preview.trouble.is_none() }
+    FileState {
+        path: preview.input.display().to_string(),
+        name: display_name(&preview.input),
+        again: preview.replaces.then(|| (texts.replaces_again)(&result)),
+        note,
+        fits: preview.trouble.is_none(),
+    }
 }
 
 /// About a key file, so it doesn't have to be named.

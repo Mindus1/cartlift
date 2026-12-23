@@ -28,13 +28,14 @@ final class AppModel {
     let convert: FileListModel
     let firmware: FileListModel
 
-    var page: Page? = .extract
+    var page = Page.extract
     var isAddingFiles = false
     var isAddingFolder = false
     /// Nothing until they are read for the first time.
     private(set) var keys: KeyState?
     /// The running or the last job.
     private(set) var job: JobModel?
+    @ObservationIgnored private var reading: Task<Void, Never>?
 
     private init() {
         // Tests bring settings and files of their own.
@@ -48,6 +49,9 @@ final class AppModel {
         extract = ExtractModel(core: core)
         convert = FileListModel(core: core, page: .convert)
         firmware = FileListModel(core: core, page: .firmware)
+        extract.isLocked = { [weak self] in self?.isLocked(.extract) == true }
+        convert.isLocked = { [weak self] in self?.isLocked(.convert) == true }
+        firmware.isLocked = { [weak self] in self?.isLocked(.firmware) == true }
         if let files = environment["CARTLIFT_FILES"] {
             let urls = files.split(separator: ":").map { URL(filePath: String($0)) }
             extract.add(urls)
@@ -62,18 +66,23 @@ final class AppModel {
     /// While a list is being worked through, it can't be changed.
     func isLocked(_ page: Page) -> Bool { isWorking && job?.page == page }
 
-    var isLocked: Bool { isLocked(page ?? .extract) }
+    var isLocked: Bool { isLocked(page) }
 
     var takesFolders: Bool {
         page == .convert ? convert.takesFolders : page == .extract
     }
 
     func add(_ urls: [URL]) {
-        guard !isLocked else { return }
-        switch page ?? .extract {
-        case .extract: extract.add(urls)
-        case .convert: convert.add(urls)
-        case .firmware: firmware.add(urls)
+        // Somebody can drop a link, too.
+        let files = urls.filter(\.isFileURL)
+        guard !isLocked, !files.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        switch page {
+        case .extract: extract.add(files)
+        case .convert: convert.add(files)
+        case .firmware: firmware.add(files)
         }
     }
 
@@ -86,8 +95,11 @@ final class AppModel {
     private func readKeys(_ read: @escaping @Sendable (Core) -> KeyState) {
         let core = core
         extract.isWaitingForKeys = true
-        Task {
-            let keys = await Task.detached { read(core) }.value
+        // A drive that isn't connected can take long. By then the user may have chosen another file.
+        reading?.cancel()
+        reading = Task {
+            let keys = await inBackground { read(core) }
+            guard !Task.isCancelled else { return }
             self.keys = keys
             firmware.offer(keys.firmwares)
             extract.isWaitingForKeys = false
@@ -101,6 +113,29 @@ final class AppModel {
     func canStart(_ page: Page) -> Bool {
         guard !isWorking else { return false }
         return page == .extract ? extract.canStart : (page == .convert ? convert : firmware).canStart
+    }
+
+    /// Everything on the page that is showing.
+    func removeAll() {
+        guard !isLocked else { return }
+        switch page {
+        case .extract: extract.removeAll()
+        case .convert: convert.removeAll()
+        case .firmware: firmware.removeAll()
+        }
+    }
+
+    var hasFiles: Bool {
+        switch page {
+        case .extract: !extract.files.isEmpty
+        case .convert: !convert.paths.isEmpty
+        case .firmware: !firmware.paths.isEmpty
+        }
+    }
+
+    /// What the main button of a page says.
+    func startTitle(_ page: Page) -> String {
+        page == .firmware ? labels.createCopy : labels.title(of: page)
     }
 
     func start(_ page: Page) {
@@ -129,9 +164,9 @@ final class AppModel {
 
     /// Free space changes behind our back.
     func askDisk() {
-        extract.askDisk()
-        convert.askDisk()
-        firmware.askDisk()
+        extract.folder.ask(needed: extract.games?.needed)
+        convert.folder.ask(needed: nil)
+        firmware.folder.ask(needed: nil)
     }
 
     /// Puts the result of the last job away.

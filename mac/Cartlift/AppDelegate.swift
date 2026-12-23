@@ -21,41 +21,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppModel.shared.add(urls)
     }
 
+    /// During a job it asks first. Then the job removes unfinished files, and only then the app ends.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let model = AppModel.shared
         guard let job = model.job, job.isRunning else { return .terminateNow }
+        // There is a question already, or the answer is being carried out.
         guard !isAsking else { return .terminateCancel }
         isAsking = true
         let alert = NSAlert()
         alert.messageText = model.labels.quitTitle
         alert.informativeText = model.labels.quitText
-        alert.addButton(withTitle: model.labels.quitConfirm).hasDestructiveAction = true
+        let stop = alert.addButton(withTitle: model.labels.quitConfirm)
+        stop.hasDestructiveAction = true
+        // Return mustn't throw hours of work away.
+        stop.keyEquivalent = ""
         alert.addButton(withTitle: model.labels.quitKeep).keyEquivalent = "\u{1b}"
-        let answer = { (response: NSApplication.ModalResponse) in
-            self.isAsking = false
-            guard response == .alertFirstButtonReturn else {
-                sender.reply(toApplicationShouldTerminate: false)
-                return
+
+        guard let window = Self.mainWindow else {
+            guard alert.runModal() == .alertFirstButtonReturn else {
+                isAsking = false
+                return .terminateCancel
             }
-            job.cancel()
-            Task {
-                // It removes unfinished files first.
-                await job.untilEnd()
-                sender.reply(toApplicationShouldTerminate: true)
+            stopAndReply(job, sender)
+            return .terminateLater
+        }
+        if sender.isHidden { sender.unhide(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        alert.beginSheetModal(for: window) { response in
+            // A job that has ended by itself is in nobody's way.
+            if response == .alertFirstButtonReturn || !job.isRunning {
+                self.stopAndReply(job, sender)
+            } else {
+                self.isAsking = false
+                sender.reply(toApplicationShouldTerminate: false)
             }
         }
-        if let window = sender.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
-            // There is nothing left to ask about when the job ends by itself.
-            Task {
-                await job.untilEnd()
-                if alert.window.sheetParent != nil { window.endSheet(alert.window, returnCode: .alertSecondButtonReturn) }
-            }
-            alert.beginSheetModal(for: window, completionHandler: answer)
-        } else {
-            answer(alert.runModal())
+        Task {
+            await job.untilEnd()
+            // There is nothing left to ask about.
+            if alert.window.sheetParent != nil { window.endSheet(alert.window, returnCode: .alertSecondButtonReturn) }
         }
         return .terminateLater
     }
+
+    private func stopAndReply(_ job: JobModel, _ sender: NSApplication) {
+        job.cancel()
+        Task {
+            await job.untilEnd()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+    }
+
+    /// The one with the pages, not the settings or a window of Sparkle.
+    weak static var mainWindow: NSWindow?
 }
 
 /// Closing the window ends the app, so during a job it asks the same question before the window is gone.
@@ -71,6 +90,7 @@ struct WindowGuard: NSViewRepresentable {
             guard let window, guardian == nil else { return }
             let guardian = Guardian(original: window.delegate)
             window.delegate = guardian
+            AppDelegate.mainWindow = window
             self.guardian = guardian
         }
     }

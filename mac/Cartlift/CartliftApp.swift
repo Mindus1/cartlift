@@ -11,6 +11,7 @@ struct CartliftApp: App {
                 .environment(model)
                 .frame(minWidth: 760, minHeight: 560)
                 .background(WindowGuard())
+                .onDisappear { NSApp.terminate(nil) }
         }
         .defaultSize(width: 980, height: 680)
         .commands { MainCommands(model: model) }
@@ -37,6 +38,15 @@ private struct MainCommands: Commands {
             Button(labels.addFolder) { model.isAddingFolder = true }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(model.isLocked || !model.takesFolders)
+            Button(labels.removeAll) { model.removeAll() }
+                .disabled(model.isLocked || !model.hasFiles)
+            Divider()
+            Button(model.startTitle(model.page)) { model.start(model.page) }
+                .keyboardShortcut(.return)
+                .disabled(!model.canStart(model.page))
+            Button(labels.cancel) { model.job?.cancel() }
+                .keyboardShortcut(".")
+                .disabled(!model.isWorking)
             Divider()
             Button(labels.showInFinder) { model.showResult() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
@@ -45,7 +55,8 @@ private struct MainCommands: Commands {
         CommandGroup(after: .sidebar) {
             Divider()
             ForEach(Array(Page.allCases.enumerated()), id: \.element) { index, page in
-                Button(labels.title(of: page)) { model.page = page }
+                // With a check mark at the one that is showing.
+                Toggle(labels.title(of: page), isOn: Binding(get: { model.page == page }, set: { _ in model.page = page }))
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
             }
         }

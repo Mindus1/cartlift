@@ -68,6 +68,8 @@
 	<string>Cartlift reads the files you choose there and saves its results.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
 	<string>Cartlift reads the files you choose there and saves its results.</string>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>

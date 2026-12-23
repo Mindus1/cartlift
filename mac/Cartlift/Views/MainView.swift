@@ -3,10 +3,11 @@ import UniformTypeIdentifiers
 
 struct MainView: View {
     @Environment(AppModel.self) private var model
+    @State private var isTargeted = false
 
     var body: some View {
         @Bindable var model = model
-        let page = model.page ?? .extract
+        let page = model.page
         NavigationSplitView {
             List(Page.allCases, id: \.self, selection: $model.page) { page in
                 Label(model.labels.title(of: page), systemImage: page.symbol)
@@ -16,11 +17,16 @@ struct MainView: View {
             VStack(spacing: 0) {
                 content(of: page)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay {
+                        if isTargeted && !model.isLocked {
+                            Rectangle().strokeBorder(.tint, lineWidth: 3).allowsHitTesting(false)
+                        }
+                    }
                     .dropDestination(for: URL.self) { urls, _ in
-                        guard !model.isLocked else { return false }
+                        guard !model.isLocked, urls.contains(where: \.isFileURL) else { return false }
                         model.add(urls)
                         return true
-                    }
+                    } isTargeted: { isTargeted = $0 }
                 if let job = model.job {
                     Divider()
                     JobBar(job: job)
@@ -60,16 +66,11 @@ struct MainView: View {
                 .accessibilityIdentifier("add-files")
         }
         ToolbarItem(placement: .primaryAction) {
-            Button(title(of: page)) { model.start(page) }
-                .keyboardShortcut(.return)
+            Button(model.startTitle(page)) { model.start(page) }
                 .mainButton(isEnabled: model.canStart(page))
-                .help(model.isWorking && !model.isLocked ? model.labels.busy : title(of: page))
+                .help(model.isWorking && !model.isLocked ? model.labels.busy : model.startTitle(page))
                 .accessibilityIdentifier("start")
         }
-    }
-
-    private func title(of page: Page) -> String {
-        page == .firmware ? model.labels.createCopy : model.labels.title(of: page)
     }
 
     private func contentTypes(of page: Page) -> [UTType] {

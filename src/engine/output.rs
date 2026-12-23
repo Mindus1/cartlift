@@ -92,9 +92,11 @@ impl Drop for TemporaryFolder {
     }
 }
 
-/// Makes the folder for results. An error names it.
+/// Makes the folder for results and tries whether it can be written to. An error names it.
 pub fn create_folder(folder: &Path) -> Result<()> {
-    fs::create_dir_all(folder).map_err(|error| match error.into() {
+    // A folder that is there already may still be closed to us. macOS asks the user, who may have said no.
+    let tried = fs::create_dir_all(folder).map_err(Error::from).and_then(|()| TemporaryFolder::create(folder).map(drop));
+    tried.map_err(|error| match error {
         Error::DiskFull => Error::DiskFull,
         reason => Error::OutputFolder { path: folder.display().to_string(), reason: Box::new(reason) },
     })
@@ -162,6 +164,22 @@ mod tests {
         let file = folder.write("file", "x");
         let Err(Error::OutputFolder { path, .. }) = create_folder(&file.join("below")) else { panic!("a file has no folders") };
         assert!(Path::new(&path).ends_with(Path::new("file").join("below")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_cannot_be_written_to_is_named_before_any_work() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = fixture::folder("closed");
+        let closed = folder.join("closed");
+        fs::create_dir(&closed).unwrap();
+        fs::set_permissions(&closed, fs::Permissions::from_mode(0o555)).unwrap();
+        // The administrator may write everywhere, and some tests run as one.
+        if fs::write(closed.join("try"), "x").is_err() {
+            assert!(matches!(create_folder(&closed), Err(Error::OutputFolder { .. })));
+        }
+        create_folder(&folder.join("open")).unwrap();
+        assert!(folder.names().iter().all(|name| !name.contains("~cartlift")));
     }
 
     #[test]

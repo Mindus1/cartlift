@@ -8,6 +8,7 @@ use cartlift::engine::keys::KeySet;
 use cartlift::engine::paths::display_name;
 use cartlift::engine::scan::{Found, Obstacle, Offer, Scan, scan};
 use cartlift::texts::{Language, Texts};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -35,7 +36,9 @@ impl ScannedFile {
 
 impl ScannedFile {
     pub(crate) fn read(path: PathBuf, keys: Option<&KeySet>, language: Language) -> Self {
-        Self { found: scan(&path, keys, language.of_games()), path }
+        // A bug in reading a broken file must not end the app.
+        let found = catch_unwind(AssertUnwindSafe(|| scan(&path, keys, language.of_games()))).unwrap_or(Err(Error::Internal));
+        Self { found, path }
     }
 
     pub(crate) fn is_readable(&self) -> bool {
