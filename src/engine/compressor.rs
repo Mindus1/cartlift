@@ -2,11 +2,11 @@
 
 use super::error::{Error, Result};
 use super::monitor::Monitor;
+use crate::system::NOT_ENOUGH_MEMORY;
 use std::io::Write;
 use zstd::zstd_safe::zstd_sys::ZSTD_EndDirective;
 use zstd::zstd_safe::{CCtx, CParameter, InBuffer, OutBuffer, get_error_name};
 
-const ERROR_NOT_ENOUGH_MEMORY: i32 = 8;
 const OUTPUT_SIZE: usize = 1 << 20;
 /// The usual size at level 18. Higher levels would have half a gigabyte waiting for each thread.
 const LARGEST_JOB: u32 = 32 << 20;
@@ -75,16 +75,17 @@ fn workers(level: i32) -> u32 {
 }
 
 fn own_error(code: usize) -> Error {
-    if get_error_name(code).contains("memory") {
-        std::io::Error::from_raw_os_error(ERROR_NOT_ENOUGH_MEMORY).into()
-    } else {
-        Error::Internal
-    }
+    if get_error_name(code).contains("memory") { std::io::Error::from_raw_os_error(NOT_ENOUGH_MEMORY).into() } else { Error::Internal }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_number_for_too_little_memory_is_the_one_of_this_system() {
+        assert_eq!(std::io::Error::from_raw_os_error(NOT_ENOUGH_MEMORY).kind(), std::io::ErrorKind::OutOfMemory);
+    }
 
     fn noise(size: usize) -> Vec<u8> {
         let mut state = 1u32;

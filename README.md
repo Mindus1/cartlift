@@ -6,10 +6,12 @@
 
 **Take Nintendo Switch game packages apart, convert them, and make copies for older firmware.**
 
-A single Windows program, without an installer or a command line. It doesn't send anything anywhere.
+For Windows, macOS and Linux, without an installer or a command line. Your keys and games never leave your computer.
 
 [![CI](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml/badge.svg)](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
+![macOS 15 and newer](https://img.shields.io/badge/macOS-15%2B-2857C9)
+![Linux x64](https://img.shields.io/badge/Linux-x64-2857C9)
 ![Rust](https://img.shields.io/badge/Rust-1.100-2857C9)
 [![MIT License](https://img.shields.io/badge/License-MIT-2857C9)](LICENSE)
 
@@ -36,12 +38,46 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
 
 ## Getting started
 
-1. Download the ZIP file from the [latest release](https://github.com/Mindus1/cartlift/releases/latest) and unpack it. You need 64-bit Windows 10 or 11.
-2. Start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
-3. Cartlift looks for your key files beside the program, in `%USERPROFILE%\.switch` and in `%APPDATA%\eden\keys`. If it doesn't find them, choose your `prod.keys` in the settings. A `title.keys` is only needed for games without a ticket.
-4. Drop your files onto the window.
+1. Download the file for your system from the [latest release](https://github.com/Mindus1/cartlift/releases/latest).
+   - **Windows** 10 or 11, 64-bit: unpack the ZIP file and start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
+   - **macOS** 15 or newer, Apple or Intel: open the disk image and drag Cartlift to your applications. See [the first start on a Mac](#the-first-start-on-a-mac).
+   - **Linux**, 64-bit PC: allow the AppImage to run (in its properties, or with `chmod +x`) and start it. It runs on Ubuntu 22.04, Debian 12 and anything newer.
+2. Cartlift looks for your key files in `.switch` in your user folder and in the `keys` folder of Eden, and on Windows and Linux also beside the program. If it doesn't find them, choose your `prod.keys` in the settings. A `title.keys` is only needed for games without a ticket.
+3. Drop your files onto the window.
 
 NUP and NX files hold decrypted games, so they need no keys.
+
+### The first start on a Mac
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-dark.png">
+  <img src="docs/images/mac-light.png" width="700" alt="Cartlift on a Mac, with a game, its update and two DLC">
+</picture>
+
+Cartlift isn't registered with Apple, so macOS refuses to open it until you allow it:
+
+1. Open Cartlift. macOS tells you that it couldn't check the app. Click **Done**.
+2. Open **System Settings > Privacy & Security** and scroll down.
+3. Click **Open Anyway** next to Cartlift and confirm.
+
+You only do this once. After an update, macOS may ask you again for access to your folders.
+
+You can also install Cartlift with [Homebrew](https://brew.sh). The first start is the same:
+
+```
+brew install --cask mindus1/cartlift/cartlift
+```
+
+<details>
+<summary>Check that a file really comes from this source</summary>
+
+From 0.1.2 on, GitHub keeps a signed record of how each file of a release was built. With the [GitHub CLI](https://cli.github.com):
+
+```
+gh attestation verify <file> --repo Mindus1/cartlift
+```
+
+</details>
 
 ## Extract
 
@@ -63,7 +99,7 @@ An NX file is always unpacked as a whole, into a folder with its own name.
 
 - An update alone often has no complete game data. Add the game as well.
 - Almost everything in an encrypted game is compared with its checksums. A damaged file is reported and left out.
-- A name that Windows can't have is skipped and reported.
+- A name that Windows can't have is skipped and reported on every system, so you can copy the results to any computer.
 - If the folder already exists, files with the same name are replaced and all others stay.
 - If you cancel, files that were already extracted stay in the folder.
 - Some games consist of several programs. Only the first one is extracted, and Cartlift tells you.
@@ -108,25 +144,34 @@ A game can ask for newer firmware than your console has. This page makes a copy 
 > - A game can still crash if it uses something that the older firmware doesn't have.
 > - This hasn't been tried on a real console yet.
 
+## Updates
+
+Cartlift asks GitHub once a day whether there is a newer version, and tells you if there is. Nothing is installed until you click.
+
+- Nothing about you, your keys or your games is sent. GitHub sees your IP address, as any website does.
+- You can turn this off in the settings.
+- Cartlift refuses updates that don't have its signature. On Windows and Linux it also starts the new version once before it replaces the old one.
+- If Cartlift doesn't start after an update on Windows or Linux, look for `~cartlift-old.tmp` beside it. That is the version you had before. Give it the old name back.
+
 ## What happens to your files
 
 - Keys and games are only read.
 - A result gets its name when it is complete. Unfinished files are removed.
 - Cartlift doesn't touch files it didn't create, except when a new result has the same name as an older file. When converting, the page tells you before you start.
 
-If the computer loses power or Cartlift is ended by force, files or folders named `~cartlift-….tmp` can be left behind. You can delete them.
+If the computer loses power or Cartlift is ended by force, files or folders named `~cartlift-….tmp` can be left behind. You can delete them, once Cartlift starts as usual.
 
-The settings are in `%APPDATA%\Cartlift\settings.json`. Delete the file to start over.
+The settings are in `%APPDATA%\Cartlift\settings.json` on Windows, in `~/Library/Application Support/Cartlift/settings.json` on macOS and in `~/.config/cartlift/settings.json` on Linux. Delete the file to start over.
 
 ## Build it yourself
 
-With [Rust](https://rustup.rs) and the C++ build tools of Visual Studio:
+With [Rust](https://rustup.rs) and, on Windows, the C++ build tools of Visual Studio. On Ubuntu: `sudo apt install build-essential pkg-config libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libfontconfig-dev libfreetype-dev`
 
 ```powershell
 cargo build --release
 ```
 
-The program is then in `target\release\Cartlift.exe`. `cargo test` runs the tests. They use tiny invented packages and need no keys.
+The program is then in `target/release`. The Mac app is made by `mac/build.sh <version> <folder>`, which needs Rust and Xcode 26 or 27. `cargo test` runs the tests. They use tiny invented packages and need no keys.
 
 <details>
 <summary>Making a release</summary>
@@ -143,7 +188,7 @@ The program is then in `target\release\Cartlift.exe`. `cargo test` runs the test
    git push origin v0.1.0
    ```
 
-GitHub then runs all checks, builds the program and publishes a release with a ZIP file, its checksum and the text from the changelog. A tag that doesn't match `Cargo.toml`, or a version without a text, stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
+GitHub then runs all checks, builds the program, starts it on clean systems and publishes a release with the files for all systems, their checksums and the text from the changelog. To try this without a release, start the workflow [Packages](https://github.com/Mindus1/cartlift/actions/workflows/package.yml) by hand. A tag that doesn't match `Cargo.toml`, or a version without a text, stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
 
 How the branches work together and how commits are written is in [CLAUDE.md](CLAUDE.md).
 

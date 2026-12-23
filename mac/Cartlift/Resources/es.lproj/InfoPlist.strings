@@ -1,0 +1,6 @@
+NSDownloadsFolderUsageDescription = "Cartlift lee ahí los archivos que eliges y guarda sus resultados.";
+NSDocumentsFolderUsageDescription = "Cartlift lee ahí los archivos que eliges y guarda sus resultados.";
+NSDesktopFolderUsageDescription = "Cartlift lee ahí los archivos que eliges y guarda sus resultados.";
+NSRemovableVolumesUsageDescription = "Cartlift lee ahí los archivos que eliges y guarda sus resultados.";
+NSNetworkVolumesUsageDescription = "Cartlift lee ahí los archivos que eliges y guarda sus resultados.";
+"Nintendo Switch game file" = "Archivo de juego de Nintendo Switch";

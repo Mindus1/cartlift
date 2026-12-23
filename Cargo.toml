@@ -1,6 +1,11 @@
+[workspace]
+members = ["mac/bridge"]
+# The Mac app is only built on a Mac, by `mac/build.sh`.
+default-members = ["."]
+
 [package]
 name = "cartlift"
-version = "0.1.1"
+version = "0.1.2-beta.1"
 edition = "2024"
 description = "Extracts and converts Nintendo Switch game packages"
 license = "MIT"
@@ -12,24 +17,39 @@ path = "src/main.rs"
 
 [dependencies]
 aes = "0.9"
-gpui-kit = "1"
 libhac = "=0.1.3"
 lz4_flex = "0.14"
 miniz_oxide = "0.9"
 nxformat-packer = { git = "https://github.com/fab918/nxformat", tag = "V1.0.4" }
-rfd = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
-windows-sys = { version = "0.61", features = ["Win32_Globalization", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }
 zstd = { version = "0.14", features = ["experimental", "zstdmt"] }
 
-[dev-dependencies]
+# The Mac app has a window of its own, in `mac/`.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+aws-lc-rs = "1"
+gpui-kit = "1"
+rfd = "0.18"
+ureq = { version = "3.6", default-features = false, features = ["platform-verifier", "rustls"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Globalization", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = "0.3"
+
+[target.'cfg(not(target_os = "macos"))'.dev-dependencies]
 gpui-kit = { version = "1", features = ["test-support"] }
 
 [features]
 # Lets a script click through the window and take pictures of it. Only for looking at it during development.
 driver = ["gpui-kit/driver"]
+# The invented games of the tests, for the tests of the Mac app.
+fixture = []
 
 [build-dependencies]
 winresource = "0.1"

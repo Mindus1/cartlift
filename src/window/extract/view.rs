@@ -1,7 +1,7 @@
 use super::super::parts::{Tone, card, drop_area, file_trouble, heading, missing_keys, mono, muted, note, output_row, remove_button};
 use super::super::session::Origin;
-use super::cards::{Card, What};
 use super::{ExtractPage, State};
+use crate::cards::{Card, What};
 use crate::engine::extract::Parts;
 use crate::engine::scan::{Obstacle, Scan};
 use crate::texts::Texts;
@@ -11,7 +11,8 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::skeleton::Skeleton;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, ExternalPaths, SharedString, Window, div, img, px};
+use gpui_kit::{AnyElement, Context, Div, ExternalPaths, Image, SharedString, Window, div, img, px};
+use std::sync::Arc;
 
 impl Render for ExtractPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -79,7 +80,7 @@ impl ExtractPage {
             .py_4()
             .gap_4()
             .children(self.keys_banner(cx))
-            .children(self.cards.iter().map(|card| self.game_card(card, is_locked, texts, cx)))
+            .children(self.cards.iter().map(|(card, image)| self.game_card(card, image.as_ref(), is_locked, texts, cx)))
             .children(self.other_files(is_locked, texts, cx));
         let parts = (!self.cards.is_empty()).then(|| self.parts(is_locked, texts, cx).flex_none());
         // In a small window both together leave no room for the files.
@@ -91,10 +92,10 @@ impl ExtractPage {
             .child(bottom.children(below).child(self.output(is_locked, texts, cx)))
     }
 
-    fn game_card(&self, game: &Card, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
+    fn game_card(&self, game: &Card, image: Option<&Arc<Image>>, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
         let id = format!("{:016X}", game.id);
         let icon = div().size(px(56.)).flex_none().rounded(cx.theme().radius).overflow_hidden().bg(cx.theme().muted);
-        let icon = match &game.icon {
+        let icon = match image {
             Some(image) => icon.child(img(image.clone()).size_full()),
             None => icon
                 .flex()
@@ -212,7 +213,7 @@ impl ExtractPage {
     }
 
     fn output(&self, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let is_busy = self.session.read(cx).is_working() && !self.session.read(cx).is_working_for(Origin::Extract);
+        let is_busy = !self.session.read(cx).may_start() && !self.session.read(cx).is_working_for(Origin::Extract);
         let start = Button::new("start")
             .primary()
             .label(texts.start_extract)

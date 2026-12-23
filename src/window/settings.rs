@@ -3,6 +3,7 @@
 use super::parts::{Tone, card, heading, key_trouble, mono, muted, note, remove_button};
 use super::pick::{Wanted, pick};
 use super::session::{Keys, Session};
+use super::updater::Updater;
 use crate::settings::Appearance;
 use crate::texts::{Language, Texts};
 use gpui_kit::component::button::{Button, Toggle, ToggleGroup, ToggleVariants as _};
@@ -17,16 +18,18 @@ const APPEARANCES: [Appearance; 3] = [Appearance::System, Appearance::Light, App
 pub struct SettingsPage {
     session: Entity<Session>,
     language: Entity<SelectState<Vec<SharedString>>>,
+    updater: Entity<Updater>,
     scroll: ScrollHandle,
 }
 
 impl SettingsPage {
-    pub fn new(session: Entity<Session>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(session: Entity<Session>, updater: Entity<Updater>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let chosen = session.read(cx).settings.language;
         let names: Vec<SharedString> = Language::ALL.iter().map(|language| language.name().into()).collect();
         let index = Language::ALL.iter().position(|language| *language == chosen).map(IndexPath::new);
         let language = cx.new(|cx| SelectState::new(names, index, window, cx));
         cx.observe(&session, |_, _, cx| cx.notify()).detach();
+        cx.observe(&updater, |_, _, cx| cx.notify()).detach();
         cx.subscribe(&language, |this, _, event: &SelectEvent<Vec<SharedString>>, cx| {
             let SelectEvent::Confirm(name) = event;
             let chosen = Language::ALL.into_iter().find(|language| name.as_deref() == Some(language.name()));
@@ -35,7 +38,7 @@ impl SettingsPage {
             }
         })
         .detach();
-        Self { session, language, scroll: ScrollHandle::new() }
+        Self { session, language, updater, scroll: ScrollHandle::new() }
     }
 
     fn choose_keys(&mut self, set: fn(&mut crate::settings::Settings, PathBuf), window: &mut Window, cx: &mut Context<Self>) {
@@ -118,7 +121,7 @@ impl SettingsPage {
     fn appearance(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
         let current = self.session.read(cx).settings.appearance;
         let current = APPEARANCES.iter().position(|appearance| *appearance == current).unwrap_or(0);
-        let labels = [texts.as_windows, texts.light, texts.dark];
+        let labels = [texts.as_system, texts.light, texts.dark];
         let toggles =
             labels.into_iter().enumerate().map(|(index, label)| Toggle::new(("appearance", index)).label(label).checked(index == current));
         let group =
@@ -141,6 +144,7 @@ impl Render for SettingsPage {
             .gap_2()
             .child(heading(texts.language))
             .child(Select::new(&self.language).w(px(200.)).accessibility_label(texts.language));
+        let updates = self.updater.update(cx, |updater, cx| updater.section(texts, cx));
         let content = v_flex()
             .id("settings-page")
             .size_full()
@@ -151,7 +155,7 @@ impl Render for SettingsPage {
             .child(self.keys(texts, cx))
             .child(language)
             .child(self.appearance(texts, cx))
-            .child(muted(format!("Cartlift · {} {}", texts.app_version, env!("CARGO_PKG_VERSION")), cx));
+            .child(updates);
         super::scrolled(content, &self.scroll)
     }
 }

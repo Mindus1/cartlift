@@ -1,0 +1,6 @@
+NSDownloadsFolderUsageDescription = "Cartlift reads the files you choose there and saves its results.";
+NSDocumentsFolderUsageDescription = "Cartlift reads the files you choose there and saves its results.";
+NSDesktopFolderUsageDescription = "Cartlift reads the files you choose there and saves its results.";
+NSRemovableVolumesUsageDescription = "Cartlift reads the files you choose there and saves its results.";
+NSNetworkVolumesUsageDescription = "Cartlift reads the files you choose there and saves its results.";
+"Nintendo Switch game file" = "Nintendo Switch game file";

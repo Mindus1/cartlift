@@ -14,3 +14,6 @@
 *.cert
 .claude/
 .superpowers/
+# made by mac/prepare.sh
+/mac/build/
+/mac/Cartlift.xcodeproj/

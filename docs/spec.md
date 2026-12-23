@@ -1,6 +1,6 @@
 # Cartlift: what it is and does
 
-Cartlift is a desktop app for Windows that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust with GPUI Kit. It is one exe without an installer or a command line.
+Cartlift is a desktop app for Windows, macOS and Linux that takes Nintendo Switch game packages apart, converts them between containers, and lowers the firmware they need. It is written in Rust, with a window in GPUI Kit on Windows and Linux and one in SwiftUI on macOS. It is one file without an installer or a command line: an exe on Windows, an AppImage on Linux, a disk image with an app on macOS.
 
 This document says what the app does and which facts about file formats it needs. Names, structure, wording and algorithms are up to whoever builds it.
 
@@ -58,7 +58,7 @@ Output, below the chosen folder:
 - An update without its game gives ExeFS and control data. That the RomFS is missing is told as a problem.
 - Of several versions of a DLC the newest counts. The game of an add-on is in its cnmt; without one it is `(ID - 0x1000)` with the low 12 bits cleared.
 - The user chooses among ExeFS, RomFS, control data and DLC.
-- Names inside packages are not trusted: nothing may be written outside the output folder, and names that Windows can't have (`..`, `a:b`, `CON`, ending in a dot …) are skipped and told. Two names that differ only in case are one file on Windows; the later one counts, and it is told.
+- Names inside packages are not trusted: nothing may be written outside the output folder, and names that Windows can't have (`..`, `a:b`, `CON`, ending in a dot …) are skipped and told. Two names that differ only in case are one file on Windows; the later one counts, and it is told. These rules are the same on every system, so that results can be copied from one to another.
 - A half-written file doesn't keep its name.
 - Games have up to several hundred thousand small files. Write them with several threads.
 - A NUP is decrypted already and needs no keys. For each file of the RomFS the newest title that has it counts, also across several NUPs, and regardless of case.
@@ -132,7 +132,7 @@ The keys of generation `g` have the number `g - 1` in `prod.keys` (0 for generat
 
 `prod.keys` and optionally `title.keys` (`rights ID = key`) from the user's console. Tickets inside a package bring title keys, too. If a key is missing, the error names it. A `title.keys` that is gone is as good as none.
 
-On the first start the app looks beside the exe, in `%USERPROFILE%\.switch` and in `%APPDATA%\eden\keys`. Keys are only read. Their values never appear anywhere: not in a log, an error, a test or a debug output.
+On the first start the app looks beside the program and where the table below says. Keys are only read. Their values never appear anywhere: not in a log, an error, a test or a debug output.
 
 ## The window
 
@@ -146,15 +146,54 @@ On the first start the app looks beside the exe, in `%USERPROFILE%\.switch` and 
 
 **Firmware:** what it does and its limits (needs signature patches, a game may still crash, not tried on a console) under one warning sign, the files, the firmware, whether to lower the required version, the output folder, the start button.
 
-**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as Windows, light, dark), the version. Changes count at once.
+**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as the system, light, dark), updates with the version. Changes count at once.
 
 **The job bar:** step, percent, bar, cancel, and the log on demand. Afterwards the result in one line, the first problems, a button to open the output folder, and one to close it. No message boxes. Closing the window during a job asks first; then the job is stopped, cleans up, and the app ends.
 
 **Always:** the window never waits for a disk. Every control works with the keyboard; one with only an icon has a label and a tooltip. While a list is being worked through, it can't be changed. Names from games are shown only if they are real text, in one line.
 
-**Languages:** English, German, French, Spanish and Japanese, complete, with Windows' language on the first start. A text that is missing in one language must not compile. Write them as a native speaker would for people who aren't technical: short, plain, no jargon where it can be avoided.
+**Languages:** English, German, French, Spanish and Japanese, complete, with the language of the system on the first start. A text that is missing in one language must not compile. Write them as a native speaker would for people who aren't technical: short, plain, no jargon where it can be avoided.
 
-**Settings file:** `%APPDATA%\Cartlift\settings.json`. A missing or broken one means defaults. Output folders start out as `Cartlift\Extracted`, `Converted` and `Patched` in the user's documents folder.
+**Settings file:** `settings.json`. A missing or broken one means defaults. Output folders start out as `Cartlift/Extracted`, `Converted` and `Patched` in the user's documents folder.
+
+## Updates
+
+- Once a day at the start, unless that is turned off, the app fetches `update.txt` of the newest release. A beta fetches the one of the newest release or beta. The request carries no version and nothing about the user.
+- The first line is an Ed25519 signature in hex over all bytes after it. The rest is JSON with the version and, for each system, the name, size and SHA-256 of its package. The public key is in `assets/update-key.txt`. Fields and systems that aren't known are ignored; a system that isn't listed has no update.
+- A newer version is a quiet note in the sidebar, which stays until it is installed. A check that nobody asked for fails without a word.
+- On a click the package is fetched beside the program, compared with size and SHA-256, started once with `--version`, and swapped with the running program, which becomes `~cartlift-old.tmp`. Whatever fails, the old version stays. When the new one has its window, it removes the old one.
+- Updates and jobs keep out of each other's way.
+- Closing the window stops a download, and waits for a swap that has begun.
+- An AppImage only counts as ours if the running program is inside of it, because its variables are inherited.
+
+## The Mac app
+
+It is in `mac/` and does the same with the same words, in the way of the Mac. Where this section says nothing, "The window" counts.
+
+- Only controls, materials, symbols and colors of the system. Swift has no text of its own; `Texts` has all of them, and `Texts::mac` those that only the Mac needs.
+- One window with a sidebar for the three pages and a toolbar with "Add Files…" and the main button. Closing it ends the app; during a job it asks first, like quitting.
+- Settings (⌘,) have a window of their own with the key files and updates. The language is chosen in macOS for each app, light and dark for the whole system.
+- Files can be dropped on the page and on the icon in the Dock, or opened with "Open With". Folders for results start out in Downloads, because the documents folder is often in iCloud.
+- The icon in the Dock shows how far a job is.
+- `mac/bridge` hands over finished sentences and is the only thing that Swift knows of Rust.
+- Sparkle does the updates, with the same key as the others. The feed is `appcast.xml` in the release, for betas on the branch `updates`.
+- Without an Apple account the app has a signature that names nobody. The user allows the first start in the system settings.
+- `mac/homebrew/` has the cask and what belongs into the repository of the tap.
+
+## What differs between systems
+
+Folders, language, free space and error numbers are in `src/system/`.
+
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Settings | `%APPDATA%\Cartlift` | `$XDG_CONFIG_HOME/cartlift`, usually `~/.config/cartlift` | `~/Library/Application Support/Cartlift` |
+| Keys, besides those beside the program | `%USERPROFILE%\.switch`, `%APPDATA%\eden\keys` | `~/.switch`, `$XDG_DATA_HOME/eden/keys`, usually `~/.local/share/eden/keys` | `~/.switch`, `~/Library/Application Support/eden/keys`, `~/.local/share/eden/keys` |
+| Results | documents, as Windows says | documents, as `user-dirs.dirs` says | Downloads |
+| Language | Windows' display language | `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG` | what macOS chose for the app |
+
+- On Linux two chosen files whose names differ only in case are two files. "No result replaces an input" still compares without regard to case, because not every disk does.
+- The close button in the title bar on Linux is ours and asks during a job, like the one of the system.
+- The AppImage runs with glibc 2.35 and newer, and brings `libxkbcommon` and `libxcb-xkb` along.
 
 ## Tests
 

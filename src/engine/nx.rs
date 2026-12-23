@@ -2,6 +2,7 @@
 
 use super::error::{Error, Result};
 use super::monitor::Monitor;
+use crate::system::DISK_FULL;
 use nxformat_packer::cli;
 use nxformat_packer::{CancellationToken, IntegrityPolicy, WriterError, WriterErrorKind, WriterOptions, inspect_archive};
 use std::path::Path;
@@ -103,7 +104,7 @@ fn own_error(error: WriterError) -> Error {
 
 /// Errors of the system only come as text, so their numbers have to be found in it.
 fn own_message(message: String) -> Error {
-    if ["(os error 112)", "(os error 39)"].iter().any(|number| message.contains(number)) {
+    if DISK_FULL.iter().any(|number| message.contains(&format!("(os error {number})"))) {
         Error::DiskFull
     } else {
         Error::Nxformat(message)
@@ -114,6 +115,14 @@ fn own_message(message: String) -> Error {
 mod tests {
     use super::*;
     use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    #[test]
+    fn a_full_disk_is_recognized_in_the_text_of_nxformat() {
+        let is_full = |number: i32| matches!(own_message(format!("write: x (os error {number})")), Error::DiskFull);
+        assert_eq!([is_full(112), is_full(39)], [cfg!(windows); 2]);
+        assert_eq!(is_full(28), cfg!(unix));
+        assert!(!is_full(5) && !is_full(128) && !is_full(2));
+    }
 
     #[test]
     fn a_panic_inside_does_not_hang() {

@@ -1,0 +1,26 @@
+[package]
+name = "cartlift-bridge"
+version = "0.0.0"
+edition = "2024"
+description = "What the Mac app sees of Cartlift"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["staticlib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen-swift"
+path = "bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+# Only for writing the Swift side.
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+cartlift = { path = "../.." }
+uniffi = "=0.33.0"
+
+[dev-dependencies]
+cartlift = { path = "../..", features = ["fixture"] }

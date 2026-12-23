@@ -11,8 +11,10 @@ mod session;
 mod settings;
 #[cfg(test)]
 mod tests;
+mod updater;
 
 use crate::settings::Store;
+use crate::update::Source;
 use convert::ConvertPage;
 use extract::ExtractPage;
 use firmware::FirmwarePage;
@@ -32,6 +34,7 @@ use session::{Session, SessionEvent, apply_appearance};
 use settings::SettingsPage;
 use std::rc::Rc;
 use std::sync::Arc;
+use updater::Updater;
 
 /// A page that needs keys sends the user there.
 pub struct OpenSettings;
@@ -52,10 +55,14 @@ pub struct Shell {
     firmware: Entity<FirmwarePage>,
     settings: Entity<SettingsPage>,
     job_bar: Entity<JobBar>,
+    updater: Entity<Updater>,
     logo: Arc<Image>,
     /// The user wants to quit as soon as the job has cleaned up.
     is_quitting: bool,
 }
+
+/// Three renames that a virus scanner holds up.
+const LONGEST_SWAP: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Runs the app until its window is closed.
 pub fn run() {
@@ -70,16 +77,36 @@ pub fn run() {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(980.), px(680.)), cx))),
             window_min_size: Some(size(px(760.), px(560.))),
+            // A Linux desktop finds name and icon with it.
+            app_id: Some("io.github.mindus1.cartlift".into()),
             ..TitleBar::window_options()
         };
         gpui_kit::open_window(options, cx, move |window, cx| {
             window.set_window_title("Cartlift");
             let session = cx.new(|cx| Session::new(store, settings, cx));
-            cx.new(|cx| Shell::new(session, window, cx))
+            let program = crate::update::program();
+            let updater = cx.new(|cx| Updater::new(session.clone(), update_source(), program.clone(), cx));
+            window.on_next_frame(move |_, cx| {
+                // There is a window, so the version before this one isn't needed any more.
+                cx.background_spawn(async move { program.iter().for_each(|program| crate::update::remove_old(program)) }).detach();
+            });
+            if !cfg!(debug_assertions) {
+                updater.update(cx, |updater, cx| updater.check_if_due(cx));
+            }
+            cx.new(|cx| Shell::new(session, updater, window, cx))
         })
         .detach_and_log_err(cx);
         cx.activate(true);
     });
+}
+
+/// A script that tries out updates brings its own place and key.
+fn update_source() -> Source {
+    #[cfg(feature = "driver")]
+    if let (Ok(address), Ok(key)) = (std::env::var("CARTLIFT_UPDATES"), std::env::var("CARTLIFT_UPDATES_KEY")) {
+        return Source::at(&address, crate::engine::keys::from_hex(&key).expect("CARTLIFT_UPDATES_KEY is a key in hex"));
+    }
+    Source::github()
 }
 
 /// Puts our colors in the place of the usual light and dark ones.
@@ -98,7 +125,7 @@ fn load_theme(cx: &mut App) {
 }
 
 impl Shell {
-    fn new(session: Entity<Session>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(session: Entity<Session>, updater: Entity<Updater>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(&session, |_, _, cx| cx.notify()).detach();
         cx.subscribe_in(&session, window, |this, _, event: &SessionEvent, window, cx| {
             if !matches!(event, SessionEvent::JobEnded(_)) {
@@ -145,8 +172,9 @@ impl Shell {
             extract,
             convert,
             firmware,
-            settings: cx.new(|cx| SettingsPage::new(session.clone(), window, cx)),
+            settings: cx.new(|cx| SettingsPage::new(session.clone(), updater.clone(), window, cx)),
             job_bar: cx.new(|cx| JobBar::new(session.clone(), cx)),
+            updater,
             logo: Arc::new(Image::from_bytes(ImageFormat::Png, include_bytes!("../../assets/title.png").to_vec())),
             session,
             is_quitting: false,
@@ -171,6 +199,10 @@ impl Shell {
 
     /// Closing the window during a job asks first.
     fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.session.read(cx).is_updating {
+            self.quit_after_update(window, cx);
+            return false;
+        }
         if !self.session.read(cx).is_working() {
             return true;
         }
@@ -194,6 +226,31 @@ impl Shell {
                 })
         });
         false
+    }
+
+    /// The program may be without its file for a moment, and that isn't the moment to end.
+    fn quit_after_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.updater.update(cx, |updater, _| updater.cancel());
+        let is_first = self.session.update(cx, |session, _| !std::mem::replace(&mut session.is_quitting, true));
+        if !is_first {
+            return;
+        }
+        cx.spawn_in(window, async move |this, cx| {
+            let end = std::time::Instant::now() + LONGEST_SWAP;
+            // A download that hangs doesn't hear that it was cancelled, but it won't replace anything any more.
+            while std::time::Instant::now() < end && this.read_with(cx, |this, cx| this.session.read(cx).is_updating).unwrap_or(false) {
+                cx.background_executor().timer(std::time::Duration::from_millis(50)).await;
+            }
+            let _ = cx.update(|window, _| window.remove_window());
+        })
+        .detach();
+    }
+
+    /// For a button that doesn't come from the system, which would ask `may_close` itself.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.may_close(window, cx) {
+            window.remove_window();
+        }
     }
 
     fn quit_after_job(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -220,7 +277,11 @@ impl Shell {
             .child(item(Page::Firmware, "page-firmware", texts.firmware, IconName::Cpu));
         let settings = SidebarMenu::new().child(item(Page::Settings, "page-settings", texts.settings, IconName::Settings));
         let settings = settings.render("settings-menu", window, cx).into_any_element();
-        Sidebar::new("sidebar").collapsible(false).w(px(200.)).child(pages).footer(div().w_full().child(settings))
+        Sidebar::new("sidebar")
+            .collapsible(false)
+            .w(px(200.))
+            .child(pages)
+            .footer(v_flex().w_full().gap_2().child(self.updater.clone()).child(settings))
     }
 
     fn page(&self) -> AnyElement {
@@ -240,7 +301,12 @@ impl Render for Shell {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
-            .child(TitleBar::new().bg(cx.theme().title_bar).child(title))
+            .child(
+                TitleBar::new()
+                    .bg(cx.theme().title_bar)
+                    .on_close_window(cx.listener(|this, _, window, cx| this.close(window, cx)))
+                    .child(title),
+            )
             .child(
                 h_flex().flex_1().min_h_0().items_start().child(self.sidebar(window, cx)).child(
                     v_flex().flex_1().min_w_0().h_full().child(div().flex_1().min_h_0().child(self.page())).child(self.job_bar.clone()),

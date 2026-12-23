@@ -182,10 +182,27 @@ pub struct Texts {
     pub forget_file: With,
     pub language: &'static str,
     pub appearance: &'static str,
-    pub as_windows: &'static str,
+    pub as_system: &'static str,
     pub light: &'static str,
     pub dark: &'static str,
-    pub app_version: &'static str,
+
+    // Updates.
+    pub updates: &'static str,
+    pub updates_automatic: &'static str,
+    pub updates_automatic_hint: &'static str,
+    pub updates_check: &'static str,
+    pub updates_none: &'static str,
+    pub updates_available: With,
+    pub updates_install: &'static str,
+    pub updates_installing: &'static str,
+    /// Below the version, before somebody clicks.
+    pub updates_restarts: &'static str,
+    pub updates_news: &'static str,
+    pub updates_page: &'static str,
+    pub updates_offline: &'static str,
+    pub updates_untrusted: &'static str,
+    pub updates_no_access: &'static str,
+    pub updates_no_start: &'static str,
 
     // The running job.
     pub starting: &'static str,
@@ -248,13 +265,34 @@ pub struct Texts {
     pub nxformat: With,
     pub internal: &'static str,
 
+    pub mac: MacTexts,
+
     pub decimal_mark: char,
     /// Kilobytes, megabytes, gigabytes and terabytes.
     pub size_units: [&'static str; 4],
 }
 
-const ERROR_SHARING_VIOLATION: i32 = 32;
-const ERROR_LOCK_VIOLATION: i32 = 33;
+/// Where the Mac says it in its own way: English titles have capitals, and three dots stand for another question.
+pub struct MacTexts {
+    pub add_files: &'static str,
+    pub add_folder: &'static str,
+    pub choose: &'static str,
+    pub change: &'static str,
+    pub remove: &'static str,
+    pub remove_all: &'static str,
+    pub create_copy: &'static str,
+    pub drop_files: &'static str,
+    pub show_in_finder: &'static str,
+    pub show_log: &'static str,
+    pub hide_log: &'static str,
+    pub open_settings: &'static str,
+    pub quit_confirm: &'static str,
+    pub quit_keep: &'static str,
+    pub check_for_updates: &'static str,
+    pub help: &'static str,
+    /// Instead of "The system doesn't allow access".
+    pub access: &'static str,
+}
 
 impl Texts {
     pub fn error(&self, error: &Error) -> String {
@@ -291,7 +329,7 @@ impl Texts {
 
     fn io_error(&self, error: &io::Error) -> String {
         match (error.kind(), error.raw_os_error()) {
-            (_, Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)) => self.in_use.into(),
+            (_, Some(number)) if crate::system::IN_USE.contains(&number) => self.in_use.into(),
             (io::ErrorKind::NotFound, _) => self.not_found.into(),
             (io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem, _) => self.access_denied.into(),
             _ => (self.system_error)(&error.to_string()),
@@ -334,6 +372,16 @@ impl Texts {
         }
     }
 
+    /// How much is needed and free. Nothing if the disk doesn't say.
+    pub fn space_line(&self, needed: Option<u64>, free: Option<u64>) -> Option<String> {
+        let free_text = self.size(free?);
+        Some(match needed {
+            Some(needed) if Some(needed) > free => (self.too_little_space)(&self.size(needed), &free_text),
+            Some(needed) => (self.space)(&self.size(needed), &free_text),
+            None => (self.free)(&free_text),
+        })
+    }
+
     /// Three digits are enough to compare, and the Explorer of Windows counts in 1024, too.
     pub fn size(&self, bytes: u64) -> String {
         let mut value = bytes as f64 / 1024.0;
@@ -367,9 +415,18 @@ mod tests {
     }
 
     #[test]
+    fn a_number_that_means_a_file_in_use_does_so_only_on_windows() {
+        let texts = Language::English.texts();
+        let is_in_use = |number| texts.error(&Error::Io(io::Error::from_raw_os_error(number))) == texts.in_use;
+        assert_eq!([is_in_use(32), is_in_use(33)], [cfg!(windows); 2]);
+    }
+
+    #[test]
     fn languages_come_from_tags() {
         assert_eq!(Language::from_tag("de-AT"), Language::German);
         assert_eq!(Language::from_tag("ja"), Language::Japanese);
+        assert_eq!(Language::from_tag("de_AT.UTF-8"), Language::German);
+        assert_eq!(Language::from_tag("C.UTF-8"), Language::English);
         assert_eq!(Language::from_tag("pt-BR"), Language::English);
         assert_eq!(Language::from_tag(""), Language::English);
     }
@@ -389,6 +446,7 @@ mod tests {
                 texts.replaces,
                 texts.replaces_again,
                 texts.keys_up_to,
+                texts.updates_available,
                 texts.choose_file,
                 texts.forget_file,
                 texts.step_reading,
