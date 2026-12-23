@@ -5,8 +5,6 @@ on:
   # The release takes its files from here.
   workflow_call:
   workflow_dispatch:
-  push:
-    branches: [feat/mac]
   pull_request:
     paths: ["linux/**", mac/*.sh, mac/project.yml, "mac/homebrew/**", .github/workflows/package.yml, .github/workflows/release.yml, build.rs, rust-toolchain.toml]
 

@@ -117,6 +117,9 @@ final class AppTests: XCTestCase {
         XCTAssert(app.popUpButtons["firmware"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.popUpButtons["firmware"].value as? String, "12.1.0")
         picture("firmware-dark")
+        app.popUpButtons["firmware"].click()
+        app.menuItems["4.0.0"].click()
+        XCTAssertEqual(app.popUpButtons["firmware"].value as? String, "4.0.0")
     }
 
     func testCancellingAndQuitting() throws {
@@ -152,6 +155,8 @@ final class AppTests: XCTestCase {
     func testWithoutKeysInOtherLanguages() throws {
         try start(files: ["Garden.xci"], keys: false, language: "de")
         XCTAssert(text("Garden.xci").waitForExistence(timeout: 20))
+        // Why it can't be opened stands below its name.
+        XCTAssert(text("prod.keys deiner Konsole").waitForExistence(timeout: 5))
         picture("no-keys-german")
         app.terminate()
         try start(files: games, language: "ja", dark: true)
@@ -169,7 +174,9 @@ final class AppTests: XCTestCase {
             try app.performAccessibilityAudit(for: .all.subtracting(.contrast)) { issue in
                 // Containers of SwiftUI, which VoiceOver passes over.
                 let kinds: [XCUIElement.ElementType] = [.group, .touchBar, .other]
-                if let element = issue.element, !kinds.contains(element.elementType) {
+                // Apple's own button for the firmware, which `testFirmware` uses.
+                let isKnown = issue.element?.elementType == .popUpButton && issue.compactDescription == "Action is missing"
+                if let element = issue.element, !kinds.contains(element.elementType), !isKnown {
                     found.append("page \(page): \(issue.compactDescription) \(element.elementType.rawValue) \(element.identifier) \(element.label)")
                 }
                 return true

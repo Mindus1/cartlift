@@ -2,15 +2,15 @@
 name: Mac app
 
 on:
+  # ci.yml does that.
   workflow_call:
-  push:
-    branches: [feat/mac]
+  workflow_dispatch:
 
 permissions: {}
 
 concurrency:
   group: mac-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -20,7 +20,7 @@ env:
 
 jobs:
   test:
-    name: Mac app on ${{ matrix.system }}
+    name: ${{ matrix.system }}
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +50,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.runner }}
+          # As in ci.yml.
+          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
       - name: Bridge
         run: |
           cargo clippy --locked -p cartlift-bridge --all-targets -- -D warnings
