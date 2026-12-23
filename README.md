@@ -49,6 +49,11 @@ NUP and NX files hold decrypted games, so they need no keys.
 
 ### The first start on a Mac
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-dark.png">
+  <img src="docs/images/mac-light.png" width="700" alt="Cartlift on a Mac, with a game, its update and two DLC">
+</picture>
+
 Cartlift isn't registered with Apple, so macOS refuses to open it until you allow it:
 
 1. Open Cartlift. macOS tells you that it couldn't check the app. Click **Done**.
