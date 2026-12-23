@@ -5,19 +5,21 @@ cd "$(dirname "$0")"
 version=$1
 shift
 export MACOSX_DEPLOYMENT_TARGET=15.0
+# "dev" takes what the tests of Rust have compiled already.
+profile=${CARTLIFT_PROFILE:-release}
 
 libraries=()
 for processor in "$@"; do
   target=${processor/arm64/aarch64}-apple-darwin
   rustup target add "$target"
-  cargo build --release --locked -p cartlift-bridge --target "$target"
-  libraries+=("${CARGO_TARGET_DIR:-../target}/$target/release/libcartlift_bridge.a")
+  cargo build --profile "$profile" --locked -p cartlift-bridge --target "$target"
+  libraries+=("${CARGO_TARGET_DIR:-../target}/$target/${profile/dev/debug}/libcartlift_bridge.a")
 done
 rm -rf build/bridge
 mkdir -p build/bridge
 lipo -create "${libraries[@]}" -output build/libcartlift_bridge.a
-cargo run --release --locked -p cartlift-bridge --features bindgen --bin uniffi-bindgen-swift -- \
-  "${libraries[0]}" build/bridge --swift-sources --headers --modulemap --modulemap-filename module.modulemap
+cargo run --profile "$profile" --locked -p cartlift-bridge --features bindgen --bin uniffi-bindgen-swift -- \
+  "${libraries[0]}" build/bridge --swift-sources --headers --modulemap --module-name cartlift_bridgeFFI --modulemap-filename module.modulemap
 
 # Betas have a feed of their own. Apple wants "0.1.2b1" where we say "0.1.2-beta.1".
 export CARTLIFT_VERSION=$version CARTLIFT_BUILD=${version/-beta./b}

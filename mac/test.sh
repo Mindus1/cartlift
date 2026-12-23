@@ -7,12 +7,18 @@ cd "$(dirname "$0")"
 
 demo=$(mktemp -d)
 CARTLIFT_DEMO=$demo cargo test --locked --manifest-path ../Cargo.toml --lib write_demo_files -- --ignored
+export CARTLIFT_PROFILE=dev
 ./prepare.sh "$(../.github/version.sh)" "$(uname -m)"
 rm -rf build/tests.xcresult
+options=()
+if [ "$(sw_vers -productVersion | cut -d . -f 1)" -lt 26 ]; then
+  # The tool for icons in layers doesn't run here. The app that is given out is built on a newer system.
+  options=(ASSETCATALOG_COMPILER_APPICON_NAME= "EXCLUDED_SOURCE_FILE_NAMES=*.icon")
+fi
 result=0
 TEST_RUNNER_CARTLIFT_DEMO=$demo xcodebuild -quiet -project Cartlift.xcodeproj -scheme Cartlift -configuration Debug \
   -derivedDataPath build/xcode -destination "platform=macOS,arch=$(uname -m)" -resultBundlePath build/tests.xcresult \
-  test || result=$?
+  ${options[@]+"${options[@]}"} test || result=$?
 if [ -e build/tests.xcresult ]; then
   xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/attachments
   # They have names that say nothing. The list beside them knows the real ones.
