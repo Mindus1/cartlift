@@ -61,9 +61,8 @@ struct MainView: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Button(title(of: page)) { model.start(page) }
-                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return)
-                .disabled(!model.canStart(page))
+                .mainButton(isEnabled: model.canStart(page))
                 .help(model.isWorking && !model.isLocked ? model.labels.busy : title(of: page))
                 .accessibilityIdentifier("start")
         }

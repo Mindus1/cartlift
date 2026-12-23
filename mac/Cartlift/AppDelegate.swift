@@ -5,6 +5,15 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var isAsking = false
 
+    #if DEBUG
+    /// Tests want to see both looks, whatever the system has.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if let name = ProcessInfo.processInfo.environment["CARTLIFT_APPEARANCE"] {
+            NSApp.appearance = NSAppearance(named: name == "dark" ? .darkAqua : .aqua)
+        }
+    }
+    #endif
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     /// Files from the Dock or from "Open With".

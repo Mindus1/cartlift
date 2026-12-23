@@ -10,7 +10,7 @@ struct FirmwareView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 MissingKeys()
-                Text(labels.firmwareAbout)
+                Text(labels.firmwareAbout).fixedSize(horizontal: false, vertical: true)
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(labels.firmwareSignature)
@@ -21,6 +21,7 @@ struct FirmwareView: View {
                     Image(systemName: Tone.warning.symbol!).foregroundStyle(.yellow)
                 }
                 .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: 24) {
                     Picker(labels.firmwareTarget, selection: $list.generation) {
                         if list.firmwares.isEmpty { Text(labels.nothingToChoose).tag(UInt8?.none) }
@@ -41,7 +42,6 @@ struct FirmwareView: View {
                 }
             }
             .disabled(isLocked)
-            .fixedSize(horizontal: false, vertical: true)
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
             Divider()

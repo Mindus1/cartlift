@@ -29,7 +29,7 @@ final class AppTests: XCTestCase {
         app.launchEnvironment["CARTLIFT_SETTINGS"] = settings.path
         app.launchEnvironment["CARTLIFT_FILES"] = files.map { demo.appending(path: $0).path }.joined(separator: ":")
         app.launchArguments += ["-AppleLanguages", "(\(language))", "-ApplePersistenceIgnoreState", "YES"]
-        app.launchArguments += ["-NSRequiresAquaSystemAppearance", "NO", "-AppleInterfaceStyle", dark ? "Dark" : "Light"]
+        app.launchEnvironment["CARTLIFT_APPEARANCE"] = dark ? "dark" : "light"
         app.launch()
         XCTAssert(app.windows.firstMatch.waitForExistence(timeout: 20))
     }
@@ -47,7 +47,12 @@ final class AppTests: XCTestCase {
 
     /// Whatever shows this text, alone or as part of a longer one.
     private func text(_ part: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)).firstMatch
+    }
+
+    /// On macOS 15 a button in the toolbar is there twice, one inside of the other.
+    private func button(_ identifier: String) -> XCUIElement {
+        app.buttons.matching(identifier: identifier).firstMatch
     }
 
     private let games = ["Paper Lanterns [base].nsp", "Paper Lanterns [update 2 and DLC].nsp", "Garden.xci", "Not a game.nsp"]
@@ -55,7 +60,7 @@ final class AppTests: XCTestCase {
     func testEmptyPages() throws {
         try start()
         XCTAssert(app.staticTexts["Drop Game Files Here"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["start"].isEnabled)
+        XCTAssertFalse(button("start").isEnabled)
         picture("empty-extract")
         go(to: "2")
         picture("empty-convert")
@@ -65,25 +70,25 @@ final class AppTests: XCTestCase {
 
     func testExtracting() throws {
         try start(files: games)
-        XCTAssert(text("Paper Lanterns").waitForExistence(timeout: 20))
+        XCTAssert(text("Paper Lanterns [base].nsp").waitForExistence(timeout: 20))
         XCTAssert(app.checkBoxes["part-1"].waitForExistence(timeout: 5))
         picture("extract")
-        let start = app.buttons["start"]
+        let start = button("start")
         XCTAssert(start.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         start.click()
-        XCTAssert(app.buttons["show-in-finder"].waitForExistence(timeout: 60))
+        XCTAssert(button("show-in-finder").waitForExistence(timeout: 60))
         picture("extract-done")
         let hello = folder.appending(path: "extracted/0100ABCD00002000/romfs/hello.txt")
         XCTAssert(FileManager.default.fileExists(atPath: hello.path))
-        app.buttons["log"].click()
+        button("log").click()
         picture("extract-log")
-        app.buttons["dismiss"].click()
-        XCTAssert(app.buttons["show-in-finder"].waitForNonExistence(timeout: 5))
+        button("dismiss").click()
+        XCTAssert(button("show-in-finder").waitForNonExistence(timeout: 5))
     }
 
     func testRemovingAFile() throws {
         try start(files: ["Garden.xci", "Not a game.nsp"])
-        let row = app.outlines["files"].staticTexts["Garden.xci"].firstMatch
+        let row = text("Garden.xci")
         XCTAssert(row.waitForExistence(timeout: 20))
         row.click()
         app.typeKey(.delete, modifierFlags: [])
@@ -101,7 +106,7 @@ final class AppTests: XCTestCase {
         XCTAssert(app.staticTexts["Becomes Garden.nsz"].waitForExistence(timeout: 10))
         picture("convert")
         app.typeKey(.return, modifierFlags: .command)
-        XCTAssert(app.buttons["show-in-finder"].waitForExistence(timeout: 60))
+        XCTAssert(button("show-in-finder").waitForExistence(timeout: 60))
         XCTAssert(FileManager.default.fileExists(atPath: folder.appending(path: "converted/Garden.nsz").path))
         picture("convert-done")
     }
@@ -118,10 +123,10 @@ final class AppTests: XCTestCase {
         try start(files: ["Paper Lanterns [base].nsp"])
         go(to: "2")
         app.radioButtons["NSZ"].click()
-        let start = app.buttons["start"]
+        let start = button("start")
         XCTAssert(start.wait(for: \.isEnabled, toEqual: true, timeout: 20))
         start.click()
-        XCTAssert(app.buttons["cancel"].waitForExistence(timeout: 10))
+        XCTAssert(button("cancel").waitForExistence(timeout: 10))
         picture("job-running")
         // Closing the window asks, and so does quitting.
         app.typeKey("w", modifierFlags: .command)
@@ -129,7 +134,7 @@ final class AppTests: XCTestCase {
         XCTAssert(keep.waitForExistence(timeout: 5))
         picture("quit-question")
         keep.click()
-        XCTAssert(app.buttons["cancel"].exists)
+        XCTAssert(button("cancel").exists)
         app.typeKey("q", modifierFlags: .command)
         app.sheets.buttons["Stop and Quit"].click()
         XCTAssert(app.wait(for: .notRunning, timeout: 30))
@@ -157,13 +162,15 @@ final class AppTests: XCTestCase {
     func testAccessibility() throws {
         try start(files: games)
         XCTAssert(text("Paper Lanterns").waitForExistence(timeout: 20))
+        var found: [String] = []
         for page in ["1", "2", "3"] {
             go(to: page)
             try app.performAccessibilityAudit { issue in
-                print("Audit:", page, issue.compactDescription, issue.element?.debugDescription.prefix(200) ?? "-")
-                return false
+                found.append("page \(page): \(issue.compactDescription) \(issue.element?.debugDescription.split(separator: "\n").first(where: { $0.contains("{{") }) ?? "")")
+                return true
             }
         }
+        XCTAssertEqual(found, [])
     }
 
     func testMenus() throws {

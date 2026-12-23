@@ -1,8 +1,15 @@
 import SwiftUI
 
+/// Which row it is. A file can have several, and rows of different games mustn't be taken for each other.
+private struct RowID: Hashable {
+    let card: String
+    let number: Int
+    let path: String
+}
+
 struct ExtractView: View {
     @Environment(AppModel.self) private var model
-    @State private var selection = Set<String>()
+    @State private var selection = Set<RowID>()
 
     private var extract: ExtractModel { model.extract }
     private var isLocked: Bool { model.isLocked(.extract) }
@@ -26,22 +33,21 @@ struct ExtractView: View {
         List(selection: $selection) {
             ForEach(extract.games?.cards ?? [], id: \.id) { card in
                 Section {
-                    ForEach(Array(card.rows.enumerated()), id: \.offset) { number, row in
-                        GameRowView(row: row).tag("\(card.id)/\(number)/\(row.path)")
+                    ForEach(rows(of: card), id: \.id) { GameRowView(row: $0.row) }
+                    ForEach(card.notes.map { "\(card.id) \($0.text)" }, id: \.self) { id in
+                        if let note = card.notes.first(where: { id.hasSuffix($0.text) }) { NoteView(note).selectionDisabled() }
                     }
-                    ForEach(Array(card.notes.enumerated()), id: \.offset) { NoteView($0.element).selectionDisabled() }
                 } header: {
                     GameHeader(card: card)
                 }
             }
             if let others = extract.games?.others, !others.isEmpty {
                 Section {
-                    ForEach(others, id: \.path) { file in
+                    ForEach(others, id: \.rowID) { file in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(file.name).lineLimit(1).truncationMode(.middle).help(file.name)
                             NoteView(file.note).font(.callout)
                         }
-                        .tag("other/0/\(file.path)")
                     }
                 }
             }
@@ -55,7 +61,7 @@ struct ExtractView: View {
                 }
             }
         }
-        .contextMenu(forSelectionType: String.self) { chosen in
+        .contextMenu(forSelectionType: RowID.self) { chosen in
             Button(model.labels.remove) { remove(chosen) }.disabled(isLocked || chosen.isEmpty)
             Button(model.labels.removeAll) { extract.removeAll() }.disabled(isLocked)
         }
@@ -87,12 +93,20 @@ struct ExtractView: View {
         SaveTo(folder: extract.folder, space: extract.space, isLocked: isLocked) { extract.setFolder($0) }
     }
 
-    /// A row stands for its file. The path comes after the second slash.
-    private func remove(_ tags: Set<String>) {
+    private func rows(of card: GameCard) -> [(id: RowID, row: GameRow)] {
+        card.rows.enumerated().map { (RowID(card: card.id, number: $0.offset, path: $0.element.path), $0.element) }
+    }
+
+    /// A row stands for its file.
+    private func remove(_ rows: Set<RowID>) {
         guard !isLocked else { return }
-        extract.remove(Set(tags.compactMap { $0.split(separator: "/", maxSplits: 2).last.map(String.init) }))
+        extract.remove(Set(rows.map(\.path)))
         selection = []
     }
+}
+
+extension OtherFile {
+    fileprivate var rowID: RowID { RowID(card: "", number: 0, path: path) }
 }
 
 private struct GameHeader: View {
@@ -106,7 +120,7 @@ private struct GameHeader: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 if let name = card.name {
-                    Text(name).font(.headline).foregroundStyle(.primary).lineLimit(1).help(name)
+                    Text(name).font(.headline).foregroundStyle(.primary).lineLimit(1).help(name).accessibilityAddTraits(.isHeader)
                 }
                 HStack(spacing: 10) {
                     Text(card.id).monospaced().textSelection(.enabled)
@@ -117,7 +131,6 @@ private struct GameHeader: View {
             }
         }
         .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

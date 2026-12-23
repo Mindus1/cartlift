@@ -55,6 +55,15 @@ struct DropArea: View {
             }
             Button(model.labels.addFiles) { model.isAddingFiles = true }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+extension View {
+    /// The look of the main button. Disabled it would be blue on blue, so then it looks like any other.
+    @ViewBuilder
+    func mainButton(isEnabled: Bool) -> some View {
+        if isEnabled { buttonStyle(.borderedProminent) } else { disabled(true) }
     }
 }
 

@@ -42,12 +42,12 @@ private struct MainCommands: Commands {
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(model.job?.end?.show == nil)
         }
-        CommandGroup(before: .sidebar) {
+        CommandGroup(after: .sidebar) {
+            Divider()
             ForEach(Array(Page.allCases.enumerated()), id: \.element) { index, page in
                 Button(labels.title(of: page)) { model.page = page }
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
             }
-            Divider()
         }
         SidebarCommands()
         CommandGroup(replacing: .help) {

@@ -14,7 +14,7 @@ struct SettingsView: View {
             } header: {
                 Text(labels.keys)
             } footer: {
-                Text(labels.keysHint).foregroundStyle(.secondary)
+                Text(labels.keysHint).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
             Section(labels.updates) { AutomaticUpdates(updates: model.updates) }
         }

@@ -38,9 +38,11 @@ struct ConvertView: View {
 
     private func level(_ list: FileListModel, _ labels: Labels) -> some View {
         @Bindable var list = list
-        return HStack {
+        return HStack(spacing: 10) {
+            Text(labels.level).accessibilityHidden(true)
             Slider(value: $list.level, in: 1...22, step: 1) { Text(labels.level) }
-                .frame(maxWidth: 380)
+                .labelsHidden()
+                .frame(maxWidth: 300)
                 .accessibilityIdentifier("level")
             Text(list.level, format: .number).monospacedDigit().frame(width: 24, alignment: .trailing)
             Text(labels.levelHint).font(.callout).foregroundStyle(.secondary)
