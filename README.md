@@ -42,22 +42,26 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
    - **Windows** 10 or 11, 64-bit: unpack the ZIP file and start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
    - **macOS** 15 or newer, Apple or Intel: open the disk image and drag Cartlift to your applications. See [the first start on a Mac](#the-first-start-on-a-mac).
    - **Linux**, 64-bit PC: allow the AppImage to run (in its properties, or with `chmod +x`) and start it. It runs on Ubuntu 22.04, Debian 12 and anything newer.
-2. Cartlift looks for your key files beside the program, in the folder `.switch` of your user folder, and in the `keys` folder of Eden. If it doesn't find them, choose your `prod.keys` in the settings. A `title.keys` is only needed for games without a ticket.
+2. Cartlift looks for your key files in `.switch` in your user folder and in the `keys` folder of Eden, and on Windows and Linux also beside the program. If it doesn't find them, choose your `prod.keys` in the settings. A `title.keys` is only needed for games without a ticket.
 3. Drop your files onto the window.
 
 NUP and NX files hold decrypted games, so they need no keys.
 
 ### The first start on a Mac
 
-Cartlift has no Apple developer account behind it, so macOS refuses to open it at first. You allow it once:
+Cartlift isn't registered with Apple, so macOS refuses to open it until you allow it:
 
-1. Open Cartlift. macOS says that it couldn't check it. Click **Done**.
+1. Open Cartlift. macOS tells you that it couldn't check the app. Click **Done**.
 2. Open **System Settings > Privacy & Security** and scroll down.
-3. Click **Open Anyway** beside Cartlift, and confirm.
+3. Click **Open Anyway** next to Cartlift and confirm.
 
-With [Homebrew](https://brew.sh), `brew install --cask mindus1/cartlift/cartlift` installs it. The first start is the same.
+You only do this once. After an update, macOS may ask you again for access to your folders.
 
-After an update macOS may ask again whether Cartlift may use your folders. That has the same reason.
+You can also install Cartlift with [Homebrew](https://brew.sh). The first start is the same:
+
+```
+brew install --cask mindus1/cartlift/cartlift
+```
 
 <details>
 <summary>Check that a file really comes from this source</summary>
@@ -90,7 +94,7 @@ An NX file is always unpacked as a whole, into a folder with its own name.
 
 - An update alone often has no complete game data. Add the game as well.
 - Almost everything in an encrypted game is compared with its checksums. A damaged file is reported and left out.
-- A name that Windows can't have is skipped and reported, on Linux, too. So the results can be copied to any computer.
+- A name that Windows can't have is skipped and reported on every system, so you can copy the results to any computer.
 - If the folder already exists, files with the same name are replaced and all others stay.
 - If you cancel, files that were already extracted stay in the folder.
 - Some games consist of several programs. Only the first one is extracted, and Cartlift tells you.
@@ -137,12 +141,12 @@ A game can ask for newer firmware than your console has. This page makes a copy 
 
 ## Updates
 
-Once a day, Cartlift asks GitHub for the newest version. If there is one, Cartlift tells you, and one click updates it and starts it again. It never does that by itself.
+Cartlift asks GitHub once a day whether there is a newer version, and tells you if there is. Nothing is installed until you click.
 
-- The question says nothing about you, your keys or your games. GitHub sees your IP address, as with any website.
-- You can turn it off in the settings.
-- Cartlift only installs files that carry its own signature, and tries the new version before it replaces the old one.
-- If an update on Windows or Linux ever leaves you without a working Cartlift, the version before it is beside the program as `~cartlift-old.tmp`. Give it back its old name.
+- Nothing about you, your keys or your games is sent. GitHub sees your IP address, as any website does.
+- You can turn this off in the settings.
+- Cartlift refuses updates that don't have its signature. On Windows and Linux it also starts the new version once before it replaces the old one.
+- If Cartlift doesn't start after an update on Windows or Linux, look for `~cartlift-old.tmp` beside it. That is the version you had before. Give it the old name back.
 
 ## What happens to your files
 

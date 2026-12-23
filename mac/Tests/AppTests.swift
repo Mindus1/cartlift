@@ -20,11 +20,12 @@ final class AppTests: XCTestCase {
     }
 
     /// Starts the app with settings of its own.
-    private func start(files: [String] = [], keys: Bool = true, language: String = "en", dark: Bool = false) throws {
+    private func start(files: [String] = [], keys: Bool = true, language: String = "en", dark: Bool = false, usualFolders: Bool = false) throws {
         let folders = ["extracted", "converted", "patched"].map { "\"\($0)\":\"\(folder.appending(path: $0).path)\"" }
         let prod = keys ? "\"prod_keys\":\"\(demo.appending(path: "prod.keys").path)\"," : ""
         let settings = folder.appending(path: "settings.json")
-        try "{\(prod)\"folders\":{\(folders.joined(separator: ","))}}".write(to: settings, atomically: true, encoding: .utf8)
+        let own = usualFolders ? "" : "\"folders\":{\(folders.joined(separator: ","))},"
+        try "{\(prod)\(own)\"language\":\"english\"}".write(to: settings, atomically: true, encoding: .utf8)
         app = XCUIApplication()
         app.launchEnvironment["CARTLIFT_SETTINGS"] = settings.path
         app.launchEnvironment["CARTLIFT_FILES"] = files.map { demo.appending(path: $0).path }.joined(separator: ":")
@@ -183,6 +184,21 @@ final class AppTests: XCTestCase {
             }
         }
         XCTAssertEqual(found, [])
+    }
+
+    /// For the README, with nothing in them that only a test has.
+    func testPicturesForTheReadme() throws {
+        for dark in [false, true] {
+            let look = dark ? "dark" : "light"
+            try start(files: Array(games.prefix(2)), dark: dark, usualFolders: true)
+            XCTAssert(text("Paper Lanterns [base].nsp").waitForExistence(timeout: 20))
+            XCTAssert(button("start").wait(for: \.isEnabled, toEqual: true, timeout: 10))
+            // Away from everything that has a help tag.
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7)).hover()
+            sleep(2)
+            picture("readme-mac-\(look)")
+            app.terminate()
+        }
     }
 
     func testAbout() throws {

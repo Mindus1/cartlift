@@ -6,7 +6,7 @@
 brew install --cask mindus1/cartlift/cartlift
 ```
 
-Apple hasn't checked Cartlift, so macOS refuses to open it the first time. Try to open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway**. After that, Cartlift keeps itself up to date.
+Cartlift isn't registered with Apple, so macOS refuses to open it until you allow it. Try to open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway**. Later versions come through Cartlift's own updates.
 
 To remove it with its settings:
 
@@ -14,4 +14,4 @@ To remove it with its settings:
 brew uninstall --cask --zap cartlift
 ```
 
-The cask is written by a workflow after each release. Its source is [mac/homebrew/cartlift.rb](https://github.com/Mindus1/cartlift/blob/main/mac/homebrew/cartlift.rb), and that is also the place for changes and problems.
+A workflow writes the cask after each release from [mac/homebrew/cartlift.rb](https://github.com/Mindus1/cartlift/blob/main/mac/homebrew/cartlift.rb). Please report problems [there](https://github.com/Mindus1/cartlift/issues), too.
