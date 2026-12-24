@@ -1,2 +1,2 @@
-e1515df1cf5a3eab8000c1103bb5651b674aa3e2abedf20bd0aac0f19e289bd50811dbb90fc27900dc7121e5f64d2a1da3144aa00a2ee71c8d8baf41bb04010f
-{"version":"0.1.2","files":{"windows-x64":{"name":"Cartlift-v0.1.2-windows-x64.zip","size":13431495,"sha256":"3f991caf7db4b980d66ec4218dcb069e00e3cc0e4205c2bc5150f018fe95fb07"},"linux-x64":{"name":"Cartlift-v0.1.2-linux-x64.AppImage","size":20384248,"sha256":"62a20da75c5ebc6905077c453b010cd87c579794367bae9052b6a8f7ce9b58fd"}}}
+90a1b8041b4bb8cd181ef240c91c19e796a9a78a186f563638de6e2983f2bee652971ade26d0abf6e22415aad26183320c06e3289025df1999e94ebd88e7ce02
+{"version":"0.1.3","files":{"windows-x64":{"name":"Cartlift-v0.1.3-windows-x64.zip","size":13431672,"sha256":"492a3590e01c0005b277bdb2579dcb8fc66a3bf025bc803f3fc730a796831cd1"},"linux-x64":{"name":"Cartlift-v0.1.3-linux-x64.AppImage","size":20380152,"sha256":"2605b026bed7c0b5b30b760596b56b965ff0b7575dd48bd4d92f09db0755850b"}}}
