@@ -2,6 +2,26 @@
 
 Written for the people who use Cartlift. The section of a version becomes the text of its release.
 
+## 0.1.3
+
+A small release that makes Cartlift easier to install. The app itself works the same as in 0.1.2.
+
+### An installer for Windows
+
+- Run `Cartlift-v0.1.3-windows-x64-setup.exe`, and Cartlift is in your start menu. It speaks the same five languages as the app and needs no administrator.
+- Cartlift still updates itself with one click.
+- If you uninstall it, your settings stay, and so do files that you put into its folder.
+- The installer isn't signed, so Windows may warn you when you start it.
+
+You don't have to change anything: the ZIP file is still there, and the Cartlift you have updates itself as before. If you want to switch, run the installer and delete your old `Cartlift.exe`. If your key files are beside it, leave them there. Cartlift remembers where they are.
+
+### A package for Arch Linux
+
+- Download `cartlift-0.1.3-1-x86_64.pkg.tar.zst` and install it with `sudo pacman -U <file>`. Cartlift is then in your menu, and in the terminal as `cartlift`.
+- This package doesn't update itself. Cartlift tells you when there is a newer version, and you install that one with pacman.
+
+Lowering the firmware still hasn't been tried on a real console.
+
 ## 0.1.2
 
 Cartlift comes to the Mac and to Linux, and from now on it can update itself.
