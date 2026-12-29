@@ -105,6 +105,15 @@ pub struct Texts {
     pub choose_folder: &'static str,
     pub remove_all: &'static str,
     pub remove_file: With,
+    pub undo: &'static str,
+    /// How many files are on a list, and how many were just taken off it.
+    pub file_count: Count,
+    pub files_removed: Count,
+    /// The same for a list that has folders on it, too.
+    pub item_count: Count,
+    pub items_removed: Count,
+    /// Why nothing can be started.
+    pub nothing_usable: &'static str,
     pub reading_files: &'static str,
     pub filter_packages: &'static str,
     pub filter_keys: &'static str,
@@ -118,6 +127,8 @@ pub struct Texts {
     pub same_file: &'static str,
     pub nx_as_a_whole: &'static str,
     pub what_to_extract: &'static str,
+    /// Why nothing can be started: nothing of it is chosen.
+    pub choose_a_part: &'static str,
     pub part_exefs: &'static str,
     pub part_romfs: &'static str,
     pub part_control: &'static str,
@@ -180,11 +191,17 @@ pub struct Texts {
     pub file_gone: &'static str,
     pub choose_file: With,
     pub forget_file: With,
+    pub file_forgotten: With,
     pub language: &'static str,
     pub appearance: &'static str,
     pub as_system: &'static str,
     pub light: &'static str,
     pub dark: &'static str,
+    pub motion: &'static str,
+    pub on: &'static str,
+    pub off: &'static str,
+    /// What is written on the key.
+    pub ctrl: &'static str,
 
     // Updates.
     pub updates: &'static str,
@@ -272,6 +289,11 @@ pub struct Texts {
     pub size_units: [&'static str; 4],
 }
 
+/// "1 file" or "2 files".
+fn counted(count: usize, one: &str, many: &str) -> String {
+    format!("{count}\u{A0}{}", if count == 1 { one } else { many })
+}
+
 /// Where the Mac says it in its own way: English titles have capitals, and three dots stand for another question.
 pub struct MacTexts {
     pub add_files: &'static str,
@@ -295,6 +317,11 @@ pub struct MacTexts {
 }
 
 impl Texts {
+    /// "Ctrl+O", as it is written on the keys.
+    pub fn with_ctrl(&self, key: &str) -> String {
+        format!("{}+{key}", self.ctrl)
+    }
+
     pub fn error(&self, error: &Error) -> String {
         match error {
             Error::Cancelled => self.cancelled.into(),
@@ -449,6 +476,7 @@ mod tests {
                 texts.updates_available,
                 texts.choose_file,
                 texts.forget_file,
+                texts.file_forgotten,
                 texts.step_reading,
                 texts.step_unpacking,
                 texts.step_extracting,
@@ -468,7 +496,16 @@ mod tests {
                 let text = text("ONE", "TWO");
                 assert!(text.contains("ONE") && text.contains("TWO"), "{language:?}: {text}");
             }
-            for text in [texts.dlc, texts.title_key_count, texts.done_with_problems, texts.more_problems] {
+            for text in [
+                texts.dlc,
+                texts.title_key_count,
+                texts.done_with_problems,
+                texts.more_problems,
+                texts.file_count,
+                texts.files_removed,
+                texts.item_count,
+                texts.items_removed,
+            ] {
                 assert!([1, 2, 7].iter().all(|n| text(*n).contains(&n.to_string())), "{language:?}");
             }
         }

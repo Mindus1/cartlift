@@ -1,4 +1,4 @@
-use super::{MacTexts, Texts};
+use super::{MacTexts, Texts, counted};
 
 pub const TEXTS: Texts = Texts {
     extract: "Extraire",
@@ -16,6 +16,13 @@ pub const TEXTS: Texts = Texts {
     choose_folder: "Choisir un dossier",
     remove_all: "Tout retirer",
     remove_file: |name| format!("Retirer {name}"),
+    // "Annuler" is the button that stops a job, and both can be seen at once.
+    undo: "Restaurer",
+    file_count: |count| counted(count, "fichier", "fichiers"),
+    files_removed: |count| counted(count, "fichier retiré de la liste", "fichiers retirés de la liste"),
+    item_count: |count| counted(count, "élément", "éléments"),
+    items_removed: |count| counted(count, "élément retiré de la liste", "éléments retirés de la liste"),
+    nothing_usable: "Aucun de ces fichiers n’est utilisable",
     reading_files: "Lecture des fichiers",
     filter_packages: "Fichiers de jeu",
     filter_keys: "Fichiers de clés",
@@ -28,6 +35,7 @@ pub const TEXTS: Texts = Texts {
     same_file: "dans le même fichier",
     nx_as_a_whole: "Un fichier NX est toujours extrait en entier",
     what_to_extract: "Éléments à extraire",
+    choose_a_part: "Choisissez ce qu’il faut extraire",
     part_exefs: "Programme (ExeFS)",
     part_romfs: "Données du jeu (RomFS)",
     part_control: "Nom et icônes",
@@ -85,11 +93,16 @@ pub const TEXTS: Texts = Texts {
     file_gone: "Ce fichier n’existe plus.",
     choose_file: |name| format!("Choisir {name}"),
     forget_file: |name| format!("Ne plus utiliser {name}"),
+    file_forgotten: |name| format!("{name} n’est plus utilisé"),
     language: "Langue",
     appearance: "Apparence",
     as_system: "Comme le système",
     light: "Clair",
     dark: "Sombre",
+    motion: "Animations",
+    on: "Activées",
+    off: "Désactivées",
+    ctrl: "Ctrl",
 
     updates: "Mises à jour",
     updates_automatic: "Rechercher les mises à jour une fois par jour",
