@@ -240,6 +240,11 @@ pub fn icon_button(id: impl Into<ElementId>, icon: IconName, label: impl Into<Sh
     Button::new(id).ghost().small().icon(icon).accessibility_label(label.clone()).tooltip(label)
 }
 
+/// What lies behind something that is chosen. The kit's `accent` is what lies under the pointer, see `load_theme`.
+pub fn chosen_ground(cx: &App) -> Hsla {
+    cx.theme().sidebar_accent
+}
+
 /// One of a few values, all in sight. Four at most, more go into a select.
 pub fn segments(
     id: &'static str,
@@ -248,8 +253,13 @@ pub fn segments(
     chosen: usize,
     is_locked: bool,
     choose: impl Fn(usize, &mut Window, &mut App) + 'static,
+    cx: &App,
 ) -> ToggleGroup {
-    let toggle = |(index, option)| Toggle::new((id, index)).label(option).checked(index == chosen).disabled(is_locked);
+    let toggle = |(index, option)| {
+        let is_chosen = index == chosen;
+        let toggle = Toggle::new((id, index)).label(option).checked(is_chosen).disabled(is_locked);
+        toggle.when(is_chosen, |this| this.bg(chosen_ground(cx)))
+    };
     ToggleGroup::new(id)
         .segmented()
         .single()
@@ -388,8 +398,8 @@ mod tests {
                     ("card", t.group_box),
                     ("popover", t.popover),
                     ("muted", t.muted),
-                    ("chosen", t.accent),
-                    ("chosen page", t.sidebar_accent),
+                    ("what is under the pointer", t.accent),
+                    ("chosen", chosen_ground(cx)),
                 ] {
                     pairs.push((format!("text on {name}"), t.foreground, ground, TEXT));
                     pairs.push((format!("quiet text on {name}"), t.muted_foreground, ground, TEXT));

@@ -720,13 +720,13 @@ This list is for the builds for Windows, Linux and macOS. A check finds a librar
 | yeslogic-fontconfig-sys | 6.0.2 | MIT |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
 | zbus | 5.19.2 | MIT |
-| zbus | 6.9.0 | MIT |
+| zbus | 6.10.0 | MIT |
 | zbus-lockstep | 0.5.2 | MIT |
 | zbus-lockstep-macros | 0.5.2 | MIT |
 | zbus_macros | 5.19.2 | MIT |
-| zbus_macros | 6.9.0 | MIT |
+| zbus_macros | 6.11.0 | MIT |
 | zbus_names | 4.3.5 | MIT |
-| zbus_utils | 6.2.0 | MIT |
+| zbus_utils | 6.2.1 | MIT |
 | zbus_xml | 5.2.1 | MIT |
 | zcheapstr | 1.4.0 | MIT |
 | zed-font-kit | 0.14.1-zed | MIT OR Apache-2.0 |
@@ -742,8 +742,9 @@ This list is for the builds for Windows, Linux and macOS. A check finds a librar
 | zgvariant | 2.0.0 | MIT |
 | zgvariant_derive | 2.0.0 | MIT |
 | zocket | 0.2.1 | MIT |
+| zocket | 0.3.0 | MIT |
 | zoter | 0.3.0 | MIT |
-| zruntime | 0.2.5 | MIT |
+| zruntime | 0.3.1 | MIT |
 | zvariant | 5.15.1 | MIT |
 | zvariant_derive | 5.15.1 | MIT |
 | zvariant_utils | 4.2.0 | MIT |
@@ -1967,15 +1968,15 @@ yoke-derive 0.8.4
   Copyright © 2020-2024 Unicode, Inc.
 zbus 5.19.2
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus 6.9.0
+zbus 6.10.0
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zbus_macros 5.19.2
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus_macros 6.9.0
+zbus_macros 6.11.0
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zbus_names 4.3.5
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus_utils 6.2.0
+zbus_utils 6.2.1
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zbus_xml 5.2.1
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -2000,9 +2001,11 @@ zgvariant_derive 2.0.0
   Copyright (c) 2026 Zeeshan Ali Khan & zgvariant contributors
 zocket 0.2.1
   Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
+zocket 0.3.0
+  Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
 zoter 0.3.0
   Copyright (c) 2026 Zeeshan Ali Khan & zoter contributors
-zruntime 0.2.5
+zruntime 0.3.1
   Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
   Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 zvariant 5.15.1

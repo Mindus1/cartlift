@@ -180,9 +180,10 @@ impl ConvertPage {
     fn target_choice(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
         let is_locked = self.is_locked(cx);
         let this = cx.weak_entity();
-        let group = segments("target", texts.convert_to, NAMES, self.target, is_locked, move |chosen, _, cx| {
+        let choose = move |chosen: usize, _: &mut Window, cx: &mut gpui_kit::App| {
             let _ = this.update(cx, |this, cx| this.set_target(chosen, cx));
-        });
+        };
+        let group = segments("target", texts.convert_to, NAMES, self.target, is_locked, choose, cx);
         let slider = Slider::new(&self.slider).horizontal().w(size(200.)).flex_none().accessibility_label(texts.level).disabled(is_locked);
         let level = h_flex()
             .gap_4()

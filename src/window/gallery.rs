@@ -35,7 +35,7 @@ impl GalleryPage {
             ("muted", t.muted),
             ("line", t.border),
             ("edge", t.input),
-            ("chosen", t.accent),
+            ("chosen", t.sidebar_accent),
             ("primary", t.primary),
             ("ring", t.ring),
             ("good", t.success),
@@ -67,8 +67,8 @@ impl GalleryPage {
         h_flex()
             .flex_wrap()
             .gap_4()
-            .child(segments("segments", "A choice", ["One", "Two", "Three"], 0, false, |_, _, _| {}))
-            .child(segments("locked", "A locked choice", ["One", "Two"], 0, true, |_, _, _| {}))
+            .child(segments("segments", "A choice", ["One", "Two", "Three"], 0, false, |_, _, _| {}, cx))
+            .child(segments("locked", "A locked choice", ["One", "Two"], 0, true, |_, _, _| {}, cx))
             .child(Switch::new("switch").checked(true).accessibility_label("Switch"))
             .child(Checkbox::new("checkbox").checked(true).label("Checkbox"))
             .child(mono("mono", "C:\\Paths and names.nsp", cx))
