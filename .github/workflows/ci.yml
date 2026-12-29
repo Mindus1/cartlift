@@ -107,7 +107,6 @@ jobs:
         # That makes an app quick to use, but here nobody does, and it takes twice as long.
         run: printf '[profile.dev.package."*"]\nopt-level = 0\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
       - name: Clippy and tests
-      - name: Clippy and tests
         if: runner.os != 'Linux'
         run: ./check.sh code
       # Counting runs the tests as well, so they don't have to be built twice.
