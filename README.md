@@ -175,7 +175,7 @@ cargo build --release
 
 The program is then in `target/release`. On Windows, `windows/build.sh <version> <folder>` then packs the installer, in Git Bash. On Arch Linux, `linux/arch/build.sh <version> <folder>` makes the package. The Mac app is made by `mac/build.sh <version> <folder>`, which needs Rust and Xcode 26 or 27. `./check.sh` runs all checks and needs [cargo-nextest](https://nexte.st). The tests use tiny invented packages and need no keys.
 
-How a change gets in and how versions and releases are made is in [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md).
+How a change gets in and how versions and releases are made is in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/furemu.md](docs/furemu.md).
 
 ## License
 
