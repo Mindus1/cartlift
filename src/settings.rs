@@ -19,6 +19,16 @@ pub enum Appearance {
     Dark,
 }
 
+/// Whether things move.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Motion {
+    #[default]
+    System,
+    On,
+    Off,
+}
+
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Folders {
     pub extracted: PathBuf,
@@ -51,6 +61,7 @@ pub struct Settings {
     pub title_keys: Option<PathBuf>,
     pub language: Language,
     pub appearance: Appearance,
+    pub motion: Motion,
     pub folders: Folders,
     pub updates: Updates,
 }
@@ -72,6 +83,7 @@ impl Settings {
             title_keys,
             language: Language::from_tag(&system::language()),
             appearance: Appearance::System,
+            motion: Motion::System,
             folders: Folders { extracted: folder("Extracted"), converted: folder("Converted"), patched: folder("Patched") },
             updates: Updates::default(),
         }
@@ -142,6 +154,7 @@ mod tests {
         assert!(settings.folders.patched.ends_with(Path::new("Cartlift").join("Patched")) && settings.folders.patched.is_absolute());
         settings.language = Language::Japanese;
         settings.appearance = Appearance::Dark;
+        settings.motion = Motion::Off;
         settings.prod_keys = Some("D:/keys/prod.keys".into());
         store.keep(settings.clone());
         store.write();
@@ -158,5 +171,6 @@ mod tests {
         let settings = Store::at(path).load();
         assert_eq!((settings.appearance, settings.prod_keys), (Appearance::Dark, None));
         assert!(settings.updates.automatic, "a file of 0.1.1 says nothing about updates");
+        assert_eq!(settings.motion, Motion::System, "nor one of 0.1.3 about motion");
     }
 }

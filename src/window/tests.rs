@@ -6,11 +6,8 @@ use crate::settings::Settings;
 use crate::texts::Language;
 use crate::update::server::{Answer, Server, Signer};
 use gpui_kit::base::Root;
-use gpui_kit::test::TestWindowExt;
-use gpui_kit::{ElementId, TestAppContext, WindowHandle};
-use session::Origin;
-use std::path::PathBuf;
-use std::time::Duration;
+use gpui_kit::test::{TestQueryExt as _, TestWindowExt};
+use gpui_kit::{ElementId, FileDropEvent, PlatformInput, Point, Role, ScrollDelta, TestAppContext, WindowHandle, point};
 use updater::State;
 
 struct App {
@@ -28,19 +25,17 @@ fn open_with(name: &str, language: Language, with_keys: bool, source: Source, ne
     let folder = fixture::folder(name);
     let keys = folder.write("prod.keys", fixture::prod_keys_text());
     let store = Store::at(folder.join("settings.json"));
-    let mut settings = Settings { language, prod_keys: with_keys.then_some(keys), title_keys: None, ..Settings::default() };
+    let mut settings =
+        Settings { language, prod_keys: with_keys.then_some(keys), title_keys: None, motion: Motion::Off, ..Settings::default() };
     settings.folders.extracted = folder.join("extracted");
     settings.folders.converted = folder.join("converted");
     settings.folders.patched = folder.join("patched");
     settings.updates.newest = newest.map(str::to_owned);
     let program = folder.write("program/Cartlift.exe", "old");
-    cx.update(|cx| {
-        gpui_kit::init(cx);
-        load_theme(cx);
-    });
+    cx.update(|cx| init(1., cx));
     cx.executor().allow_parking();
     let mut shell = None;
-    let window = cx.open_window(size(px(980.), px(680.)), |window, cx| {
+    let window = cx.open_window(FIRST_SIZE, |window, cx| {
         let session = cx.new(|cx| Session::new(store, settings, cx));
         let updater = cx.new(|cx| Updater::new(session.clone(), source, Some(program), cx));
         let view = cx.new(|cx| Shell::new(session, updater, window, cx));
@@ -63,6 +58,15 @@ impl App {
         })
         .unwrap();
         cx.run_until_parked();
+    }
+
+    /// To the end of what `id` stands on.
+    fn scroll_down(&self, id: &'static str, cx: &mut TestAppContext) {
+        cx.update_window(self.window.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.scroll(id, ScrollDelta::Pixels(point(px(0.), px(-9999.))), cx);
+        })
+        .unwrap();
     }
 
     fn go_to(&self, page: &'static str, cx: &mut TestAppContext) {
@@ -149,8 +153,7 @@ fn every_page_draws_in_every_language(cx: &mut TestAppContext) {
     convert.update(cx, |page, cx| page.add(files.clone(), cx));
     firmware.update(cx, |page, cx| page.add(files, cx));
     cx.run_until_parked();
-    for smallest in [false, true] {
-        let size = if smallest { size(px(760.), px(560.)) } else { size(px(980.), px(680.)) };
+    for size in [FIRST_SIZE, SMALLEST] {
         cx.simulate_window_resize(app.window.into(), size);
         for language in Language::ALL {
             let session = app.shell.read_with(cx, |shell, _| shell.session.clone());
@@ -394,6 +397,7 @@ fn a_newer_version_is_offered_and_remembered(cx: &mut TestAppContext) {
     assert!(!app.has("install-update", cx), "an older version is no update");
     server.put("/update.txt", list_of("99.0.0", &signer));
     app.go_to("page-settings", cx);
+    app.scroll_down("choose-prod.keys", cx);
     app.click("check-updates", cx);
     app.wait_for_updater(cx);
     assert!(app.has("install-update", cx) && app.has("update-news", cx));
@@ -478,4 +482,288 @@ fn closing_during_an_update_waits_until_it_is_safe(cx: &mut TestAppContext) {
     cx.executor().advance_clock(Duration::from_millis(200));
     cx.run_until_parked();
     assert!(cx.windows().is_empty());
+}
+
+const FILE_PAGES: [&str; 3] = ["page-extract", "page-convert", "page-firmware"];
+
+impl App {
+    fn press(&self, key: &str, cx: &mut TestAppContext) {
+        cx.update_window(self.window.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.press(key, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
+    fn page(&self, cx: &mut TestAppContext) -> Page {
+        self.shell.read_with(cx, |shell, _| shell.page)
+    }
+
+    fn said(&self, cx: &mut TestAppContext) -> Option<String> {
+        self.shell.read_with(cx, |shell, _| shell.said().map(|said| said.replace('\u{A0}', " ")))
+    }
+
+    fn wait(&self, seconds: u64, cx: &mut TestAppContext) {
+        cx.executor().advance_clock(Duration::from_secs(seconds));
+        cx.run_until_parked();
+    }
+
+    /// Onto the page that is open.
+    fn add(&self, files: Vec<PathBuf>, cx: &mut TestAppContext) {
+        self.shell.update(cx, |shell, cx| shell.add(files, cx));
+        cx.run_until_parked();
+    }
+
+    /// The names of the files on the page that is open.
+    fn names(&self, cx: &mut TestAppContext) -> Vec<String> {
+        let paths = self.shell.read_with(cx, |shell, cx| match shell.page {
+            Page::Extract => shell.extract.read(cx).paths(),
+            Page::Convert => shell.convert.read(cx).list().read(cx).paths.clone(),
+            Page::Firmware => shell.firmware.read(cx).list().read(cx).paths.clone(),
+            Page::Gallery | Page::Settings => Vec::new(),
+        });
+        paths.iter().map(|path| crate::engine::paths::display_name(path)).collect()
+    }
+
+    fn broken(&self, names: &[&str]) -> Vec<PathBuf> {
+        names.iter().map(|name| self.folder.write(name, "x")).collect()
+    }
+
+    /// The button that takes one file off the page that is open. The files are none that Cartlift knows.
+    fn click_remove(&self, index: usize, cx: &mut TestAppContext) {
+        match self.page(cx) {
+            Page::Extract => self.click(SharedString::from(format!("remove-other-{index}")), cx),
+            _ => self.click(("remove", index), cx),
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn what_was_removed_comes_back_on_every_page(cx: &mut TestAppContext) {
+    let app = open("window-undo", Language::English, true, cx);
+    let files = app.broken(&["a.nsp", "b.nsp", "c.nsp"]);
+    for page in FILE_PAGES {
+        app.go_to(page, cx);
+        app.add(files.clone(), cx);
+        app.click_remove(1, cx);
+        assert_eq!(app.names(cx), ["a.nsp", "c.nsp"], "{page}");
+        assert_eq!(app.said(cx).as_deref(), Some("1 file removed from the list"));
+        app.click("undo", cx);
+        assert_eq!(app.names(cx), ["a.nsp", "b.nsp", "c.nsp"], "{page}");
+        assert_eq!(app.said(cx), None);
+
+        app.click("remove-all", cx);
+        assert!(app.names(cx).is_empty());
+        assert_eq!(app.said(cx).as_deref(), Some("3 files removed from the list"));
+        // What came meanwhile stays.
+        app.add(app.broken(&["d.nsp"]), cx);
+        app.press("ctrl-z", cx);
+        assert_eq!(app.names(cx), ["a.nsp", "b.nsp", "c.nsp", "d.nsp"], "{page}");
+        app.press("ctrl-z", cx);
+        assert_eq!(app.names(cx).len(), 4, "there is nothing left to take back");
+    }
+}
+
+#[gpui_kit::test]
+fn a_note_goes_by_itself_and_its_way_back_with_it(cx: &mut TestAppContext) {
+    let app = open("window-note", Language::English, true, cx);
+    app.add(app.broken(&["a.nsp"]), cx);
+    app.click("remove-all", cx);
+    app.wait(7, cx);
+    assert!(app.said(cx).is_some(), "it takes a while to decide");
+    app.wait(2, cx);
+    assert_eq!(app.said(cx), None);
+    app.press("ctrl-z", cx);
+    assert!(app.names(cx).is_empty());
+}
+
+#[gpui_kit::test]
+fn a_job_closes_the_way_back_to_its_own_list_only(cx: &mut TestAppContext) {
+    let app = open("window-note-job", Language::English, true, cx);
+    app.add([vec![app.game()], app.broken(&["a.nsp"])].concat(), cx);
+    app.click_remove(1, cx);
+    app.click("start", cx);
+    assert_eq!(app.said(cx), None);
+    app.wait_for_job(cx);
+
+    app.go_to("page-convert", cx);
+    app.add(app.broken(&["b.nsp"]), cx);
+    app.click("remove-all", cx);
+    app.go_to("page-extract", cx);
+    app.click("start", cx);
+    assert!(app.said(cx).is_some(), "the job is about another list");
+    app.wait_for_job(cx);
+}
+
+#[gpui_kit::test]
+fn a_list_with_folders_on_it_does_not_call_them_files(cx: &mut TestAppContext) {
+    let app = open("window-items", Language::English, true, cx);
+    app.go_to("page-convert", cx);
+    app.click(("target", 2usize), cx);
+    app.add(vec![app.folder.write("Game/exefs/main", "x").parent().unwrap().parent().unwrap().to_path_buf()], cx);
+    app.click("remove-all", cx);
+    assert_eq!(app.said(cx).as_deref(), Some("1 item removed from the list"));
+}
+
+#[gpui_kit::test]
+fn a_key_file_that_was_let_go_comes_back(cx: &mut TestAppContext) {
+    let app = open("window-forget", Language::English, true, cx);
+    let file = app.folder.write("title.keys", "");
+    let session = app.shell.read_with(cx, |shell, _| shell.session.clone());
+    session.update(cx, |session, cx| session.change(|settings| settings.title_keys = Some(file.clone()), cx));
+    app.go_to("page-settings", cx);
+    app.click("forget", cx);
+    assert_eq!(app.session(cx, |session| session.settings.title_keys.clone()), None);
+    app.press("ctrl-z", cx);
+    assert_eq!(app.session(cx, |session| session.settings.title_keys.clone()), Some(file));
+}
+
+#[gpui_kit::test]
+fn keys_lead_everywhere(cx: &mut TestAppContext) {
+    let app = open("window-keys", Language::English, true, cx);
+    // Right after the start, before anything was clicked.
+    for (key, page) in [("ctrl-2", Page::Convert), ("ctrl-3", Page::Firmware), ("ctrl-,", Page::Settings), ("ctrl-1", Page::Extract)] {
+        app.press(key, cx);
+        assert_eq!(app.page(cx), page, "{key}");
+    }
+    // Without a mouse, and the button that had the focus is gone afterwards.
+    app.add(app.broken(&["a.nsp"]), cx);
+    let is_there = |cx: &mut TestAppContext| {
+        cx.update_window(app.window.into(), |_, window, _| window.find("remove-all").focused() == Some(true)).unwrap()
+    };
+    for _ in 0..12 {
+        app.press("tab", cx);
+        if is_there(cx) {
+            break;
+        }
+    }
+    app.press("enter", cx);
+    assert!(app.names(cx).is_empty());
+    app.draw(cx);
+    app.press("ctrl-z", cx);
+    assert_eq!(app.names(cx), ["a.nsp"]);
+}
+
+#[gpui_kit::test]
+fn escape_closes_one_thing_at_a_time(cx: &mut TestAppContext) {
+    let app = open("window-escape", Language::English, true, cx);
+    app.add(vec![app.game()], cx);
+    app.click("start", cx);
+    app.wait_for_job(cx);
+    app.click("log", cx);
+    app.click("remove-all", cx);
+    let shows_log =
+        |cx: &mut TestAppContext| cx.update_window(app.window.into(), |_, window, _| window.find("log").expanded() == Some(true)).unwrap();
+    app.press("escape", cx);
+    assert!(app.said(cx).is_none() && shows_log(cx), "the note is in front");
+    app.press("escape", cx);
+    assert!(!shows_log(cx));
+    app.press("escape", cx);
+    assert!(app.has("dismiss", cx), "only somebody who wants that closes the result");
+}
+
+#[gpui_kit::test]
+fn motion_is_a_setting_that_counts_at_once(cx: &mut TestAppContext) {
+    let app = open("window-motion", Language::English, true, cx);
+    app.go_to("page-settings", cx);
+    for (index, motion, is_still) in [(1usize, Motion::On, false), (2, Motion::Off, true)] {
+        app.click(("motion", index), cx);
+        assert_eq!(app.session(cx, |session| session.settings.motion), motion);
+        assert_eq!(cx.update(|cx| cx.reduce_motion()), is_still);
+    }
+    app.click(("appearance", 2usize), cx);
+    assert!(cx.update(|cx| cx.theme().mode.is_dark()));
+}
+
+#[gpui_kit::test]
+fn the_whole_page_takes_files(cx: &mut TestAppContext) {
+    let app = open("window-drop", Language::English, true, cx);
+    let drop = |file: PathBuf, position: Point<Pixels>, cx: &mut TestAppContext| {
+        let paths = ExternalPaths(vec![file].into());
+        for event in [FileDropEvent::Entered { position, paths }, FileDropEvent::Pending { position }, FileDropEvent::Submit { position }] {
+            cx.update_window(app.window.into(), |_, window, cx| {
+                window.render_frame(cx);
+                window.dispatch_event(PlatformInput::FileDrop(event), cx);
+                window.render_frame(cx);
+            })
+            .unwrap();
+        }
+        cx.run_until_parked();
+    };
+    let files = app.broken(&["a.nsp", "b.nsp", "c.nsp"]);
+    for page in FILE_PAGES {
+        app.go_to(page, cx);
+        // Beside the name of the page, on the list, and beside the main button.
+        for (file, position) in files.iter().zip([point(px(500.), px(60.)), point(px(600.), px(400.)), point(px(700.), px(655.))]) {
+            drop(file.clone(), position, cx);
+        }
+        assert_eq!(app.names(cx).len(), 3, "{page}");
+    }
+}
+
+/// Every page in every language. A new page belongs in here.
+fn look_at_every_page(app: &App, size: Size<Pixels>, look: impl Fn(&str, &mut Window), cx: &mut TestAppContext) {
+    cx.simulate_window_resize(app.window.into(), size);
+    for language in Language::ALL {
+        let session = app.shell.read_with(cx, |shell, _| shell.session.clone());
+        session.update(cx, |session, cx| session.change(|settings| settings.language = language, cx));
+        for page in FILE_PAGES.into_iter().chain(["page-gallery", "page-settings"]) {
+            app.go_to(page, cx);
+            cx.update_window(app.window.into(), |_, window, cx| {
+                window.render_frame(cx);
+                for element in window.elements() {
+                    let (left, right) = (element.bounds().left(), element.bounds().right());
+                    assert!(left >= px(0.) && right <= size.width, "{language:?}, {page}: {:?} reaches out", element.path());
+                    let is_nameless = element.role() == Some(Role::Button) && element.label().is_none_or(str::is_empty);
+                    assert!(!is_nameless, "{language:?}, {page}: {:?} has no name", element.path());
+                }
+                if FILE_PAGES.contains(&page) {
+                    let of = |id: &'static str| window.find(id).bounds();
+                    assert!(of("start").bottom() <= size.height, "{language:?}, {page}: the button can't be reached");
+                    assert!(of("change-folder").right() < of("start").left(), "{language:?}, {page}: the folder is below the button");
+                }
+                look(page, window);
+            })
+            .unwrap();
+        }
+    }
+}
+
+/// The window with as much on every page as makes trouble.
+fn open_full(name: &str, cx: &mut TestAppContext) -> App {
+    let app = open(name, Language::English, true, cx);
+    let long = format!("{}.nsp", "a long name ".repeat(10));
+    for page in FILE_PAGES {
+        app.go_to(page, cx);
+        app.add([vec![app.game()], app.broken(&[&long])].concat(), cx);
+    }
+    app.go_to("page-convert", cx);
+    // With folders there is a button more.
+    app.click(("target", 2usize), cx);
+    app
+}
+
+#[gpui_kit::test]
+fn nothing_is_cut_off_in_the_smallest_window(cx: &mut TestAppContext) {
+    let app = open_full("window-smallest", cx);
+    let look = |page: &str, window: &mut Window| {
+        if FILE_PAGES.contains(&page) {
+            // They would stand below the name if there was no room beside it, and then the head would jump from page to page.
+            assert_eq!(window.find("choose-files").bounds().top_right(), point(SMALLEST.width - px(24.), px(59.)), "{page}");
+        }
+    };
+    look_at_every_page(&app, SMALLEST, look, cx);
+}
+
+#[gpui_kit::test]
+fn large_text_stays_in_the_window(cx: &mut TestAppContext) {
+    let app = open_full("window-large-text", cx);
+    cx.update(|cx| {
+        load_theme(1.5, cx);
+        // Only another one than before is read from the new theme.
+        apply_appearance(Appearance::Dark, cx);
+    });
+    look_at_every_page(&app, FIRST_SIZE, |_, window| assert_eq!(window.rem_size(), px(REM * 1.5)), cx);
 }

@@ -2,6 +2,7 @@
 
 mod view;
 
+use super::list::put_back;
 use super::parts::Space;
 use super::pick::{self, Wanted, pick};
 use super::session::{Origin, Session, SessionEvent};
@@ -12,7 +13,7 @@ use crate::engine::input::{ALL_FILES, files_of};
 use crate::engine::job::Work;
 use crate::engine::paths::{display_name, without_repetition};
 use crate::engine::scan::{Found, Offer, Scan, scan};
-use gpui_kit::{AppContext as _, Context, Entity, Image, ImageFormat, ScrollHandle, Task, Window};
+use gpui_kit::{App, AppContext as _, Context, Entity, Image, ImageFormat, ScrollHandle, Task, Window};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -63,6 +64,7 @@ impl ExtractPage {
                     this.scan_all(cx);
                 }
             }
+            _ => {}
         })
         .detach();
         let mut this = Self {
@@ -170,18 +172,30 @@ impl ExtractPage {
         self.files_changed(cx);
     }
 
-    fn remove(&mut self, index: usize, cx: &mut Context<Self>) {
-        if !self.is_locked(cx) && index < self.files.len() {
-            self.files.remove(index);
-            self.files_changed(cx);
+    /// Takes files off the page at once and offers the way back, instead of asking first.
+    fn take_off(&mut self, goes: impl Fn(usize) -> bool, cx: &mut Context<Self>) {
+        if self.is_locked(cx) {
+            return;
         }
+        let (gone, left): (Vec<_>, Vec<_>) = self.files.drain(..).enumerate().partition(|(index, _)| goes(*index));
+        self.files = left.into_iter().map(|(_, file)| file).collect();
+        self.files_changed(cx);
+        let gone: Vec<(usize, PathBuf)> = gone.into_iter().map(|(index, file)| (index, file.path)).collect();
+        let this = cx.weak_entity();
+        self.session.update(cx, |session, cx| {
+            let text = (session.texts().files_removed)(gone.len());
+            let undo = move |cx: &mut App| {
+                let _ = this.update(cx, |this, cx| this.take_back(&gone, cx));
+            };
+            session.say(text, Some(Origin::Extract), undo, cx);
+        });
     }
 
-    fn remove_all(&mut self, cx: &mut Context<Self>) {
-        if !self.is_locked(cx) {
-            self.files.clear();
-            self.files_changed(cx);
-        }
+    /// They are read again, because the keys may be others by now.
+    fn take_back(&mut self, gone: &[(usize, PathBuf)], cx: &mut Context<Self>) {
+        let gone: Vec<_> = gone.iter().map(|(index, path)| (*index, self.file(path.clone(), cx))).collect();
+        put_back(&mut self.files, gone, |one, other| one.path == other.path);
+        self.files_changed(cx);
     }
 
     fn titles(&self) -> Vec<(usize, &Found)> {
@@ -263,7 +277,10 @@ impl ExtractPage {
         cx.notify();
     }
 
-    fn choose_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn choose_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_locked(cx) {
+            return;
+        }
         let filter = self.session.read(cx).texts().filter_packages;
         pick(Wanted::Files { filter, endings: &ALL_FILES }, None, window, cx, Self::add);
     }
@@ -287,10 +304,28 @@ impl ExtractPage {
         }
     }
 
-    fn can_start(&self, cx: &Context<Self>) -> bool {
+    fn has_work(&self) -> bool {
         let Parts { exefs, romfs, control, dlc } = self.possible_parts();
-        let has_work = exefs || romfs || control || dlc || self.has_nx();
-        has_work && !self.is_reading() && !self.space.is_too_small() && self.session.read(cx).may_start()
+        exefs || romfs || control || dlc || self.has_nx()
+    }
+
+    fn can_start(&self, cx: &Context<Self>) -> bool {
+        self.has_work() && !self.is_reading() && !self.space.is_too_small() && self.session.read(cx).may_start()
+    }
+
+    /// Why the start button can't be pressed, if the page doesn't say it anyway.
+    fn obstacle(&self, cx: &Context<Self>) -> Option<&'static str> {
+        let session = self.session.read(cx);
+        let texts = session.texts();
+        if !session.may_start() {
+            Some(texts.busy)
+        } else if self.is_reading() || self.has_work() {
+            None
+        } else {
+            let Offer { exefs, romfs, control, dlc } = &self.offer;
+            let has_choice = [exefs, romfs, control, dlc].iter().any(|offer| offer.is_ok());
+            Some(if has_choice { texts.choose_a_part } else { texts.nothing_usable })
+        }
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {

@@ -1,18 +1,19 @@
 //! The running or the last job, at the bottom of every page.
 
-use super::parts::{Tone, muted, note};
+use super::parts::{LOG, SMALL, Tone, card, icon_button, is_low, muted, note, size};
 use super::session::{Origin, Run, Session, SessionEvent};
 use crate::engine::job::Outcome;
 use crate::engine::monitor::{Entry, Problem};
 use crate::texts::Texts;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::live_region::LiveRegion;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Context, Div, Entity, FocusHandle, Hsla, KeyDownEvent, ListSizingBehavior, Pixels, SharedString, UniformListScrollHandle, Window, div,
+    Context, Div, Entity, FocusHandle, Hsla, KeyDownEvent, ListSizingBehavior, Rems, SharedString, UniformListScrollHandle, Window, div,
     point, px, uniform_list,
 };
 
@@ -20,11 +21,12 @@ use gpui_kit::{
 const SHOWN_PROBLEMS: usize = 3;
 
 /// The height of a line of the log.
-const LINE: Pixels = px(20.);
+const LINE: Rems = size(20.);
+/// Closer to the end than this, somebody is reading the end of it.
+const NEARLY: gpui_kit::Pixels = px(40.);
 
 pub struct JobBar {
     session: Entity<Session>,
-    shows_log: bool,
     scroll: UniformListScrollHandle,
     log_focus: FocusHandle,
     /// How long the log was when it was scrolled to its end.
@@ -39,29 +41,31 @@ impl JobBar {
         })
         .detach();
         cx.subscribe(&session, |_, _, _: &SessionEvent, cx| cx.notify()).detach();
-        Self { session, shows_log: false, scroll: UniformListScrollHandle::new(), log_focus: cx.focus_handle(), followed: 0 }
+        Self { session, scroll: UniformListScrollHandle::new(), log_focus: cx.focus_handle(), followed: 0 }
     }
 
     /// Keeps the newest line in sight, unless the user reads further up.
     fn follow_log(&mut self, cx: &mut Context<Self>) {
-        let length = self.session.read(cx).run.as_ref().map_or(0, |run| run.monitor.report().log.len());
+        let session = self.session.read(cx);
+        let length = session.run.as_ref().map_or(0, |run| run.monitor.report().log.len());
         let scroll = self.scroll.0.borrow().base_handle.clone();
-        // The offset is negative, and a line more or less doesn't matter.
-        let is_at_end = self.followed == 0 || scroll.max_offset().y + scroll.offset().y <= LINE * 2.;
-        if self.shows_log && length != self.followed && is_at_end {
+        // The offset is negative.
+        let is_at_end = self.followed == 0 || scroll.max_offset().y + scroll.offset().y <= NEARLY;
+        if session.shows_log() && length != self.followed && is_at_end {
             self.scroll.scroll_to_item(length.saturating_sub(1), gpui_kit::ScrollStrategy::Bottom);
         }
         self.followed = length;
     }
 
     /// Without a mouse the log has to scroll, too.
-    fn scroll_log(&mut self, key: &str, cx: &mut Context<Self>) {
+    fn scroll_log(&mut self, key: &str, window: &Window, cx: &mut Context<Self>) {
+        let line = LINE.to_pixels(window.rem_size());
         let scroll = self.scroll.0.borrow().base_handle.clone();
         let end = -scroll.max_offset().y;
         let at = scroll.offset();
         let y = match key {
-            "up" => at.y + LINE,
-            "down" => at.y - LINE,
+            "up" => at.y + line,
+            "down" => at.y - line,
             "pageup" => at.y + scroll.bounds().size.height,
             "pagedown" => at.y - scroll.bounds().size.height,
             "home" => px(0.),
@@ -73,13 +77,18 @@ impl JobBar {
     }
 
     fn log_button(&self, texts: &'static Texts, cx: &Context<Self>) -> Button {
-        let label = if self.shows_log { texts.hide_log } else { texts.show_log };
-        Button::new("log").ghost().small().label(label).aria_expanded(self.shows_log).on_click(cx.listener(|this, _, _, cx| {
-            this.shows_log = !this.shows_log;
-            this.followed = 0;
-            this.follow_log(cx);
+        let is_shown = self.session.read(cx).shows_log();
+        let button = Button::new("log").ghost().small().label(if is_shown { texts.hide_log } else { texts.show_log });
+        let button = button.aria_expanded(is_shown).when(is_shown, |this| this.tooltip("Esc"));
+        button.on_click(cx.listener(move |this, _, _, cx| this.show_log(!is_shown, cx)))
+    }
+
+    pub fn show_log(&mut self, is_wanted: bool, cx: &mut Context<Self>) {
+        self.followed = 0;
+        self.session.update(cx, |session, cx| {
+            session.wants_log = is_wanted;
             cx.notify();
-        }))
+        });
     }
 
     fn running(&self, run: &Run, texts: &'static Texts, cx: &Context<Self>) -> Div {
@@ -102,8 +111,8 @@ impl JobBar {
             .child(
                 h_flex()
                     .gap_4()
-                    .child(div().flex_1().min_w_0().truncate().text_sm().child(step))
-                    .child(div().flex_none().text_sm().child(format!("{percent}\u{A0}%")))
+                    .child(div().flex_1().min_w_0().truncate().child(step))
+                    .child(div().flex_none().child(format!("{percent}\u{A0}%")))
                     .child(self.log_button(texts, cx))
                     .child(cancel),
             )
@@ -130,26 +139,25 @@ impl JobBar {
             .icon(IconName::FolderOpen)
             .label(texts.open_folder)
             .on_click(move |_, _, cx| cx.open_with_system(&folder));
-        let close = Button::new("dismiss").ghost().small().icon(IconName::X).accessibility_label(texts.close).tooltip(texts.close);
+        let close = icon_button("dismiss", IconName::X, texts.close);
         let close = close.on_click(cx.listener(|this, _, _, cx| this.session.update(cx, |session, cx| session.dismiss(cx))));
-        let shown = if window.viewport_size().height < px(640.) { 1 } else { SHOWN_PROBLEMS };
+        let shown = if is_low(window) { 1 } else { SHOWN_PROBLEMS };
         let hidden = report.problems.saturating_sub(shown);
-        let problems = report
-            .first_problems()
-            .take(shown)
-            .map(|problem| div().text_sm().line_clamp(3).child(problem_text(problem, texts)).into_any_element());
+        let problems =
+            report.first_problems().take(shown).map(|problem| div().line_clamp(3).child(problem_text(problem, texts)).into_any_element());
         v_flex()
             .gap_2()
             .child(
                 h_flex()
                     .gap_4()
-                    .child(div().flex_1().min_w_0().child(note(tone, text, cx)))
+                    // Somebody who can't see it hears that it has ended.
+                    .child(div().flex_1().min_w_0().child(note(tone, LiveRegion::new("job-end", text), cx)))
                     .child(self.log_button(texts, cx))
                     .when(!report.results.is_empty() || run.monitor.has_left_files(), |this| this.child(open))
                     .child(close),
             )
             // The log has them, too.
-            .when(!self.shows_log && report.problems > 0, |this| {
+            .when(!self.session.read(cx).shows_log() && report.problems > 0, |this| {
                 let hidden = (hidden > 0).then(|| muted((texts.more_problems)(hidden), cx));
                 this.child(v_flex().gap_1().children(problems).children(hidden))
             })
@@ -157,7 +165,7 @@ impl JobBar {
 
     fn log(&self, run: &Run, texts: &'static Texts, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         // The page needs some room, too.
-        let height = if window.viewport_size().height < px(640.) { px(80.) } else { px(160.) };
+        let height = if is_low(window) { size(80.) } else { size(160.) };
         let monitor = run.monitor.clone();
         let count = monitor.report().log.len();
         let colors: [Hsla; 3] = [cx.theme().muted_foreground, cx.theme().foreground, Tone::Warning.color(cx)];
@@ -180,26 +188,21 @@ impl JobBar {
                         .h(LINE)
                         .truncate()
                         .text_color(color)
-                        .tooltip(move |window, cx| Tooltip::new(whole.clone()).max_w(px(560.)).build(window, cx))
+                        .tooltip(move |window, cx| Tooltip::new(whole.clone()).max_w(size(560.)).build(window, cx))
                         .child(text)
                 })
                 .collect::<Vec<_>>()
         });
-        div()
+        card(cx)
             .id("log-area")
             .track_focus(&self.log_focus.clone().tab_stop(true))
             .focus_visible(|style| style.border_color(ring))
-            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| this.scroll_log(&event.keystroke.key, cx)))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| this.scroll_log(&event.keystroke.key, window, cx)))
             .h(height)
-            .w_full()
             .px_4()
             .py_2()
-            .border_1()
-            .border_color(cx.theme().border)
-            .rounded(cx.theme().radius)
-            .bg(cx.theme().background)
             .font_family(font)
-            .text_size(px(12.))
+            .text_size(LOG)
             .child(lines.with_sizing_behavior(ListSizingBehavior::Auto).track_scroll(&self.scroll).size_full())
     }
 }
@@ -226,8 +229,8 @@ impl Render for JobBar {
             .gap_3()
             .border_t_1()
             .border_color(cx.theme().border)
-            .bg(cx.theme().sidebar)
+            .text_size(SMALL)
             .child(state)
-            .when(self.shows_log, |this| this.child(self.log(run, texts, window, cx)))
+            .when(session.shows_log(), |this| this.child(self.log(run, texts, window, cx)))
     }
 }

@@ -1,15 +1,16 @@
-//! What all pages share: the settings, the keys and the job.
+//! What all pages share: the settings, the keys, the job, and what is said to the user.
 
+use super::note::Said;
 use crate::engine::error::{Error, Result};
 use crate::engine::firmware::Firmware;
 use crate::engine::job::{Job, Outcome, Work};
 use crate::engine::keys::KeySet;
 use crate::engine::monitor::Monitor;
-use crate::settings::{Appearance, Settings, Store};
+use crate::settings::{Settings, Store};
 use crate::texts::Texts;
-use gpui_kit::component::theme::{Theme, ThemeMode};
 use gpui_kit::{App, AppContext as _, Context, EventEmitter, Task};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -48,13 +49,19 @@ pub enum SessionEvent {
     /// Files have to be looked at again.
     KeysChanged,
     LanguageChanged,
+    /// The window applies them.
+    SettingsChanged,
+    JobStarted(Origin),
     JobEnded(Origin),
+    Say(Said),
 }
 
 pub struct Session {
     pub settings: Settings,
     pub keys: Keys,
     pub run: Option<Run>,
+    /// The log takes room from the pages, so they have to know.
+    pub wants_log: bool,
     /// Cartlift is about to be replaced, so nothing else may start.
     pub is_updating: bool,
     /// The window closes as soon as that can't hurt any more.
@@ -76,8 +83,16 @@ impl Session {
             cx.background_spawn(async move { store.write() })
         })
         .detach();
-        let mut this =
-            Self { settings, keys: Keys::None, run: None, is_updating: false, is_quitting: false, store, reading_keys: Task::ready(()) };
+        let mut this = Self {
+            settings,
+            keys: Keys::None,
+            run: None,
+            wants_log: false,
+            is_updating: false,
+            is_quitting: false,
+            store,
+            reading_keys: Task::ready(()),
+        };
         this.read_keys(cx);
         this
     }
@@ -100,10 +115,15 @@ impl Session {
             self.read_keys(cx);
         }
         if before.language != self.settings.language {
-            gpui_kit::component::set_locale(self.settings.language.tag());
             cx.emit(SessionEvent::LanguageChanged);
         }
+        cx.emit(SessionEvent::SettingsChanged);
         cx.notify();
+    }
+
+    /// Says what was just done to a list or a setting, and offers the way back.
+    pub fn say(&self, text: String, origin: Option<Origin>, undo: impl Fn(&mut App) + 'static, cx: &mut Context<Self>) {
+        cx.emit(SessionEvent::Say(Said { text: text.into(), undo: Rc::new(undo), origin }));
     }
 
     pub fn read_keys(&mut self, cx: &mut Context<Self>) {
@@ -147,6 +167,10 @@ impl Session {
         self.run.as_ref().is_some_and(|run| run.outcome.is_none())
     }
 
+    pub fn shows_log(&self) -> bool {
+        self.wants_log && self.run.is_some()
+    }
+
     pub fn may_start(&self) -> bool {
         !self.is_working() && !self.is_updating
     }
@@ -185,6 +209,7 @@ impl Session {
             }
         });
         self.run = Some(Run { origin, monitor, folder, outcome: None, _watch: watch });
+        cx.emit(SessionEvent::JobStarted(origin));
         cx.notify();
     }
 
@@ -207,14 +232,4 @@ impl Session {
 fn outcome_of(thread: JoinHandle<Outcome>) -> Outcome {
     // `Job::run` catches panics itself.
     thread.join().unwrap_or(Outcome::Failed(Error::Internal))
-}
-
-/// Takes the theme for what the user chose, or for what the system has.
-pub fn apply_appearance(appearance: Appearance, cx: &mut App) {
-    let mode = match appearance {
-        Appearance::Light => ThemeMode::Light,
-        Appearance::Dark => ThemeMode::Dark,
-        Appearance::System => cx.window_appearance().into(),
-    };
-    Theme::change(mode, None, cx);
 }

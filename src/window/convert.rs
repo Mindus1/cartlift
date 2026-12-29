@@ -1,17 +1,21 @@
 //! The page that converts between containers.
 
 use super::list::{FileList, ListChanged};
-use super::parts::{Space, drop_area, heading, missing_keys, muted, output_row};
+use super::parts::{
+    Output, Space, choose_files, drop_zone, file_tools, foot, heading, is_narrow, missing_keys, muted, page, page_head, scrolled, segments,
+    size, start_button, tool,
+};
 use super::pick::{self, Wanted, pick};
 use super::session::{Origin, Session, SessionEvent};
 use crate::engine::convert::{Convert, Target};
 use crate::engine::job::Work;
 use crate::texts::Texts;
-use gpui_kit::component::button::{Button, ButtonVariants as _, Toggle, ToggleGroup, ToggleVariants as _};
+use gpui_kit::assets::IconName;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, Entity, ExternalPaths, ScrollHandle, Task, Window, div, px};
+use gpui_kit::{Context, Div, Entity, ScrollHandle, Task, Window, div};
 use std::path::PathBuf;
 
 const USUAL_LEVEL: i32 = 18;
@@ -28,8 +32,6 @@ pub struct ConvertPage {
     asking_disk: Task<()>,
     scroll: ScrollHandle,
 }
-
-impl gpui_kit::EventEmitter<super::OpenSettings> for ConvertPage {}
 
 impl ConvertPage {
     pub fn new(session: Entity<Session>, cx: &mut Context<Self>) -> Self {
@@ -108,6 +110,8 @@ impl ConvertPage {
     fn set_target(&mut self, target: usize, cx: &mut Context<Self>) {
         if self.target != target && !self.is_locked(cx) {
             self.target = target;
+            let takes_folders = !self.is_from_packages();
+            self.list.update(cx, |list, _| list.takes_folders = takes_folders);
             self.check(cx);
             cx.notify();
         }
@@ -117,7 +121,10 @@ impl ConvertPage {
         self.list.update(cx, |list, cx| list.add(paths, cx));
     }
 
-    fn choose_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn choose_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_locked(cx) {
+            return;
+        }
         let filter = self.session.read(cx).texts().filter_packages;
         let endings = match self.target() {
             Target::Nup => &["nx"][..],
@@ -156,109 +163,81 @@ impl ConvertPage {
         }
     }
 
-    fn choose_buttons(&self, texts: &'static Texts, is_main: bool, cx: &Context<Self>) -> Vec<AnyElement> {
-        let is_locked = self.is_locked(cx);
-        let mut buttons = Vec::new();
-        if !self.is_from_packages() {
-            let button = Button::new("choose-folder").label(texts.choose_folder).disabled(is_locked);
-            let button = if is_main { button.primary() } else { button.outline().small() };
-            buttons.push(button.on_click(cx.listener(|this, _, window, cx| this.choose_folders(window, cx))).into_any_element());
-        }
-        let button = Button::new("choose-files").label(texts.choose_files).disabled(is_locked);
-        let button = match (is_main, buttons.is_empty()) {
-            (true, true) => button.primary(),
-            (true, false) => button.outline(),
-            _ => button.outline().small(),
-        };
-        buttons.push(button.on_click(cx.listener(|this, _, window, cx| this.choose_files(window, cx))).into_any_element());
-        buttons
+    /// Why the start button can't be pressed, if the page doesn't say it anyway.
+    fn obstacle(&self, cx: &Context<Self>) -> Option<&'static str> {
+        self.list.read(cx).obstacle(self.session.read(cx))
+    }
+
+    /// A folder can hold an extracted game, so it comes first where one can be packed.
+    fn choose_buttons(&self, is_narrow: bool, texts: &'static Texts, cx: &Context<Self>) -> Vec<Button> {
+        let folder = (!self.is_from_packages()).then(|| {
+            let button = tool("choose-folder", IconName::FolderPlus, texts.choose_folder, is_narrow);
+            button.on_click(cx.listener(|this, _, window, cx| this.choose_folders(window, cx)))
+        });
+        folder.into_iter().chain([choose_files(texts)]).collect()
     }
 
     fn target_choice(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
         let is_locked = self.is_locked(cx);
-        let toggles = NAMES
-            .iter()
-            .enumerate()
-            .map(|(index, name)| Toggle::new(("target", index)).label(*name).checked(index == self.target).disabled(is_locked));
-        let current = self.target;
-        let group =
-            ToggleGroup::new("target").segmented().single().outline().accessibility_label(texts.convert_to).children(toggles).on_click(
-                cx.listener(move |this, states: &Vec<bool>, _, cx| {
-                    // A click on the chosen one leaves it chosen.
-                    let chosen = states.iter().position(|on| *on).unwrap_or(current);
-                    this.set_target(chosen, cx);
-                    cx.notify();
-                }),
-            );
+        let this = cx.weak_entity();
+        let group = segments("target", texts.convert_to, NAMES, self.target, is_locked, move |chosen, _, cx| {
+            let _ = this.update(cx, |this, cx| this.set_target(chosen, cx));
+        });
+        let slider = Slider::new(&self.slider).horizontal().w(size(200.)).flex_none().accessibility_label(texts.level).disabled(is_locked);
         let level = h_flex()
             .gap_4()
-            .child(div().text_sm().flex_none().child(texts.level))
-            .child(Slider::new(&self.slider).horizontal().w(px(200.)).flex_none().accessibility_label(texts.level).disabled(is_locked))
-            .child(div().text_sm().w(px(24.)).flex_none().child(self.level.to_string()))
+            .child(div().flex_none().child(texts.level))
+            .child(slider)
+            .child(div().w(size(24.)).flex_none().child(self.level.to_string()))
             .child(muted(texts.level_hint, cx).min_w_0());
         v_flex()
             .gap_2()
             .child(heading(texts.convert_to))
-            .child(h_flex().gap_4().flex_wrap().child(group).child(muted(texts.about_target(self.target()), cx)))
+            .child(h_flex().gap_4().child(group.flex_none()).child(muted(texts.about_target(self.target()), cx).min_w_0()))
             .when(matches!(self.target(), Target::Nsz { .. }), |this| this.child(level))
     }
 
     fn empty(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let (title, hint) = match self.target() {
+        let (what, hint) = match self.target() {
             Target::Nup => (texts.drop_folder_or_nx, texts.drop_hint_folder),
             Target::Nx => (texts.drop_folder_or_nup, texts.drop_hint_folder),
             _ => (texts.drop_files, texts.drop_hint_packages),
         };
-        v_flex().flex_1().min_h_0().px_6().pb_6().child(drop_area(title, hint, self.choose_buttons(texts, true, cx), cx))
+        let mut buttons = self.choose_buttons(false, texts, cx).into_iter();
+        let main = buttons.next().map(|button| button.primary());
+        drop_zone(what, hint, main.into_iter().chain(buttons.map(|button| button.outline())), cx)
     }
 
-    fn filled(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let is_locked = self.is_locked(cx);
-        let clear = Button::new("remove-all")
-            .ghost()
-            .small()
-            .label(texts.remove_all)
-            .disabled(is_locked)
-            .on_click(cx.listener(|this, _, _, cx| this.list.update(cx, |list, cx| list.clear(cx))));
-        let start = Button::new("start")
-            .primary()
-            .label(texts.start_convert)
-            .disabled(!self.can_start(cx))
-            .when(!self.session.read(cx).may_start() && !is_locked, |this| this.tooltip(texts.busy))
-            .on_click(cx.listener(|this, _, _, cx| this.start(cx)));
+    /// What stands below the page and doesn't scroll. An empty page needs nothing.
+    pub fn foot(&self, cx: &Context<Self>) -> Option<Div> {
+        if self.list.read(cx).is_empty() {
+            return None;
+        }
+        let session = self.session.read(cx);
+        let (texts, obstacle) = (session.texts(), self.obstacle(cx));
+        let start = start_button(texts.start_convert, self.can_start(cx), obstacle);
+        let start = start.on_click(cx.listener(|this, _, _, cx| this.start(cx)));
         let change = cx.listener(|this, _, window, cx| this.choose_output(window, cx));
-        let folder = &self.session.read(cx).settings.folders.converted;
-        v_flex()
-            .flex_1()
-            .min_h_0()
-            .child(h_flex().flex_none().px_6().gap_2().children(self.choose_buttons(texts, false, cx)).child(clear))
-            .child(super::scrolled(super::padded_list(&self.list, &self.scroll), &self.scroll))
-            .child(
-                div()
-                    .flex_none()
-                    .px_6()
-                    .py_4()
-                    .border_t_1()
-                    .border_color(cx.theme().border)
-                    .child(output_row(folder, self.space, texts, is_locked, change, start, cx)),
-            )
+        let output = Output { folder: &session.settings.folders.converted, space: self.space, obstacle, is_locked: self.is_locked(cx) };
+        Some(foot(None, output, start, change, texts, cx))
     }
 }
 
 impl Render for ConvertPage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let texts = self.session.read(cx).texts();
-        let accent = cx.theme().accent;
-        let open = cx.listener(|_, _, _, cx| cx.emit(super::OpenSettings));
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let session = self.session.read(cx);
+        let texts = session.texts();
         // Only what is encrypted needs keys, and an NSZ becomes an NSP without them.
-        let banner = matches!(self.target(), Target::Nsz { .. }).then(|| missing_keys(&self.session, open, cx)).flatten();
-        let content = if self.list.read(cx).is_empty() { self.empty(texts, cx) } else { self.filled(texts, cx) };
-        v_flex()
-            .id("convert-page")
-            .size_full()
-            .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(accent))
-            .on_drop(cx.listener(|this, dropped: &ExternalPaths, _, cx| this.add(dropped.paths().to_vec(), cx)))
-            .child(v_flex().flex_none().px_6().pt_6().pb_4().gap_4().children(banner).child(self.target_choice(texts, cx)))
-            .child(content)
+        let keys = missing_keys(session, cx).filter(|_| matches!(self.target(), Target::Nsz { .. }));
+        let choices = v_flex().flex_none().px_6().pb_4().gap_4().children(keys).child(self.target_choice(texts, cx));
+        let list = self.list.read(cx);
+        if list.is_empty() {
+            let zone = v_flex().flex_1().min_h_0().px_6().pb_6().child(self.empty(texts, cx));
+            return page(page_head(texts.convert, "", div(), cx)).child(choices).child(zone);
+        }
+        let clear = cx.listener(|this, _, _, cx| this.list.update(cx, |list, cx| list.clear(cx)));
+        let tools = file_tools(texts, self.is_locked(cx), clear, self.choose_buttons(is_narrow(window), texts, cx), window);
+        let head = page_head(texts.convert, list.count(texts), tools, cx);
+        page(head).child(choices).child(scrolled("list", &self.scroll, div().child(self.list.clone())))
     }
 }

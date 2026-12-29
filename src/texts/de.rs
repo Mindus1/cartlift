@@ -1,4 +1,4 @@
-use super::{MacTexts, Texts};
+use super::{MacTexts, Texts, counted};
 
 pub const TEXTS: Texts = Texts {
     extract: "Entpacken",
@@ -16,6 +16,12 @@ pub const TEXTS: Texts = Texts {
     choose_folder: "Ordner auswählen",
     remove_all: "Alle entfernen",
     remove_file: |name| format!("{name} entfernen"),
+    undo: "Rückgängig",
+    file_count: |count| counted(count, "Datei", "Dateien"),
+    files_removed: |count| format!("{} aus der Liste entfernt", counted(count, "Datei", "Dateien")),
+    item_count: |count| counted(count, "Eintrag", "Einträge"),
+    items_removed: |count| format!("{} aus der Liste entfernt", counted(count, "Eintrag", "Einträge")),
+    nothing_usable: "Keine dieser Dateien lässt sich verwenden",
     reading_files: "Dateien werden gelesen",
     filter_packages: "Spieldateien",
     filter_keys: "Schlüsseldateien",
@@ -28,6 +34,7 @@ pub const TEXTS: Texts = Texts {
     same_file: "in derselben Datei",
     nx_as_a_whole: "Eine NX-Datei wird immer als Ganzes entpackt",
     what_to_extract: "Was entpackt wird",
+    choose_a_part: "Wähle aus, was entpackt werden soll",
     part_exefs: "Programm (ExeFS)",
     part_romfs: "Spieldaten (RomFS)",
     part_control: "Name und Symbole",
@@ -83,11 +90,16 @@ pub const TEXTS: Texts = Texts {
     file_gone: "Diese Datei ist nicht mehr da.",
     choose_file: |name| format!("{name} auswählen"),
     forget_file: |name| format!("{name} nicht mehr verwenden"),
+    file_forgotten: |name| format!("{name} wird nicht mehr verwendet"),
     language: "Sprache",
     appearance: "Darstellung",
     as_system: "Wie das System",
     light: "Hell",
     dark: "Dunkel",
+    motion: "Bewegung",
+    on: "An",
+    off: "Aus",
+    ctrl: "Strg",
 
     updates: "Updates",
     updates_automatic: "Einmal am Tag nach Updates suchen",
@@ -129,7 +141,7 @@ pub const TEXTS: Texts = Texts {
     more_problems: |count| format!("{count} weitere im Protokoll"),
     open_folder: "Ordner öffnen",
     close: "Schließen",
-    busy: "Bitte warten, bis der laufende Auftrag fertig ist",
+    busy: "Warte, bis der laufende Auftrag fertig ist",
 
     quit_title: "Abbrechen und beenden?",
     quit_text: "Cartlift arbeitet noch. Wenn du Cartlift jetzt beendest, werden unfertige Dateien entfernt.",
