@@ -2,7 +2,7 @@
 
 This app always follows [Furēmu](https://github.com/Mindus1/furemu), version 0.1.0. <!-- x-release-please-version --> That goes for the look, the behavior, the words, the code, the tests, the repository and the releases.
 
-This page is what all its apps have in common, in short. It is copied from Furēmu and never changed here. What is only true for this app stands in its `CLAUDE.md`, and where the two differ, that one counts.
+This page is what all its apps have in common, in short. It is copied from Furēmu and never changed here. What is only true for this app stands in its `CLAUDE.md` or `AGENTS.md`, and where the two differ, that one counts.
 
 ## Read first
 
@@ -14,7 +14,7 @@ The chapters settle everything. This page has only what goes wrong most often. T
 | colors, sizes, icons, motion | `design/color.md`, `design/type-and-space.md`, `design/icons.md`, `design/motion.md` |
 | what a control does, slow work, errors, keys | `design/behavior.md` |
 | words that somebody reads | `design/writing.md` |
-| something for one system, or the Mac app | `design/platforms.md` |
+| something for one system, the Mac app, or a web app | `design/platforms.md` |
 | code and tests | `engineering/code.md`, `engineering/testing.md` |
 | files from outside, programs, the net, keys | `engineering/security.md` |
 | workflows, packages, the repository | `engineering/ci.md`, `engineering/packaging.md`, `engineering/repository.md` |
@@ -26,7 +26,7 @@ Need something it has no rule for? Look how `starter/` does it, then decide in i
 
 Install what is missing: [superpowers](https://github.com/obra/superpowers) for tests first, debugging and checks before "done", [unslop](https://github.com/heydamir/unslop) for new screens, [humanizer](https://github.com/blader/humanizer) for new texts. The last two get only what is new.
 
-## Commands
+## Commands of a desktop app
 
 ```sh
 cargo run
@@ -71,4 +71,4 @@ Packages: `windows/build.sh`, `linux/build.sh` (AppImage), `linux/arch/build.sh`
 - The user decides about pushing, opening and merging pull requests, releases, whatever costs money or is sent to somebody, new dependencies, and files outside of the repository.
 - Find the cause of a problem before changing anything.
 - Answer concisely, and say honestly what wasn't checked.
-- Don't ask what `CLAUDE.md`, Furēmu or a sensible default settles.
+- Don't ask what the app's own guide, Furēmu or a sensible default settles.

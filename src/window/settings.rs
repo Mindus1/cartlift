@@ -132,13 +132,14 @@ impl SettingsPage {
         all: [(T, &'static str); N],
         chosen: T,
         set: fn(&mut Settings, T),
+        cx: &App,
     ) -> Div {
         let session = self.session.clone();
         let index = all.iter().position(|(value, _)| *value == chosen).unwrap_or(0);
         let choose = move |index: usize, _: &mut Window, cx: &mut App| {
             session.update(cx, |session, cx| session.change(|settings| set(settings, all[index].0), cx));
         };
-        let group = segments(id, label, all.map(|(_, name)| name), index, false, choose);
+        let group = segments(id, label, all.map(|(_, name)| name), index, false, choose, cx);
         v_flex().gap_2().child(heading(label)).child(h_flex().child(group))
     }
 }
@@ -155,8 +156,15 @@ impl Render for SettingsPage {
             .gap_6()
             .child(self.keys(texts, cx))
             .child(v_flex().gap_2().child(heading(texts.language)).child(language))
-            .child(self.choice("appearance", texts.appearance, appearances, settings.appearance, |settings, it| settings.appearance = it))
-            .child(self.choice("motion", texts.motion, motions, settings.motion, |settings, it| settings.motion = it))
+            .child(self.choice(
+                "appearance",
+                texts.appearance,
+                appearances,
+                settings.appearance,
+                |settings, it| settings.appearance = it,
+                cx,
+            ))
+            .child(self.choice("motion", texts.motion, motions, settings.motion, |settings, it| settings.motion = it, cx))
             .child(self.updater.update(cx, |updater, cx| updater.section(texts, cx)));
         page(page_head(texts.settings, "", div(), cx)).child(scrolled("settings", &self.scroll, content))
     }

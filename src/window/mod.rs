@@ -88,10 +88,14 @@ pub fn run() {
     // Nothing is on the screen yet that could wait.
     let settings = store.load();
     gpui_kit::application().with_assets(gpui_kit::assets::AllAssets).run(move |cx| {
-        init(crate::system::text_scale(), cx);
+        let text_scale = crate::system::text_scale();
+        init(text_scale, cx);
+        // Large text needs more room, but the screen has only so much.
+        let screen = cx.primary_display().map_or(FIRST_SIZE, |display| display.bounds().size);
+        let smallest = SMALLEST.map(|side| side * text_scale).min(&screen);
         let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, FIRST_SIZE, cx))),
-            window_min_size: Some(SMALLEST),
+            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, FIRST_SIZE.max(&smallest), cx))),
+            window_min_size: Some(smallest),
             // A Linux desktop finds name and icon with it.
             app_id: Some("io.github.mindus1.cartlift".into()),
             ..TitleBar::window_options()
@@ -163,6 +167,9 @@ fn load_theme(text_scale: f32, cx: &mut App) {
         for mut config in set.themes {
             config.font_size = Some(REM * text_scale);
             config.mono_font_size = Some(13. * text_scale);
+            // The kit has one color for what is chosen and for what is under the pointer. Its menus and quiet buttons are about the
+            // pointer, and that stays neutral. What is chosen takes its tint from the sidebar, see `parts::chosen_ground`.
+            config.colors.accent = config.colors.secondary_hover.clone();
             if config.mode.is_dark() {
                 theme.dark_theme = Rc::new(config);
             } else {
