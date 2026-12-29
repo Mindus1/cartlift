@@ -1,0 +1,4 @@
+# A test that waits for a lock it holds itself would wait forever.
+[profile.default]
+slow-timeout = { period = "20s", terminate-after = 3 }
+fail-fast = false

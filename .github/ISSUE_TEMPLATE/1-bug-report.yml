@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as it should.
+labels: ["bug", "needs triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Screenshots help for anything in the window.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Drop a game file on the Extract page
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Cartlift version
+      placeholder: 0.1.3
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows, installer
+        - Windows, ZIP file
+        - macOS
+        - Linux, AppImage
+        - Arch Linux package
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: What "Show log" says, if a job went wrong.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I looked for an existing issue about this.
+          required: true
+        - label: Nothing above contains keys, tickets or game files, or links to them.
+          required: true

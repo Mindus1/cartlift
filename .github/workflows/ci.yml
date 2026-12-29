@@ -1,23 +1,20 @@
-# Cheap checks come first, so that a forgotten `cargo fmt` doesn't cost half an hour on three systems.
+# Checks every pull request. release.yml runs the same checks on main before it releases anything.
+#
+# Cheap checks come first, so that a forgotten `cargo fmt` doesn't cost half an hour on three systems. "CI passed" sums the
+# jobs up and is the one check that a pull request needs. A change to documentation alone runs only the cheap ones.
 name: CI
 
 on:
-  push:
-    branches: [main, dev]
-    paths-ignore: ["**.md", "docs/**"]
   # Without exceptions: a required check that never starts would block the pull request.
   pull_request:
-  # The release runs the same checks.
   workflow_call:
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  # The event is part of it, or a release and a push to the same place would stop each other.
-  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  # Only a pull request has no use for its older runs.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
@@ -42,28 +39,28 @@ jobs:
           persist-credentials: false
           # A pull request is a merge commit, and its first parent is what it is compared with.
           fetch-depth: 2
-      - name: See if there is more than texts
+      - name: See if there is more than documentation
         id: changes
         run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 | grep -qvE '\.md$|^docs/'; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          fi
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- . ':!*.md' ':!docs' ':!.github/ISSUE_TEMPLATE' ':!.github/rulesets'; then code=false; fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
       - name: Install Rust as rust-toolchain.toml says
         run: rustup show active-toolchain || rustup toolchain install
       - name: Format
         run: cargo fmt --check
       - name: Scripts
-        run: shellcheck linux/*.sh linux/arch/*.sh windows/*.sh mac/*.sh mac/homebrew/*.sh .github/*.sh .githooks/*
+        run: git ls-files -z '*.sh' '.githooks/*' | xargs -0 shellcheck
+      - name: Every library is in THIRD-PARTY.md
+        run: python3 .github/third-party.py
       - name: Workflows
         run: |
-          docker run --rm -v "$PWD:/repo:ro" -w /repo \
-            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color \
-            .github/workflows/*.yml mac/homebrew/tap/.github/workflows/*.yml
+          image=$(docker build --quiet --target actionlint - < .github/tools/Dockerfile)
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$image" -color .github/workflows/*.yml mac/homebrew/tap/.github/workflows/*.yml
       - name: Security of the workflows
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
-          min-severity: medium
 
   test:
     name: ${{ matrix.system }}
@@ -99,14 +96,29 @@ jobs:
           sudo apt-get install -y -qq libfontconfig-dev libfreetype-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
       - name: Install Rust as rust-toolchain.toml says
         run: rustup show active-toolchain || rustup toolchain install
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2.91.11
+        with:
+          tool: cargo-nextest,cargo-llvm-cov
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Pull requests read the cache of dev. If each wrote its own, they would push that one out.
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          # Pull requests read the cache of main. If each wrote its own, they would push that one out.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the libraries without optimizing them
+        # That makes an app quick to use, but here nobody does, and it takes twice as long.
+        run: |
+          home=${CARGO_HOME:-$HOME/.cargo}
+          mkdir -p "$home"
+          printf '[profile.dev.package."*"]\nopt-level = 0\n' >> "$home/config.toml"
+      - name: Clippy and tests
+        if: runner.os != 'Linux'
+        run: ./check.sh code
+      # Counting runs the tests as well, so they don't have to be built twice.
       - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Tests
-        run: cargo test --locked
+        if: runner.os == 'Linux'
+        run: ./check.sh lint
+      - name: Tests and their coverage
+        if: runner.os == 'Linux'
+        run: ./check.sh coverage
       - name: Free space on a drive that isn't Apple's
         if: runner.os == 'macOS'
         run: |
@@ -120,21 +132,32 @@ jobs:
     if: needs.quick.outputs.code == 'true'
     permissions:
       contents: read
-    uses: ./.github/workflows/mac.yml
+    uses: $/.github/workflows/mac.yml
 
-  # The rules of the branches ask for this name, so that they don't have to know the systems.
-  check:
-    name: Format, clippy and tests
-    needs: [quick, test, mac]
-    if: always()
+  # Weaknesses that became known, licenses that don't fit, and sources that nobody chose, by deny.toml.
+  libraries:
+    name: Libraries
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          # Without this the action asks for all features, also for those that no release has.
+          arguments: --workspace
+
+  # The one check that .github/rulesets/main.json requires, so a job can be added or renamed without touching the rules.
+  passed:
+    name: CI passed
+    needs: [quick, test, mac, libraries]
+    if: always()
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
-      - name: Everything went well, or wasn't needed
-        env:
-          QUICK: ${{ needs.quick.result }}
-          CODE: ${{ needs.quick.outputs.code }}
-          TESTS: ${{ needs.test.result }} ${{ needs.mac.result }}
-        run: |
-          echo "quick: $QUICK, code: $CODE, tests: $TESTS"
-          [ "$QUICK" = success ] && { [ "$TESTS" = "success success" ] || { [ "$CODE" != true ] && [ "$TESTS" = "skipped skipped" ]; }; }
+      - name: Every job passed or wasn't needed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

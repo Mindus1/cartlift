@@ -8,7 +8,7 @@
 
 For Windows, macOS and Linux, without a command line. Your keys and games never leave your computer.
 
-[![CI](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml/badge.svg)](https://github.com/Mindus1/cartlift/actions/workflows/ci.yml)
+[![Checks](https://github.com/Mindus1/cartlift/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/Mindus1/cartlift/actions/workflows/release.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
 ![macOS 15 and newer](https://img.shields.io/badge/macOS-15%2B-2857C9)
 ![Linux x64](https://img.shields.io/badge/Linux-x64-2857C9)
@@ -173,28 +173,9 @@ With [Rust](https://rustup.rs) and, on Windows, the C++ build tools of Visual St
 cargo build --release
 ```
 
-The program is then in `target/release`. On Windows, `windows/build.sh <version> <folder>` then packs the installer, in Git Bash. On Arch Linux, `linux/arch/build.sh <version> <folder>` makes the package. The Mac app is made by `mac/build.sh <version> <folder>`, which needs Rust and Xcode 26 or 27. `cargo test` runs the tests. They use tiny invented packages and need no keys.
+The program is then in `target/release`. On Windows, `windows/build.sh <version> <folder>` then packs the installer, in Git Bash. On Arch Linux, `linux/arch/build.sh <version> <folder>` makes the package. The Mac app is made by `mac/build.sh <version> <folder>`, which needs Rust and Xcode 26 or 27. `./check.sh` runs all checks and needs [cargo-nextest](https://nexte.st). The tests use tiny invented packages and need no keys.
 
-<details>
-<summary>Making a release</summary>
-
-1. On a branch `chore/release-X.Y.Z` from `dev`, set the new `version` in `Cargo.toml`, run `cargo build` so that `Cargo.lock` follows, and describe what is new in [CHANGELOG.md](CHANGELOG.md) under `## ` and the version. Merge it into `dev` through a pull request.
-2. Open a pull request from `dev` to `main` with the title `chore(release): X.Y.Z` and merge it with a merge commit.
-3. Tag the merge commit on `main` with the same version and push the tag:
-
-   ```powershell
-   git tag -a v0.1.0 -m "Cartlift 0.1.0"
-   ```
-
-   ```powershell
-   git push origin v0.1.0
-   ```
-
-GitHub then runs all checks, builds the program, starts it on clean systems and publishes a release with the files for all systems, their checksums and the text from the changelog. To try this without a release, start the workflow [Packages](https://github.com/Mindus1/cartlift/actions/workflows/package.yml) by hand. A tag that doesn't match `Cargo.toml`, or a version without a text, stops the release. A version like `0.2.0-beta.1` becomes a pre-release.
-
-How the branches work together and how commits are written is in [CLAUDE.md](CLAUDE.md).
-
-</details>
+How a change gets in and how versions and releases are made is in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/furemu.md](docs/furemu.md).
 
 ## License
 
