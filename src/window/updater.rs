@@ -1,14 +1,16 @@
 //! Newer versions of Cartlift: a note in the sidebar and a section in the settings.
 
-use super::parts::{Tone, card, heading, muted, note};
+use super::parts::{BODY, Tone, heading, muted, note, rows};
 use super::session::Session;
 use crate::settings::Updates;
 use crate::texts::Texts;
 use crate::update::{self, Package, Source, Trouble, Version};
+use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::live_region::LiveRegion;
 use gpui_kit::component::progress::Progress;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::switch::Switch;
+use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, Entity, Task, div};
 use std::path::PathBuf;
@@ -168,14 +170,15 @@ impl Updater {
     /// The section in the settings.
     pub fn section(&self, texts: &'static Texts, cx: &mut Context<Self>) -> Div {
         let is_busy = matches!(self.state, State::Checking | State::Installing(_));
-        let state = match (&self.state, self.available(cx)) {
-            (State::Checking, _) => muted(texts.checking, cx),
-            (State::Installing(_), _) => muted(texts.updates_installing, cx),
-            (State::Failed(trouble), _) => note(Tone::Warning, trouble_text(trouble, texts), cx),
-            (_, Some(version)) => note(Tone::Good, (texts.updates_available)(&version.to_string()), cx),
-            (State::UpToDate, None) => note(Tone::Good, texts.updates_none, cx),
-            (State::Idle, None) => muted("\u{A0}", cx),
+        let (tone, state) = match (&self.state, self.available(cx)) {
+            (State::Checking, _) => (Tone::Neutral, texts.checking.to_owned()),
+            (State::Installing(_), _) => (Tone::Neutral, texts.updates_installing.to_owned()),
+            (State::Failed(trouble), _) => (Tone::Warning, trouble_text(trouble, texts)),
+            (_, Some(version)) => (Tone::Neutral, (texts.updates_available)(&version.to_string())),
+            (State::UpToDate, None) => (Tone::Good, texts.updates_none.to_owned()),
+            (State::Idle, None) => (Tone::Neutral, String::new()),
         };
+        let state = (!state.is_empty()).then(|| note(tone, LiveRegion::new("update-state", state), cx));
         let check = Button::new("check-updates")
             .outline()
             .small()
@@ -183,20 +186,18 @@ impl Updater {
             .label(texts.updates_check)
             .disabled(is_busy)
             .on_click(cx.listener(|this, _, _, cx| this.check(true, cx)));
-        let version = div().text_sm().font_medium().child(format!("Cartlift {}", Version::own()));
-        let automatic = Checkbox::new("automatic-updates")
-            .label(texts.updates_automatic)
+        let version = div().font_medium().child(format!("Cartlift {}", Version::own()));
+        let automatic = Switch::new("automatic-updates")
+            .accessibility_label(texts.updates_automatic)
             .checked(self.session.read(cx).settings.updates.automatic)
             .on_click(cx.listener(|this, on: &bool, _, cx| {
                 this.session.update(cx, |session, cx| session.change(|settings| settings.updates.automatic = *on, cx));
-            }))
-            .child(muted(texts.updates_automatic_hint, cx).pb_1());
-        let border = cx.theme().border;
-        v_flex().gap_2().child(heading(texts.updates)).child(
-            card(cx)
-                .child(h_flex().p_4().gap_4().child(v_flex().flex_1().min_w_0().gap_1().child(version).child(state)).child(check))
-                .child(div().p_4().border_t_1().border_color(border).child(automatic)),
-        )
+            }));
+        let daily = div().font_medium().child(texts.updates_automatic);
+        let row = |name: Div, about: Option<Div>| h_flex().gap_4().child(v_flex().flex_1().min_w_0().gap_1().child(name).children(about));
+        let hint = muted(texts.updates_automatic_hint, cx);
+        let parts = [row(version, state).child(check), row(daily, Some(hint)).child(automatic)];
+        v_flex().gap_2().child(heading(texts.updates)).child(rows(parts, cx))
     }
 }
 
@@ -225,14 +226,16 @@ impl Render for Updater {
             (state, Some(_)) if !matches!(state, State::Failed(Trouble::Offline)) => Button::new("open-downloads")
                 .outline()
                 .small()
+                .icon(IconName::ExternalLink)
                 .label(texts.updates_page)
                 .on_click({
                     let page = page.clone();
                     move |_, _, cx| cx.open_url(&page)
                 })
                 .into_any_element(),
+            // The accent belongs to the main button of the page beside it.
             _ => Button::new("install-update")
-                .primary()
+                .outline()
                 .small()
                 .label(texts.updates_install)
                 .disabled(is_working)
@@ -240,12 +243,14 @@ impl Render for Updater {
                 .on_click(cx.listener(|this, _, _, cx| this.install(cx)))
                 .into_any_element(),
         };
-        let news = Button::new("update-news").link().small().px_0().label(texts.updates_news).on_click(move |_, _, cx| cx.open_url(&page));
+        let news = Button::new("update-news").link().small().px_0().icon(IconName::ExternalLink).label(texts.updates_news);
+        let news = news.on_click(move |_, _, cx| cx.open_url(&page));
         v_flex()
             .id("update-note")
             .p_2()
             .gap_2()
-            .child(div().text_sm().font_medium().child((texts.updates_available)(&version)))
+            .text_size(BODY)
+            .child(LiveRegion::new("update-available", (texts.updates_available)(&version)).font_medium())
             .child(muted(trouble.unwrap_or_else(|| texts.updates_restarts.into()), cx))
             .child(action)
             .when(!matches!(self.state, State::Installing(_)), |this| this.child(h_flex().child(news)))

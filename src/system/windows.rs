@@ -1,10 +1,13 @@
 use std::ffi::OsString;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
+use windows_sys::Win32::Foundation::ERROR_SUCCESS;
 use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows_sys::Win32::System::Com::CoTaskMemFree;
+use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows_sys::Win32::UI::Shell::{FOLDERID_Documents, SHGetKnownFolderPath};
+use windows_sys::w;
 
 /// `ERROR_DISK_FULL` and `ERROR_HANDLE_DISK_FULL`.
 pub const DISK_FULL: &[i32] = &[112, 39];
@@ -55,4 +58,22 @@ pub fn language() -> String {
     unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, names.as_mut_ptr(), &mut length) };
     let first = names.split(|unit| *unit == 0).next().unwrap_or_default();
     String::from_utf16_lossy(first)
+}
+
+/// "Text size" in the accessibility settings of Windows, from 1.0 to 2.25.
+pub fn text_scale() -> f32 {
+    let (mut percent, mut size) = (100u32, size_of::<u32>() as u32);
+    // SAFETY: Windows writes one number, for which there is room.
+    let read = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Accessibility"),
+            w!("TextScaleFactor"),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&raw mut percent).cast(),
+            &raw mut size,
+        )
+    };
+    if read == ERROR_SUCCESS { percent.clamp(100, 225) as f32 / 100. } else { 1. }
 }

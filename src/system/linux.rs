@@ -41,6 +41,11 @@ pub fn language() -> String {
     language_from(|name| std::env::var(name).ok())
 }
 
+/// ponytail: desktops on Linux keep this in different places. Ask the settings portal once somebody needs it.
+pub fn text_scale() -> f32 {
+    1.
+}
+
 fn home() -> PathBuf {
     std::env::home_dir().unwrap_or_default()
 }

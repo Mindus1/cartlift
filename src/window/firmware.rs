@@ -1,19 +1,22 @@
 //! The page that lowers the firmware a game needs.
 
 use super::list::{FileList, ListChanged};
-use super::parts::{Space, Tone, drop_area, heading, missing_keys, muted, note, output_row};
+use super::parts::{
+    Output, Space, Tone, choose_files, drop_zone, file_tools, foot, heading, hint, missing_keys, note, page, page_head, scrolled, size,
+    start_button,
+};
 use super::pick::{self, Wanted, pick};
 use super::session::{Origin, Session, SessionEvent};
 use crate::engine::firmware::{FIRMWARES, Firmware};
 use crate::engine::job::Work;
 use crate::engine::lower::Lower;
 use crate::texts::Texts;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, IndexPath, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, IndexPath, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, Entity, ExternalPaths, ScrollHandle, SharedString, Task, Window, div, px};
+use gpui_kit::{Context, Div, Entity, ScrollHandle, SharedString, Task, Window, div};
 use std::path::PathBuf;
 
 pub struct FirmwarePage {
@@ -29,8 +32,6 @@ pub struct FirmwarePage {
     scroll: ScrollHandle,
 }
 
-impl gpui_kit::EventEmitter<super::OpenSettings> for FirmwarePage {}
-
 impl FirmwarePage {
     pub fn new(session: Entity<Session>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let list = cx.new(|cx| FileList::new(session.clone(), Origin::Firmware, cx));
@@ -41,7 +42,7 @@ impl FirmwarePage {
         cx.subscribe_in(&session, window, |this, _, event: &SessionEvent, window, cx| match event {
             SessionEvent::KeysChanged => this.offer_firmwares(window, cx),
             SessionEvent::JobEnded(_) => this.ask_disk(cx),
-            SessionEvent::LanguageChanged => {}
+            _ => {}
         })
         .detach();
         cx.subscribe(&select, |this, _, event: &SelectEvent<Vec<SharedString>>, cx| {
@@ -66,6 +67,11 @@ impl FirmwarePage {
         this.offer_firmwares(window, cx);
         this.ask_disk(cx);
         this
+    }
+
+    #[cfg(test)]
+    pub fn list(&self) -> Entity<FileList> {
+        self.list.clone()
     }
 
     #[cfg(test)]
@@ -116,7 +122,10 @@ impl FirmwarePage {
         self.list.update(cx, |list, cx| list.add(paths, cx));
     }
 
-    fn choose_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn choose_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_locked(cx) {
+            return;
+        }
         let filter = self.session.read(cx).texts().filter_packages;
         pick(Wanted::Files { filter, endings: pick::PACKAGES }, None, window, cx, Self::add);
     }
@@ -148,25 +157,17 @@ impl FirmwarePage {
         let limits = [texts.firmware_signature, texts.firmware_crash, texts.firmware_untested];
         // One sign for all of them, or nothing stands out.
         let limits = v_flex().gap_1().text_color(cx.theme().foreground).children(limits.map(|limit| div().child(limit)));
-        v_flex().gap_2().child(div().text_sm().child(texts.firmware_about)).child(note(Tone::Warning, limits, cx))
+        v_flex().gap_2().child(texts.firmware_about).child(note(Tone::Warning, limits, cx))
     }
 
     fn choices(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
         let is_locked = self.is_locked(cx);
-        let target = v_flex()
-            .gap_2()
-            .flex_none()
-            .child(heading(texts.firmware_target))
-            .child(
-                Select::new(&self.select)
-                    .w(px(160.))
-                    .placeholder(texts.nothing_to_choose)
-                    .accessibility_label(texts.firmware_target)
-                    .disabled(is_locked || self.firmwares.is_empty()),
-            )
-            .when(self.firmwares.is_empty() && self.session.read(cx).key_set().is_some(), |this| {
-                this.child(note(Tone::Warning, texts.firmware_no_keys, cx))
-            });
+        let select = Select::new(&self.select)
+            .w(size(160.))
+            .placeholder(texts.nothing_to_choose)
+            .accessibility_label(texts.firmware_target)
+            .disabled(is_locked || self.firmwares.is_empty());
+        let target = v_flex().gap_2().flex_none().child(heading(texts.firmware_target)).child(select);
         let required = Checkbox::new("lower-required")
             .label(texts.lower_required)
             .checked(self.lower_required_version)
@@ -176,34 +177,25 @@ impl FirmwarePage {
                 this.list.update(cx, |list, cx| list.forget_endings(cx));
                 cx.notify();
             }))
-            .child(muted(texts.lower_required_hint, cx).pb_1());
-        h_flex().items_start().gap_6().child(target).child(div().flex_1().min_w_0().pt(px(28.)).child(required))
+            .child(hint(texts.lower_required_hint, cx));
+        // Beside the select and not beside its heading.
+        let choices = h_flex().items_start().gap_6().child(target).child(div().flex_1().min_w_0().pt(size(28.)).child(required));
+        let has_none = self.firmwares.is_empty() && self.session.read(cx).key_set().is_some();
+        v_flex().gap_2().child(choices).children(has_none.then(|| note(Tone::Warning, texts.firmware_no_keys, cx)))
     }
 
-    fn filled(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let is_locked = self.is_locked(cx);
-        let choose = Button::new("choose-files")
-            .outline()
-            .small()
-            .label(texts.choose_files)
-            .disabled(is_locked)
-            .on_click(cx.listener(|this, _, window, cx| this.choose_files(window, cx)));
-        let clear = Button::new("remove-all")
-            .ghost()
-            .small()
-            .label(texts.remove_all)
-            .disabled(is_locked)
-            .on_click(cx.listener(|this, _, _, cx| this.list.update(cx, |list, cx| list.clear(cx))));
-        v_flex().gap_4().child(h_flex().gap_2().child(choose).child(clear)).child(self.list.clone())
-    }
-
-    fn empty(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let choose = Button::new("choose-files")
-            .primary()
-            .label(texts.choose_files)
-            .on_click(cx.listener(|this, _, window, cx| this.choose_files(window, cx)));
-        let area = drop_area(texts.drop_files, texts.drop_hint_packages, vec![choose.into_any_element()], cx);
-        v_flex().flex_1().child(area)
+    /// What stands below the page and doesn't scroll. An empty page needs nothing.
+    pub fn foot(&self, cx: &Context<Self>) -> Option<Div> {
+        if self.list.read(cx).is_empty() {
+            return None;
+        }
+        let session = self.session.read(cx);
+        let (texts, obstacle) = (session.texts(), self.list.read(cx).obstacle(session));
+        let start = start_button(texts.start_lower, self.can_start(cx), obstacle);
+        let start = start.on_click(cx.listener(|this, _, _, cx| this.start(cx)));
+        let change = cx.listener(|this, _, window, cx| this.choose_output(window, cx));
+        let output = Output { folder: &session.settings.folders.patched, space: self.space, obstacle, is_locked: self.is_locked(cx) };
+        Some(foot(None, output, start, change, texts, cx))
     }
 }
 
@@ -212,43 +204,26 @@ fn name_of(firmware: Firmware) -> SharedString {
 }
 
 impl Render for FirmwarePage {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let texts = self.session.read(cx).texts();
-        let accent = cx.theme().accent;
-        let is_locked = self.is_locked(cx);
-        let open = cx.listener(|_, _, _, cx| cx.emit(super::OpenSettings));
-        let banner = missing_keys(&self.session, open, cx);
-        let is_empty = self.list.read(cx).is_empty();
-        let content = if is_empty { self.empty(texts, cx) } else { self.filled(texts, cx) };
-        let start = Button::new("start")
-            .primary()
-            .label(texts.start_lower)
-            .disabled(!self.can_start(cx))
-            .when(!self.session.read(cx).may_start() && !is_locked, |this| this.tooltip(texts.busy))
-            .on_click(cx.listener(|this, _, _, cx| this.start(cx)));
-        let change = cx.listener(|this, _, window, cx| this.choose_output(window, cx));
-        let folder = &self.session.read(cx).settings.folders.patched;
-        let output = output_row(folder, self.space, texts, is_locked, change, start, cx);
-        let bottom = div().flex_none().px_6().py_4().border_t_1().border_color(cx.theme().border).child(output);
-        // All of it scrolls, because in a small window not all of it has room.
-        let top = v_flex()
-            .id("firmware-top")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .p_6()
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let session = self.session.read(cx);
+        let texts = session.texts();
+        let choices = v_flex()
+            .flex_none()
             .gap_4()
-            .children(banner)
-            .child(self.about(texts, cx).flex_none())
+            .children(missing_keys(session, cx))
+            .child(self.about(texts, cx))
             // Above the files, because a long list would push it out of sight.
-            .child(self.choices(texts, cx).flex_none())
-            .child(content.flex_shrink_0());
-        v_flex()
-            .id("firmware-page")
-            .size_full()
-            .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(accent))
-            .on_drop(cx.listener(|this, dropped: &ExternalPaths, _, cx| this.add(dropped.paths().to_vec(), cx)))
-            .child(super::scrolled(top, &self.scroll))
-            .when(!is_empty, |this| this.child(bottom))
+            .child(self.choices(texts, cx));
+        let list = self.list.read(cx);
+        let (head, files) = if list.is_empty() {
+            let zone = drop_zone(texts.drop_files, texts.drop_hint_packages, [choose_files(texts).primary()], cx);
+            (page_head(texts.firmware, "", div(), cx), zone.into_any_element())
+        } else {
+            let clear = cx.listener(|this, _, _, cx| this.list.update(cx, |list, cx| list.clear(cx)));
+            let tools = file_tools(texts, self.is_locked(cx), clear, [choose_files(texts)], window);
+            (page_head(texts.firmware, list.count(texts), tools, cx), self.list.clone().into_any_element())
+        };
+        // All of it scrolls, because in a small window not all of it has room.
+        page(head).child(scrolled("firmware", &self.scroll, v_flex().flex_1().gap_4().child(choices).child(files)))
     }
 }

@@ -8,7 +8,7 @@ This document says what the app does and which facts about file formats it needs
 
 This is a clean-room project. Everything is written new from this document and public documentation.
 
-- Look only at this folder, at the public sources named here, and at the source of the libraries that are used (`~/.cargo/registry`). Do not open any other project on this computer, and do not search the web or the disk for existing programs that do the same.
+- Look only at this folder, at the public sources named here, and at the source of the libraries that are used (`~/.cargo/registry`). Do not open any other project on this computer except [Furēmu](https://github.com/Mindus1/furemu), which knows nothing about games, and do not search the web or the disk for existing programs that do the same.
 - Libraries are used as dependencies, not copied from.
 - Texts, comments and documentation are your own words.
 
@@ -136,21 +136,41 @@ On the first start the app looks beside the program and where the table below sa
 
 ## The window
 
-980 × 680, at least 760 × 560, GPUI Kit's title bar with the icon (`assets/title.png`) and the name. On the left a sidebar with Extract, Convert, Firmware, and Settings at the bottom. In the middle the page. At the bottom, on every page, the running or last job.
+It follows [Furēmu](https://github.com/Mindus1/furemu), the design system of the author's apps: its look, behavior and words. This section says what is Cartlift's own, and the sizes that a test holds up.
 
-**Look:** calm and exact. Neutral surfaces, one accent (cobalt blue) for the main button, the chosen page and progress. Green, amber and red only mean done, problem and failed. Colors come from `themes/cartlift.json` through the theme, in light and dark. No gradients, glows, shadows or decoration. A 4 px grid. Everything from GPUI Kit where it has it. Paths, IDs and the log are monospaced. Text has a contrast of 4.5:1.
+980 × 680, at least 880 × 560. GPUI Kit's title bar with the icon (`assets/title.png`) and the name is one frame with the sidebar, which has Extract, Convert, Firmware, and Settings at the bottom. The page is a sheet that lies on this frame, with a round corner at the top left. At its foot, on every page, is the running or last job.
 
-**Extract:** empty, it is one large area to drop files on, with a button to choose them. Files can be dropped anywhere on the page. With files, there is a card for each game: icon, name, title ID, version, and a row each for game, update (with its version) and DLC (with their number) with the file it comes from. A file is named once and removed with one button; further rows say that it is the same file. Below: what to extract, the output folder, about how much space it takes and how much is free, and the start button. What can't be had is disabled and says why. A file that can't be read stands there with the reason, in red unless only the keys are missing, which the page explains once; an NX stands there by its name. While files are being read, a skeleton shows after 200 ms.
+**Look:** calm and exact. Neutral surfaces, one accent (cobalt blue) for the main button, the chosen page and progress. Green, amber and red only mean done, problem and failed. Colors come from `themes/cartlift.json` through the theme, in light and dark. No gradients, glows or decoration, and a shadow only below what floats. A 4 px grid. Everything from GPUI Kit where it has it. Paths, IDs and the log are monospaced. Text has a contrast of 4.5:1. All sizes grow with the text size that is set in Windows. The pieces of the pages are in `src/window/parts.rs`, and debug builds have a page that shows all of them.
+
+**Pages with files** begin alike: the name, how much is on the list, "Remove all" and "Choose files". Files can be dropped anywhere on the page; while they are held over it, its ground and the edge of the empty area say so. At the lower right is the main button, with the folder for the results and the free space beside it. If it can't be pressed, the page says why.
+
+**Undo:** removing a file, or all of them, happens at once, without a question. A sentence at the lower edge says so and offers "Undo" for 8 seconds, longer while the pointer or the focus is on it. The files go back to where they were, and what was added meanwhile stays. It floats above the page, never above its foot or the job. A job closes the way back to the list that it works on. Letting go of `title.keys` can be undone in the same way.
+
+**Extract:** empty, it is one large area to drop files on, with a button to choose them. With files, there is a card for each game: icon, name, title ID, version, and a row each for game, update (with its version) and DLC (with their number) with the file it comes from. A file is named once and removed with one button; further rows say that it is the same file. Below: what to extract, the output folder, about how much space it takes and how much is free, and the start button. What can't be had is disabled and says why. In a low window, and while the log is open, the choices scroll along with the files. A file that can't be read stands there with the reason, in red unless only the keys are missing, which the page explains once; an NX stands there by its name. While files are being read, a skeleton shows after 200 ms.
 
 **Convert:** the target (NSP, NSZ, NUP, NX), the level only for NSZ, the files with their state, the output folder, the start button. A file that doesn't fit the target says so before the start, and one whose result replaces a file says which.
 
-**Firmware:** what it does and its limits (needs signature patches, a game may still crash, not tried on a console) under one warning sign, the files, the firmware, whether to lower the required version, the output folder, the start button.
+**Firmware:** what it does and its limits (needs signature patches, a game may still crash, not tried on a console) under one warning sign, the firmware, whether to lower the required version, the files, the output folder, the start button.
 
-**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (as the system, light, dark), updates with the version. Changes count at once.
+**Settings:** the key files with what they are good for ("up to firmware …") and a button to choose or change them, the language, the appearance (like the system, light, dark), motion (like the system, on, off), updates with the version. Changes count at once.
+
+**Motion:** what moves only shows where something went, for 200 ms at most. Without motion everything is there or gone at once.
 
 **The job bar:** step, percent, bar, cancel, and the log on demand. Afterwards the result in one line, the first problems, a button to open the output folder, and one to close it. No message boxes. Closing the window during a job asks first; then the job is stopped, cleans up, and the app ends.
 
-**Always:** the window never waits for a disk. Every control works with the keyboard; one with only an icon has a label and a tooltip. While a list is being worked through, it can't be changed. Names from games are shown only if they are real text, in one line.
+**Keys:**
+
+| Key | Does |
+|---|---|
+| Ctrl+O | choose files for the page |
+| Ctrl+Z | undo, as long as the sentence at the lower edge can be seen |
+| Ctrl+1, 2, 3 | Extract, Convert, Firmware |
+| Ctrl+, | Settings |
+| Escape | closes what is open, one thing at a time: a menu or a question, the sentence at the lower edge, the log. The result of a job stays until somebody closes it. |
+
+The tooltip of a control names its key.
+
+**Always:** the window never waits for a disk. Every control works with the keyboard; one with only an icon has a label and a tooltip. If the thing that has the focus goes away, the keys go on working. A screen reader finds the headings, and hears when a job has ended or something was removed. While a list is being worked through, it can't be changed. Names from games are shown only if they are real text, in one line.
 
 **Languages:** English, German, French, Spanish and Japanese, complete, with the language of the system on the first start. A text that is missing in one language must not compile. Write them as a native speaker would for people who aren't technical: short, plain, no jargon where it can be avoided.
 
@@ -184,13 +204,14 @@ It is in `mac/` and does the same with the same words, in the way of the Mac. Wh
 
 ## What differs between systems
 
-Folders, language, free space and error numbers are in `src/system/`.
+Folders, language, text size, free space and error numbers are in `src/system/`.
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
 | Settings | `%APPDATA%\Cartlift` | `$XDG_CONFIG_HOME/cartlift`, usually `~/.config/cartlift` | `~/Library/Application Support/Cartlift` |
 | Keys, besides those beside the program | `%USERPROFILE%\.switch`, `%APPDATA%\eden\keys` | `~/.switch`, `$XDG_DATA_HOME/eden/keys`, usually `~/.local/share/eden/keys` | `~/.switch`, `~/Library/Application Support/eden/keys`, `~/.local/share/eden/keys` |
 | Results | documents, as Windows says | documents, as `user-dirs.dirs` says | Downloads |
+| Text size | "Text size" in the accessibility settings | always 100 % | macOS does it itself |
 | Language | Windows' display language | `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG` | what macOS chose for the app |
 
 - On Linux two chosen files whose names differ only in case are two files. "No result replaces an input" still compares without regard to case, because not every disk does.
@@ -201,4 +222,6 @@ Folders, language, free space and error numbers are in `src/system/`.
 
 - Unit tests beside the code, on tiny packages built in code with invented keys. No real key, ticket or game content in the repository.
 - Window tests with `#[gpui_kit::test]` (`TESTING.md` in the `gpui-kit` crate). In test modules import names one by one: a glob import brings in a `test` that breaks `#[test]`.
+- Every page is drawn in the smallest window in all five languages, and nothing may reach out of it. Another test reads all colors that lie on each other from the theme, in light and dark, and measures their contrast.
+- To look at the window without a hand on the mouse, build with `--features driver`; `GPUI_KIT_DRIVER=stdin` takes commands. `CARTLIFT_FILES` names the files that are dropped, and `CARTLIFT_HOME` a folder for the settings, so that a script never touches the user's own settings and keys. Invented games come from `write_demo_files` in `src/engine/fixture/demo.rs`.
 - One ignored test with real games: it extracts the files of a folder and compares every path, size and SHA-256 with a list (`<sha256> <size> <path>` per line). The lists are in `_local/`, which isn't in git.

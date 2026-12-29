@@ -1,4 +1,4 @@
-use super::{MacTexts, Texts};
+use super::{MacTexts, Texts, counted};
 
 pub const TEXTS: Texts = Texts {
     extract: "Extract",
@@ -16,6 +16,12 @@ pub const TEXTS: Texts = Texts {
     choose_folder: "Choose folder",
     remove_all: "Remove all",
     remove_file: |name| format!("Remove {name}"),
+    undo: "Undo",
+    file_count: |count| counted(count, "file", "files"),
+    files_removed: |count| format!("{} removed from the list", counted(count, "file", "files")),
+    item_count: |count| counted(count, "item", "items"),
+    items_removed: |count| format!("{} removed from the list", counted(count, "item", "items")),
+    nothing_usable: "None of these files can be used",
     reading_files: "Reading files",
     filter_packages: "Game files",
     filter_keys: "Key files",
@@ -28,6 +34,7 @@ pub const TEXTS: Texts = Texts {
     same_file: "in the same file",
     nx_as_a_whole: "An NX file is always unpacked as a whole",
     what_to_extract: "What to extract",
+    choose_a_part: "Choose what to extract",
     part_exefs: "Program (ExeFS)",
     part_romfs: "Game data (RomFS)",
     part_control: "Name and icons",
@@ -83,11 +90,16 @@ pub const TEXTS: Texts = Texts {
     file_gone: "This file isn't there any more.",
     choose_file: |name| format!("Choose {name}"),
     forget_file: |name| format!("Stop using {name}"),
+    file_forgotten: |name| format!("{name} is no longer used"),
     language: "Language",
     appearance: "Appearance",
     as_system: "Like the system",
     light: "Light",
     dark: "Dark",
+    motion: "Motion",
+    on: "On",
+    off: "Off",
+    ctrl: "Ctrl",
 
     updates: "Updates",
     updates_automatic: "Look for updates once a day",
