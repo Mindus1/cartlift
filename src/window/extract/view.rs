@@ -1,7 +1,9 @@
-use super::super::parts::{Tone, card, drop_area, file_trouble, heading, missing_keys, mono, muted, note, output_row, remove_button};
-use super::super::session::Origin;
+use super::super::parts::{
+    BODY, Output, SMALL, Tone, bar, card, choose_files, drop_zone, file_tools, file_trouble, foot, heading, hint, icon_button, is_low,
+    missing_keys, mono, muted, note, page, page_head, scrolled, size, start_button, whole_on_hover,
+};
 use super::{ExtractPage, State};
-use crate::cards::{Card, What};
+use crate::cards::{Card, Row, What};
 use crate::engine::extract::Parts;
 use crate::engine::scan::{Obstacle, Scan};
 use crate::texts::Texts;
@@ -9,146 +11,121 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::skeleton::Skeleton;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, ExternalPaths, Image, SharedString, Window, div, img, px};
+use gpui_kit::{AnyElement, Context, Div, Image, Role, SharedString, Window, div, img};
 use std::sync::Arc;
 
 impl Render for ExtractPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let texts = self.session.read(cx).texts();
-        let accent = cx.theme().accent;
-        let is_empty = self.files.is_empty() && !(self.is_adding && self.is_slow);
-        let is_small = window.viewport_size().height < px(640.);
-        let content = if is_empty { self.empty(texts, cx) } else { self.filled(is_small, texts, cx) };
-        content
-            .id("extract-page")
-            .size_full()
-            .drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(accent))
-            .on_drop(cx.listener(|this, dropped: &ExternalPaths, _, cx| this.add(dropped.paths().to_vec(), cx)))
+        let session = self.session.read(cx);
+        let (texts, keys) = (session.texts(), missing_keys(session, cx));
+        if self.is_empty() {
+            let zone = drop_zone(texts.drop_files, texts.drop_hint_extract, [choose_files(texts).primary()], cx);
+            let content = v_flex().flex_1().min_h_0().px_6().pb_6().gap_4().children(keys).child(zone);
+            return page(page_head(texts.extract, "", div(), cx)).child(content);
+        }
+        let is_locked = self.is_locked(cx);
+        let clear = cx.listener(|this, _, _, cx| this.take_off(|_| true, cx));
+        let tools = file_tools(texts, is_locked, clear, [choose_files(texts)], window);
+        let list = v_flex()
+            .gap_4()
+            .children(keys)
+            .children(self.cards.iter().map(|(card, image)| self.game_card(card, image.as_ref(), is_locked, texts, cx)))
+            .children(self.other_files(is_locked, texts, cx))
+            .children(self.parts(texts, cx).filter(|_| self.is_tight(window, cx)));
+        page(page_head(texts.extract, (texts.file_count)(self.files.len()), tools, cx)).child(scrolled("files", &self.scroll, list))
     }
 }
 
 impl ExtractPage {
-    fn keys_banner(&self, cx: &Context<Self>) -> Option<Div> {
-        let open = cx.listener(|_, _, _, cx| cx.emit(super::super::OpenSettings));
-        missing_keys(&self.session, open, cx)
+    fn is_empty(&self) -> bool {
+        self.files.is_empty() && !(self.is_adding && self.is_slow)
     }
 
-    fn empty(&self, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let choose = Button::new("choose-files")
-            .primary()
-            .label(texts.choose_files)
-            .on_click(cx.listener(|this, _, window, cx| this.choose_files(window, cx)));
-        v_flex().p_6().gap_4().children(self.keys_banner(cx)).child(drop_area(
-            texts.drop_files,
-            texts.drop_hint_extract,
-            vec![choose.into_any_element()],
-            cx,
-        ))
+    /// Then the choices would leave no room for the files if they stood below them, so they scroll along.
+    fn is_tight(&self, window: &Window, cx: &Context<Self>) -> bool {
+        is_low(window) || self.session.read(cx).shows_log()
     }
 
-    fn filled(&self, is_small: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let is_locked = self.is_locked(cx);
-        let toolbar = h_flex()
-            .flex_none()
-            .px_6()
-            .pt_6()
-            .gap_2()
-            .child(
-                Button::new("choose-files")
-                    .outline()
-                    .small()
-                    .label(texts.choose_files)
-                    .disabled(is_locked)
-                    .on_click(cx.listener(|this, _, window, cx| this.choose_files(window, cx))),
-            )
-            .child(
-                Button::new("remove-all")
-                    .ghost()
-                    .small()
-                    .label(texts.remove_all)
-                    .disabled(is_locked)
-                    .on_click(cx.listener(|this, _, _, cx| this.remove_all(cx))),
-            );
-        let list = v_flex()
-            .id("files")
-            .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .px_6()
-            .py_4()
-            .gap_4()
-            .children(self.keys_banner(cx))
-            .children(self.cards.iter().map(|(card, image)| self.game_card(card, image.as_ref(), is_locked, texts, cx)))
-            .children(self.other_files(is_locked, texts, cx));
-        let parts = (!self.cards.is_empty()).then(|| self.parts(is_locked, texts, cx).flex_none());
-        // In a small window both together leave no room for the files.
-        let (inside, below) = if is_small { (parts, None) } else { (None, parts) };
-        let bottom = v_flex().flex_none().px_6().py_4().gap_3().border_t_1().border_color(cx.theme().border);
-        v_flex()
-            .child(toolbar)
-            .child(super::super::scrolled(list.children(inside), &self.scroll))
-            .child(bottom.children(below).child(self.output(is_locked, texts, cx)))
+    /// What stands below the page and doesn't scroll. An empty page needs nothing.
+    pub fn foot(&self, window: &Window, cx: &Context<Self>) -> Option<Div> {
+        if self.is_empty() {
+            return None;
+        }
+        let session = self.session.read(cx);
+        let (texts, obstacle) = (session.texts(), self.obstacle(cx));
+        let start = start_button(texts.start_extract, self.can_start(cx), obstacle);
+        let start = start.on_click(cx.listener(|this, _, _, cx| this.start(cx)));
+        let change = cx.listener(|this, _, window, cx| this.choose_folder(window, cx));
+        let output = Output { folder: &session.settings.folders.extracted, space: self.space, obstacle, is_locked: self.is_locked(cx) };
+        let parts = self.parts(texts, cx).filter(|_| !self.is_tight(window, cx));
+        Some(foot(parts, output, start, change, texts, cx))
     }
 
     fn game_card(&self, game: &Card, image: Option<&Arc<Image>>, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
         let id = format!("{:016X}", game.id);
-        let icon = div().size(px(56.)).flex_none().rounded(cx.theme().radius).overflow_hidden().bg(cx.theme().muted);
+        let round = cx.theme().radius_lg;
         let icon = match image {
-            Some(image) => icon.child(img(image.clone()).size_full()),
-            None => icon
-                .flex()
-                .items_center()
+            Some(image) => img(image.clone()).size(size(56.)).flex_none().rounded(round).into_any_element(),
+            None => h_flex()
+                .size(size(56.))
+                .flex_none()
                 .justify_center()
-                .child(Icon::new(IconName::Gamepad2).size(px(24.)).text_color(cx.theme().muted_foreground)),
+                .rounded(round)
+                .bg(cx.theme().muted)
+                .child(Icon::new(IconName::Gamepad2).size(size(24.)).text_color(cx.theme().muted_foreground))
+                .into_any_element(),
         };
+        let name = game.name.clone().map(|name| {
+            let line = div().id(SharedString::from(format!("game-{id}"))).role(Role::Heading).aria_level(2).aria_label(name.clone());
+            whole_on_hover(line.text_size(BODY).font_semibold(), name)
+        });
         let facts = h_flex()
             .gap_4()
-            .child(mono(SharedString::from(format!("id-{id}")), id.clone(), cx).into_any_element())
+            .child(mono(SharedString::from(format!("id-{id}")), id.clone(), cx))
             .children(game.version.as_deref().map(|version| muted((texts.version)(version), cx)));
-        let title =
-            v_flex().min_w_0().gap_1().children(game.name.clone().map(|name| div().truncate().font_semibold().child(name))).child(facts);
-        let rows = game.rows.iter().enumerate().map(|(number, row)| {
-            let label = match &row.what {
-                What::Game => texts.game.to_owned(),
-                What::Update(version) => (texts.update)(version),
-                What::Dlc(count) => (texts.dlc)(*count),
-            };
-            let name = &self.files[row.file].name;
-            let key = SharedString::from(format!("{id}-{number}"));
-            let index = row.file;
-            h_flex()
-                .h(px(32.))
-                .px_4()
-                .gap_4()
-                .border_t_1()
-                .border_color(cx.theme().border)
-                .child(div().w(px(160.)).flex_none().truncate().text_sm().child(label))
-                .child(if row.is_same_file {
-                    div().flex_1().min_w_0().child(muted(texts.same_file, cx))
-                } else {
-                    div().flex_1().min_w_0().child(mono(SharedString::from(format!("name-{key}")), name.clone(), cx))
-                })
-                .when(row.is_unused, |this| this.child(muted(texts.not_used, cx).flex_none()))
-                .when(!row.is_same_file, |this| {
-                    let remove = cx.listener(move |this, _, _, cx| this.remove(index, cx));
-                    this.child(remove_button(SharedString::from(format!("remove-{key}")), (texts.remove_file)(name), is_locked, remove))
-                })
-        });
-        let trouble = game.trouble.as_ref().map(|trouble| {
-            let trouble = note(Tone::Warning, texts.obstacle(trouble), cx);
-            trouble.px_4().py_2().border_t_1().border_color(cx.theme().border)
-        });
+        let title = v_flex().flex_1().min_w_0().gap_1().children(name).child(facts);
+        let line = cx.theme().border;
+        let below = |row: Div| row.px_4().border_t_1().border_color(line);
+        let rows = game.rows.iter().enumerate().map(|(number, row)| below(self.row(&format!("{id}-{number}"), row, is_locked, texts, cx)));
+        let trouble = game.trouble.as_ref().map(|trouble| texts.obstacle(trouble));
         // What else is in the same file can't be read.
         let unreadable = game.rows.iter().filter(|row| !row.is_same_file).filter_map(|row| match &self.files[row.file].state {
             State::Read(Scan::Titles(_, Some(error))) => Some(texts.error(error)),
             _ => None,
         });
-        let unreadable = unreadable
-            .map(|text| note(Tone::Warning, text, cx).px_4().py_2().border_t_1().border_color(cx.theme().border))
-            .collect::<Vec<_>>();
-        card(cx).flex_none().child(h_flex().p_4().gap_4().child(icon).child(title)).children(rows).children(trouble).children(unreadable)
+        let notes = trouble.into_iter().chain(unreadable).map(|text| below(note(Tone::Warning, text, cx)).py_3());
+        card(cx).child(h_flex().p_4().gap_4().child(icon).child(title)).children(rows).children(notes)
+    }
+
+    /// What of a game is in which file.
+    fn row(&self, key: &str, row: &Row, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
+        let label = match &row.what {
+            What::Game => texts.game.to_owned(),
+            What::Update(version) => (texts.update)(version),
+            What::Dlc(count) => (texts.dlc)(*count),
+        };
+        let name = &self.files[row.file].name;
+        let place = if row.is_same_file {
+            muted(texts.same_file, cx).into_any_element()
+        } else {
+            mono(SharedString::from(format!("name-{key}")), name.clone(), cx).into_any_element()
+        };
+        h_flex()
+            // All of them, whether they have a button or not.
+            .h(size(44.))
+            .gap_4()
+            .child(div().w(size(160.)).flex_none().truncate().text_size(SMALL).child(label))
+            .child(div().flex_1().min_w_0().child(place))
+            .when(row.is_unused, |this| this.child(muted(texts.not_used, cx).flex_none()))
+            .when(!row.is_same_file, |this| this.child(self.remove(format!("remove-{key}"), row.file, is_locked, texts, cx)))
+    }
+
+    fn remove(&self, id: String, index: usize, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Button {
+        icon_button(SharedString::from(id), IconName::X, (texts.remove_file)(&self.files[index].name))
+            .disabled(is_locked)
+            .on_click(cx.listener(move |this, _, _, cx| this.take_off(|other| other == index, cx)))
     }
 
     /// Files that aren't on a card: those that are being read, that failed, and NX files.
@@ -165,14 +142,9 @@ impl ExtractPage {
                 State::Read(Scan::Nx { .. }) => muted(texts.nx_as_a_whole, cx),
                 State::Failed(error) => file_trouble(error, texts, cx),
             };
-            let remove = cx.listener(move |this, _, _, cx| this.remove(index, cx));
-            let row = h_flex()
-                .items_start()
-                .p_4()
-                .gap_4()
-                .child(v_flex().flex_1().min_w_0().gap_1().child(mono(("other-name", index), file.name.clone(), cx)).child(state))
-                .child(remove_button(("remove-other", index), (texts.remove_file)(&file.name), is_locked, remove));
-            out.push(card(cx).flex_none().child(row).into_any_element());
+            let about = v_flex().flex_1().min_w_0().gap_1().child(mono(("other-name", index), file.name.clone(), cx)).child(state);
+            let remove = self.remove(format!("remove-other-{index}"), index, is_locked, texts, cx);
+            out.push(card(cx).child(h_flex().items_start().px_4().py_3().gap_4().child(about).child(remove)).into_any_element());
         }
         if self.is_adding && self.is_slow {
             out.push(skeleton(self.files.len(), texts, cx));
@@ -180,57 +152,44 @@ impl ExtractPage {
         out
     }
 
-    fn parts(&self, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
+    /// What can be extracted. Without a game there is nothing to choose from.
+    fn parts(&self, texts: &'static Texts, cx: &Context<Self>) -> Option<Div> {
+        if self.cards.is_empty() {
+            return None;
+        }
         type Set = fn(&mut Parts, bool);
-        let set: [Set; 4] =
-            [|parts, on| parts.exefs = on, |parts, on| parts.romfs = on, |parts, on| parts.control = on, |parts, on| parts.dlc = on];
-        let part = |index: usize, label: &'static str, is_chosen: bool, offer: &Result<u64, Obstacle>| {
-            let set = set[index];
-            let hint = match offer {
+        let is_locked = self.is_locked(cx);
+        let part = |id: usize, label: &'static str, is_chosen: bool, offer: &Result<u64, Obstacle>, set: Set| {
+            let about = match offer {
                 Ok(size) => texts.size(*size),
                 Err(obstacle) => texts.obstacle(obstacle),
             };
-            div().flex_1().min_w(px(170.)).child(
-                Checkbox::new(("part", index))
-                    .label(label)
-                    .accessibility_label(format!("{label}. {hint}"))
-                    .checked(is_chosen && offer.is_ok())
-                    .disabled(is_locked || offer.is_err())
-                    .on_click(cx.listener(move |this, on: &bool, _, cx| this.set_parts(|parts| set(parts, *on), cx)))
-                    .child(muted(hint, cx).pb_1()),
-            )
+            Checkbox::new(("part", id))
+                .label(label)
+                .accessibility_label(format!("{label}. {about}"))
+                .checked(is_chosen && offer.is_ok())
+                .disabled(is_locked || offer.is_err())
+                .on_click(cx.listener(move |this, on: &bool, _, cx| this.set_parts(|parts| set(parts, *on), cx)))
+                .child(hint(about, cx))
         };
-        let chosen = self.parts;
-        let parts = h_flex()
-            .items_start()
-            .flex_wrap()
-            .gap_4()
-            .child(part(0, texts.part_exefs, chosen.exefs, &self.offer.exefs))
-            .child(part(1, texts.part_romfs, chosen.romfs, &self.offer.romfs))
-            .child(part(2, texts.part_control, chosen.control, &self.offer.control))
-            .child(part(3, texts.part_dlc, chosen.dlc, &self.offer.dlc));
-        v_flex().gap_2().child(heading(texts.what_to_extract)).child(parts)
-    }
-
-    fn output(&self, is_locked: bool, texts: &'static Texts, cx: &Context<Self>) -> Div {
-        let is_busy = !self.session.read(cx).may_start() && !self.session.read(cx).is_working_for(Origin::Extract);
-        let start = Button::new("start")
-            .primary()
-            .label(texts.start_extract)
-            .disabled(!self.can_start(cx))
-            .when(is_busy, |this| this.tooltip(texts.busy))
-            .on_click(cx.listener(|this, _, _, cx| this.start(cx)));
-        let change = cx.listener(|this, _, window, cx| this.choose_folder(window, cx));
-        let folder = &self.session.read(cx).settings.folders.extracted;
-        output_row(folder, self.space, texts, is_locked, change, start, cx)
+        let (chosen, offer) = (self.parts, &self.offer);
+        let parts = div()
+            .grid()
+            .grid_cols(2)
+            .gap_x_4()
+            .gap_y_3()
+            .child(part(0, texts.part_exefs, chosen.exefs, &offer.exefs, |parts, on| parts.exefs = on))
+            .child(part(1, texts.part_romfs, chosen.romfs, &offer.romfs, |parts, on| parts.romfs = on))
+            .child(part(2, texts.part_control, chosen.control, &offer.control, |parts, on| parts.control = on))
+            .child(part(3, texts.part_dlc, chosen.dlc, &offer.dlc, |parts, on| parts.dlc = on));
+        Some(v_flex().gap_2().child(heading(texts.what_to_extract)).child(parts))
     }
 }
 
 /// The shape of a card that is still being read.
 fn skeleton(index: usize, texts: &'static Texts, cx: &Context<ExtractPage>) -> AnyElement {
-    let lines = v_flex().gap_2().flex_1().child(Skeleton::new().h_4().w(px(240.))).child(Skeleton::new().h_4().w(px(160.)));
-    let shape = h_flex().p_4().gap_4().child(Skeleton::new().size(px(56.)).flex_none()).child(lines);
-    card(cx).flex_none().id(("reading", index)).aria_label(texts.reading_files).child(shape).into_any_element()
+    let lines = v_flex().gap_2().flex_1().child(bar(240., 16.)).child(bar(160., 16.));
+    let picture = Skeleton::new().size(size(56.)).flex_none().rounded(cx.theme().radius_lg);
+    let shape = h_flex().p_4().gap_4().child(picture).child(lines);
+    card(cx).id(("reading", index)).aria_label(texts.reading_files).child(shape).into_any_element()
 }
-
-impl gpui_kit::EventEmitter<super::super::OpenSettings> for ExtractPage {}
