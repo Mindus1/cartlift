@@ -23,7 +23,7 @@ miniz_oxide = "0.9"
 nxformat-packer = { git = "https://github.com/fab918/nxformat", tag = "V1.0.4" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 zstd = { version = "0.14", features = ["experimental", "zstdmt"] }
 
 # The Mac app has a window of its own, in `mac/`.
