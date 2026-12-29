@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# main and dev change through pull requests only.
-while read -r _ _ remote_ref _; do
-  case $remote_ref in
-    refs/heads/main | refs/heads/dev)
-      echo "Don't push to ${remote_ref#refs/heads/} directly. Open a pull request, see CLAUDE.md." >&2
-      exit 1
-      ;;
-  esac
+# main changes through pull requests only. GitHub enforces that where its rulesets work, this does everywhere.
+while read -r _ _ remote_ref remote_sha; do
+  # The very first push has to create it.
+  if [ "$remote_ref" = refs/heads/main ] && [[ ! $remote_sha =~ ^0+$ ]]; then
+    echo "Don't push to main directly. Open a pull request, see CONTRIBUTING.md." >&2
+    exit 1
+  fi
 done

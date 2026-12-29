@@ -1,6 +1,6 @@
 # Changes
 
-Written for the people who use Cartlift. The section of a version becomes the text of its release.
+Written for the people who use Cartlift. Since 0.1.3 it is made from the titles of the pull requests; the releases on GitHub say more.
 
 ## 0.1.3
 

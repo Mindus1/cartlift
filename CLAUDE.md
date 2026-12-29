@@ -2,21 +2,33 @@
 
 Cartlift is a desktop app for Windows, macOS and Linux that extracts and converts Nintendo Switch game packages and lowers the firmware they need. It is written in Rust, with GPUI Kit on Windows and Linux and SwiftUI on macOS. What it does is in `docs/spec.md`; read it first.
 
+It follows [Furēmu](https://github.com/Mindus1/furemu) 0.1.0: the look, the workflow and the code. What this file doesn't settle is settled there.
+
 ## Rules before everything else
 
-- **Clean room.** Everything here is written new from `docs/spec.md` and public documentation. Don't open other projects on this computer and don't look for programs that do the same.
+- **Clean room.** Everything here is written new from `docs/spec.md` and public documentation. Don't open other projects on this computer and don't look for programs that do the same. The one exception is Furēmu, which knows nothing about games.
 - **No keys, no games.** Never print a key's value. No key, ticket or game content in code, tests, logs, commits or screenshots. The user's keys and games are only read.
 - **Input isn't trusted.** Ranges and sizes from a file are checked before use, and names from a package become paths only through the one function that refuses unsafe ones.
 - **The user's files are safe.** Never delete or overwrite what the job didn't create.
 
+## Skills
+
+Before UI work or texts, these have to be there; install what is missing.
+
+- [unslop](https://github.com/heydamir/unslop) for the look of new screens
+- [humanizer](https://github.com/blader/humanizer) for texts: UI, docs, releases
+- [superpowers](https://github.com/obra/superpowers) for tests first, debugging and checks before "done"
+
 ## Commands
 
-```powershell
+```sh
 cargo run
-cargo test
+cargo nextest run
 cargo clippy --all-targets -- -D warnings
 cargo fmt
-cargo build --release
+./check.sh            # everything CI checks, before a pull request
+./check.sh coverage   # line coverage, at least 85 %
+.github/third-party.py  # whether THIRD-PARTY.md names every library
 ```
 
 On Windows, `windows/build.sh <version> <folder>` packs the release build as an installer and `windows/check.ps1 <folder>` tries it and the ZIP file. On Linux, `linux/build.sh <version> <folder>` makes the AppImage, `linux/arch/build.sh <version> <folder>` the package for Arch, and `linux/check.sh <file>` starts either on clean systems. On a Mac, `mac/build.sh <version> <folder>` makes the disk image and `mac/test.sh <folder>` clicks through the app and takes pictures.
@@ -31,43 +43,27 @@ On Windows, `windows/build.sh <version> <folder>` packs the release build as an 
 - Every text the user sees is there in all five languages. Swift has none of its own; they come through `mac/bridge`.
 - The Mac app uses only what the system has: no colors, materials or controls of our own.
 
-## Branches
+## Design
 
-| Branch | Holds | Gets changes from |
-|---|---|---|
-| `main` | Released versions only | `dev` or `hotfix/*`, merge commit |
-| `dev` | The next version, always working | Work branches, squashed |
-| `feat/…`, `fix/…`, `docs/…` and so on | One piece of work | Branched from `dev`, deleted after the merge |
-| `hotfix/…` | An urgent fix to a release | Branched from `main` |
+- One accent, the blue of the icon (`#2857C9`). Everything else is neutral. Colors come from `themes/cartlift.json`, never from the code; `tools/accent.py` of Furēmu makes the accents in it.
+- Pages are made of `src/window/parts.rs`. A new piece goes in there and onto the page with all pieces, not onto a page of its own.
+- What can be undone gets "Undo" instead of a question. Slow work can be cancelled and shows how far it is.
+- After a UI change, look at the whole page in light and dark, empty and full, in the smallest window and in the longest language.
 
-- Never commit or push directly to `main` or `dev`.
-- Work: branch from `dev`, open a pull request to `dev`, squash. Its title becomes the commit message.
-- Release: raise the version and write the changelog on `chore/release-X.Y.Z`, merge into `dev`, then open a pull request from `dev` to `main` titled `chore(release): X.Y.Z`. Merge it, never squash, and tag the merge commit with `git tag -a vX.Y.Z -m "Cartlift X.Y.Z"`.
-- Hotfix: own version and changelog, merge into `main`, tag, then merge `main` back into `dev`.
-- Versions follow SemVer. A published tag is never moved or deleted.
+## Branches and releases
+
+- `main` can be released at any time. Work happens on short branches cut from it, each merged back through a pull request that is squashed. Never push to `main`. Once per clone: `git config core.hooksPath .githooks`. Never use `--no-verify`.
+- A pull request's title is a [Conventional Commit](CONTRIBUTING.md#pull-requests), written for whoever reads the changelog: `fix: a damaged file no longer stops the others`. The changelog and the next version come from it. Nobody edits versions or `CHANGELOG.md` by hand.
+- Release Please keeps a pull request open with the next release. **Before merging it, write a few nice sentences for the people who use Cartlift into its description**, below the heading with the version: what is new, by topic, and known limits. They become the text of the release and what the app shows before an update. Another merge writes the description anew, so do it last.
+- Merging it is the release: `release.yml` tags it and starts `publish.yml` on the tag, which builds, signs and publishes. The key for updates is only given to tags of versions.
+- A published tag is never moved or deleted. A broken release is replaced by the next one.
 - Push, open or merge pull requests and release only when the user asks.
-
-## Commits
-
-[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): what it does`
-
-- Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes are optional: `engine`, `window`, `texts`, `settings`, `release`, `deps`.
-- Imperative, lowercase, no period. Aim for 72 characters, 100 at most.
-- The body says why, if the title doesn't.
-- `!` and a `BREAKING CHANGE:` footer when settings, results or supported files no longer work as before.
-- One commit, one thing. No attribution lines, no keys, no names of real games.
-
-Good: `fix(engine): refuse a section that ends past the file`. Bad: `Fixed stuff.`
+- No commit and no pull request names an AI tool as author, co-author or generator. No keys and no names of real games in them.
 
 ## Checks on GitHub
 
-- `ci.yml`: format, scripts and workflows first, then clippy and tests on every system. "Format, clippy and tests" sums it up and is what the rules of the branches ask for.
-- `libraries.yml`: weaknesses, licenses and origins, by `deny.toml`. A new license there needs its text in `THIRD-PARTY.md`.
-- `mac.yml`: the Mac app on three versions of macOS, with pictures as artifacts. `ci.yml` uses it.
-- `package.yml`: builds the files of a release and starts them. `release.yml` uses it and only adds the publishing.
+- `ci.yml`: format, scripts, workflows and licenses first, then clippy, tests and coverage on every system, and the Mac app on three versions of macOS (`mac.yml`), with pictures as artifacts. "CI passed" sums it up and is what the rules of `main` ask for.
+- `pull-request.yml`: the title, and that no AI tool is credited.
+- `package.yml`: builds the files of a release and starts them. By hand on `main`, its artifacts are the app as it is now.
+- `libraries.yml`: once a week, weaknesses that became known since. A new license in `deny.toml` needs its text in `THIRD-PARTY.md`.
 - Actions and images are pinned to a commit or digest. Every job has only the permissions it needs and a time limit.
-
-## Guards
-
-Once per clone: `git config core.hooksPath .githooks`. Never use `--no-verify`.

@@ -51,7 +51,7 @@ jobs:
         with:
           key: ${{ matrix.runner }}
           # As in ci.yml.
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Bridge
         run: |
           cargo clippy --locked -p cartlift-bridge --all-targets -- -D warnings
