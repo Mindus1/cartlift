@@ -108,12 +108,15 @@ fn hashes(folder: &Path) -> BTreeMap<String, (u64, String)> {
 }
 
 fn hash(path: &Path) -> (u64, String) {
-    let mut file = std::fs::File::open(path).unwrap();
+    hash_of(std::fs::File::open(path).unwrap())
+}
+
+fn hash_of(mut content: impl Read) -> (u64, String) {
     let mut hasher = Sha256::new();
     let mut buffer = vec![0; 1 << 20];
     let mut size = 0;
     loop {
-        let length = file.read(&mut buffer).unwrap();
+        let length = content.read(&mut buffer).unwrap();
         if length == 0 {
             break;
         }
@@ -170,11 +173,7 @@ fn only_file(folder: &Path) -> PathBuf {
 fn package_hashes(path: &Path) -> BTreeMap<String, (u64, String)> {
     let package = Package::open(path).unwrap();
     std::thread::scope(|scope| {
-        let hash = |entry: &cartlift::engine::package::Entry| {
-            let mut hasher = Sha256::new();
-            std::io::copy(&mut std::io::BufReader::with_capacity(1 << 20, package.reader(entry).unwrap()), &mut hasher).unwrap();
-            (entry.name.clone(), (entry.size, hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect()))
-        };
+        let hash = |entry: &cartlift::engine::package::Entry| (entry.name.clone(), hash_of(package.reader(entry).unwrap()));
         let threads: Vec<_> = package.entries.iter().map(|entry| scope.spawn(move || hash(entry))).collect();
         threads.into_iter().map(|thread| thread.join().unwrap()).collect()
     })
