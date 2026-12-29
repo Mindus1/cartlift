@@ -1,10 +1,7 @@
-# Known weaknesses, licenses and origins of the libraries. Weaknesses become known without a change here, so it
-# also runs every week.
+# A weakness of a library becomes known without a change here, so ci.yml alone would find it too late.
 name: Libraries
 
 on:
-  pull_request:
-    paths: [Cargo.lock, "**/Cargo.toml", deny.toml, .github/workflows/libraries.yml]
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -12,12 +9,11 @@ on:
 permissions: {}
 
 concurrency:
-  group: libraries-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: libraries
 
 jobs:
   deny:
-    name: Weaknesses, licenses and origins
+    name: Known weaknesses
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -28,5 +24,5 @@ jobs:
           persist-credentials: false
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
-          # Without this the action asks for all features, also for those that no release has.
+          command: check advisories
           arguments: --workspace

@@ -1,16 +1,26 @@
-# Only the actions. Libraries are updated by hand, because THIRD-PARTY.md has to change with them.
+# Weekly update pull requests, one per ecosystem for minor and patch versions. A version has to be a week old, by when a
+# compromised one has usually been pulled; security updates come at once. The titles follow Conventional Commits: what
+# ships in the app is `deps`, which the release notes list, and what only CI uses is `ci`.
 version: 2
 updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+    groups:
+      crates:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
-    target-branch: dev
-    commit-message:
-      prefix: ci
-    schedule:
-      interval: monthly
-    # A version that somebody has tampered with is usually found within days.
-    cooldown:
-      default-days: 7
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: ci }
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /.github/tools
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: ci }

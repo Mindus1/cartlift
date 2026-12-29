@@ -2,7 +2,7 @@
 
 Cartlift is built with the libraries below. Every one of them has a license that allows this. Where a library offers several licenses, the first one that Cartlift can meet by this notice is used.
 
-This list is for the builds for Windows, Linux and macOS and the versions in `Cargo.lock`. It has to be renewed when they change.
+This list is for the builds for Windows, Linux and macOS. A check finds a library that is missing. The versions are looked through before each release; those that count are in `Cargo.lock`.
 
 ## Used directly
 
@@ -719,12 +719,12 @@ This list is for the builds for Windows, Linux and macOS and the versions in `Ca
 | yazi | 0.2.2 | Apache-2.0 OR MIT |
 | yeslogic-fontconfig-sys | 6.0.2 | MIT |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
-| zbus | 5.19.0 | MIT |
-| zbus | 6.8.0 | MIT |
+| zbus | 5.19.2 | MIT |
+| zbus | 6.9.0 | MIT |
 | zbus-lockstep | 0.5.2 | MIT |
 | zbus-lockstep-macros | 0.5.2 | MIT |
-| zbus_macros | 5.19.0 | MIT |
-| zbus_macros | 6.8.0 | MIT |
+| zbus_macros | 5.19.2 | MIT |
+| zbus_macros | 6.9.0 | MIT |
 | zbus_names | 4.3.5 | MIT |
 | zbus_utils | 6.2.0 | MIT |
 | zbus_xml | 5.2.1 | MIT |
@@ -1965,13 +1965,13 @@ yeslogic-fontconfig-sys 6.0.2
   Copyright 2013 The Servo Project Developers.
 yoke-derive 0.8.4
   Copyright © 2020-2024 Unicode, Inc.
-zbus 5.19.0
+zbus 5.19.2
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus 6.8.0
+zbus 6.9.0
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus_macros 5.19.0
+zbus_macros 5.19.2
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus_macros 6.8.0
+zbus_macros 6.9.0
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zbus_names 4.3.5
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
