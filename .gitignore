@@ -1,19 +1,5 @@
-/target/
-# checksums and results of tests with real games
-/_local/
-*.keys
-*.nsp
-*.nsz
-*.xci
-*.xcz
-*.nca
-*.ncz
-*.nup
-*.nx
-*.tik
-*.cert
-.claude/
-.superpowers/
-# made by mac/prepare.sh
-/mac/build/
-/mac/Cartlift.xcodeproj/
+# Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+#
+# Replacement code:
+
+# Hello World!

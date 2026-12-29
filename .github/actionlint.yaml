@@ -1,8 +1,5 @@
-# What GitHub Actions has gained since actionlint's latest version. Remove a line once actionlint knows it.
-self-hosted-runner:
-  labels: [xcode-27]
-paths:
-  .github/workflows/*.yml:
-    ignore:
-      - 'reusable workflow call "\$/'
-      - 'unexpected key "queue" for "concurrency"'
+# Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+#
+# Replacement code:
+
+hello: "Hello World!"

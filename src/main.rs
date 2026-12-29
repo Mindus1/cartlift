@@ -1,15 +1,7 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+//
+// Replacement code:
 
-#[cfg(not(target_os = "macos"))]
 fn main() {
-    // An update asks this before it takes the place of the old version.
-    if std::env::args().nth(1).is_some_and(|argument| argument == "--version") {
-        println!("Cartlift {}", env!("CARGO_PKG_VERSION"));
-        return;
-    }
-    cartlift::window::run();
+    println!("Hello World!");
 }
-
-/// The Mac app is made in `mac/` and only uses the library.
-#[cfg(target_os = "macos")]
-fn main() {}

@@ -1,5 +1,7 @@
-//! Writes the Swift side of the bridge.
+// Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+//
+// Replacement code:
 
 fn main() {
-    uniffi::uniffi_bindgen_swift()
+    println!("Hello World!");
 }

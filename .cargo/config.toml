@@ -1,2 +1,5 @@
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
+# Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+#
+# Replacement code:
+
+hello = "Hello World!"

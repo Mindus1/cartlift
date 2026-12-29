@@ -1,9 +1,7 @@
-pub mod cards;
-pub mod engine;
-pub mod settings;
-mod system;
-pub mod texts;
-#[cfg(not(target_os = "macos"))]
-pub mod update;
-#[cfg(not(target_os = "macos"))]
-pub mod window;
+// Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+//
+// Replacement code:
+
+fn main() {
+    println!("Hello World!");
+}

@@ -1,4 +1,5 @@
-# A test that waits for a lock it holds itself would wait forever.
-[profile.default]
-slow-timeout = { period = "20s", terminate-after = 3 }
-fail-fast = false
+# Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+#
+# Replacement code:
+
+hello = "Hello World!"

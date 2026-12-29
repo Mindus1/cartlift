@@ -1,55 +1,5 @@
-# What a pull request says about itself, checked again whenever it is edited.
-name: Pull request
+# Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+#
+# Replacement code:
 
-on:
-  pull_request:
-    types: [opened, edited, reopened, synchronize]
-
-concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
-permissions: {}
-
-jobs:
-  # Pull requests are squashed into one commit named after their title, and the changelog and the next version number
-  # come from those names (Conventional Commits, see CONTRIBUTING.md).
-  title:
-    name: Pull request title
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    steps:
-      - env:
-          TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          pattern='^(feat|fix|perf|deps|revert|docs|refactor|style|test|build|ci|chore)(\([a-z0-9-]+\))?!?: [^ ]'
-          [[ $TITLE =~ $pattern ]] || { echo "::error::Start the title with its type, such as \"feat: \" or \"fix(player): \". CONTRIBUTING.md lists them."; exit 1; }
-
-  # squashing would carry a co-author over to main
-  credits:
-    name: No AI credits
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      pull-requests: read
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
-        run: |
-          # by the tools' own addresses, so that a person called Claude or Devin isn't taken for one
-          address='(noreply|claude)@anthropic\.com|@openai\.com|@opencode\.ai|@factory\.ai|@(all-hands|openhands)\.dev'
-          address+='|cursoragent@cursor\.com|aider@aider\.chat|amp@ampcode\.com|junie@jetbrains\.com|copilot@github\.com'
-          address+='|noreply@(codebuff|codeium|windsurf|augmentcode)\.com|[+](claude|copilot|codex|cursoragent|junie-agent)@users\.noreply'
-          address+='|(claude|copilot|codex|cursor|devin|gemini|jules|junie|openhands|opencode|aider|factory|codebuff|sweep|coderabbit)[a-z-]*\[bot\]'
-          tool='claude|(github )?copilot|codex|openai|chatgpt|gpt-|gemini|(google )?jules|cursor|devin|aider|windsurf|junie|opencode|openhands|amp|codebuff'
-          line="^[^a-z0-9]*(generated|created|written|made|built|coded|assisted)[ -](with|by|using|via):? *\[?($tool)([^a-z0-9]|$)"
-
-          commits=$(gh api --paginate "$PULL/commits" --jq '.[].commit | .author.name + " <" + .author.email + ">", .committer.email, .message')
-          # asked for instead of taken from the event, so that a repeated run sees the current text; a bot such as
-          # Dependabot quotes other projects' release notes there
-          description=$(gh api "$PULL" --jq 'if .user.type == "Bot" then "" else .body // "" end')
-          if grep -Ei -e "$address" -e "$line" <<< "$commits"$'\n'"$description"; then
-            echo '::error::An AI tool is named as author, co-author or generator (see above). Remove it from the commits and force-push, or from the description. CONTRIBUTING.md says how to turn that off.'
-            exit 1
-          fi
+hello: "Hello World!"

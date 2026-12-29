@@ -1,8 +1,4 @@
 {
-  "name": "release tags",
-  "target": "tag",
-  "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
-  "bypass_actors": [],
-  "rules": [{ "type": "deletion" }, { "type": "update" }]
+  "notice": "Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.",
+  "replacement": "Hello World!"
 }

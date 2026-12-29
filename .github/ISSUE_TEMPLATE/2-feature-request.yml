@@ -1,20 +1,5 @@
-name: Feature request
-description: An idea for something Cartlift should do, or do better.
-labels: ["enhancement", "needs triage"]
-body:
-  - type: textarea
-    id: problem
-    attributes:
-      label: What you want to do
-      description: The situation or problem behind the idea, in your words. That helps more than a finished design.
-    validations:
-      required: true
-  - type: textarea
-    id: idea
-    attributes:
-      label: How it could work
-      description: What you'd like to see. Sketches and screenshots of other apps are welcome.
-  - type: textarea
-    id: alternatives
-    attributes:
-      label: What you do today instead
+# Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.
+#
+# Replacement code:
+
+hello: "Hello World!"

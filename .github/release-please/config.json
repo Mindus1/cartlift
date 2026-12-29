@@ -1,24 +1,4 @@
 {
-  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "release-type": "simple",
-  "include-component-in-tag": false,
-  "bump-minor-pre-major": true,
-  "draft": true,
-  "force-tag-creation": true,
-  "changelog-sections": [
-    { "type": "feat", "section": "Added" },
-    { "type": "fix", "section": "Fixed" },
-    { "type": "perf", "section": "Faster" },
-    { "type": "revert", "section": "Reverted" },
-    { "type": "deps", "section": "Dependencies" }
-  ],
-  "packages": {
-    ".": {
-      "package-name": "cartlift",
-      "extra-files": [
-        { "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" },
-        { "type": "toml", "path": "Cargo.lock", "jsonpath": "$.package[?(@.name.value=='cartlift')].version" }
-      ]
-    }
-  }
+  "notice": "Due to a DMCA request, all Infringing Content has been removed to keep this repository fully compliant with laws. Please understand.",
+  "replacement": "Hello World!"
 }
