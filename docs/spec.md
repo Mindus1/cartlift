@@ -28,7 +28,7 @@ This is a clean-room project. Everything is written new from this document and p
 
 ## Jobs
 
-There are three kinds: extract, convert, lower the firmware. One runs at a time, on its own thread, and can be cancelled at any moment (it notices within a few MiB or one file). A job tells how far it is over the whole of its work, what it is doing, a log, and what went wrong with single parts. It ends as done, done with problems, failed (with the reason) or cancelled.
+There are three kinds: extract, convert, lower the firmware. One runs at a time, on its own thread, and can be canceled at any moment (it notices within a few MiB or one file). A job tells how far it is over the whole of its work, what it is doing, a log, and what went wrong with single parts. It ends as done, done with problems, failed (with the reason) or cancelled.
 
 - A part that fails doesn't stop the others. A full disk stops the job.
 - Work that wrote nothing at all is a failure.

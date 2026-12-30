@@ -136,8 +136,8 @@ pub const TEXTS: Texts = Texts {
         if count == 1 { "Done, but there was 1 problem".into() } else { format!("Done, but there were {count} problems") }
     },
     failed: |reason| format!("That didn't work. {reason}"),
-    cancelled: "Cancelled",
-    cancelled_extract: "Cancelled. Files that were already extracted are still in the folder.",
+    cancelled: "Canceled",
+    cancelled_extract: "Canceled. Files that were already extracted are still in the folder.",
     more_problems: |count| format!("{count} more in the log"),
     open_folder: "Open folder",
     close: "Close",

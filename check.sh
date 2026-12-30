@@ -24,6 +24,13 @@ case ${1:-all} in
     ;;
   all)
     cargo fmt --check
+    # The design system and handbook of all apps, as it is now. On Windows python3 can be a placeholder that only opens the store.
+    for python in python3 python; do "$python" -c "" 2> /dev/null && break; done
+    if follows=$(curl -fsSL --max-time 20 https://raw.githubusercontent.com/Mindus1/furemu/main/tools/follows.py); then
+      "$python" - <<< "$follows"
+    else
+      echo "Furēmu can't be reached, so nobody compared the app with it."
+    fi
     code
     if command -v shellcheck > /dev/null; then
       git ls-files -z '*.sh' '.githooks/*' | xargs -0 shellcheck

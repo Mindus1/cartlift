@@ -30,8 +30,8 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, TitleBar, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyView, App, Bounds, Context, Div, Entity, ExternalPaths, FocusHandle, Image, ImageFormat, KeyBinding, Pixels, SharedString, Size,
-    Window, WindowBounds, WindowOptions, div, img, px, size,
+    AnyView, App, Bounds, Context, Div, Entity, ExternalPaths, FocusHandle, Image, ImageFormat, KeyBinding, Overflow, Pixels, SharedString,
+    Size, Window, WindowBounds, WindowOptions, div, img, px, size,
 };
 use job_bar::JobBar;
 use note::Note;
@@ -394,25 +394,31 @@ impl Shell {
 
     fn sidebar(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let texts = self.session.read(cx).texts();
+        let row = |page: Page, id: &'static str, label: &'static str, icon: IconName| {
+            let mut row = SidebarMenuItem::new(label).id(id).icon(icon).active(self.page == page);
+            // The kit clips a row, and with it the ring of the focus around it. The words in it are cut off by themselves.
+            row.style().overflow.x = Some(Overflow::Visible);
+            row.on_click(cx.listener(move |this, _, _, cx| this.show(page, cx)))
+        };
         let item = |page: Page, id: &'static str, label: &'static str, icon: IconName, key: &str| {
-            let item = SidebarMenuItem::new(label).id(id).icon(icon).active(self.page == page);
             let key = SharedString::from(texts.with_ctrl(key));
-            item.suffix(move |_, _| names_key(key.clone())).on_click(cx.listener(move |this, _, _, cx| this.show(page, cx)))
+            row(page, id, label, icon).suffix(move |_, _| names_key(key.clone()))
         };
         let mut pages = SidebarMenu::new()
             .child(item(Page::Extract, "page-extract", texts.extract, IconName::PackageOpen, "1"))
             .child(item(Page::Convert, "page-convert", texts.convert, IconName::ArrowLeftRight, "2"))
             .child(item(Page::Firmware, "page-firmware", texts.firmware, IconName::Cpu, "3"));
         if cfg!(debug_assertions) {
-            let gallery = SidebarMenuItem::new("Parts").id("page-gallery").icon(IconName::Shapes).active(self.page == Page::Gallery);
-            pages = pages.child(gallery.on_click(cx.listener(|this, _, _, cx| this.show(Page::Gallery, cx))));
+            pages = pages.child(row(Page::Gallery, "page-gallery", "Parts", IconName::Shapes));
         }
         let settings = SidebarMenu::new().child(item(Page::Settings, "page-settings", texts.settings, IconName::Settings, ","));
         let settings = settings.render("settings-menu", window, cx).into_any_element();
-        Sidebar::new("sidebar")
+        // Not in the list that the kit has between the two, which would cut off the ring at its sides. A few pages needn't scroll.
+        let pages = v_flex().w_full().child(pages.render("pages-menu", window, cx));
+        Sidebar::<SidebarMenu>::new("sidebar")
             .collapsible(false)
             .w(SIDEBAR)
-            .child(pages)
+            .header(pages)
             .footer(v_flex().w_full().gap_2().child(self.updater.clone()).child(settings))
     }
 
