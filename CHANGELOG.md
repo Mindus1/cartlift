@@ -2,6 +2,27 @@
 
 Written for the people who use Cartlift. Since 0.1.3 it is made from the titles of the pull requests; the releases on GitHub say more.
 
+## [0.2.0](https://github.com/Mindus1/cartlift/compare/v0.1.3...v0.2.0) (2026-12-30)
+
+
+### Added
+
+* undo, shortcuts and larger text, in a calmer window ([#24](https://github.com/Mindus1/cartlift/issues/24)) ([b64996d](https://github.com/Mindus1/cartlift/commit/b64996d40f657bc8bfc7d646ec284deeb3889963))
+
+
+### Fixed
+
+* no library with a known weakness is in the app on Linux ([f4b9e0f](https://github.com/Mindus1/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
+* on Linux, another program can no longer cut Cartlift off from the desktop ([f337463](https://github.com/Mindus1/cartlift/commit/f3374630d3d3c5d1e10d752b245ea8fa8b32acc0))
+* what is under the pointer no longer looks chosen, and large text has room ([f4b9e0f](https://github.com/Mindus1/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
+* with the keyboard one sees where one is in the sidebar ([#27](https://github.com/Mindus1/cartlift/issues/27)) ([b583bd8](https://github.com/Mindus1/cartlift/commit/b583bd850b76e175daf59899fca20c97572c530b))
+
+
+### Dependencies
+
+* bump sha2 from 0.10.9 to 0.11.3 ([#20](https://github.com/Mindus1/cartlift/issues/20)) ([dac6122](https://github.com/Mindus1/cartlift/commit/dac612287f3c27d59e0b75109637215e4d32ede4))
+* bump windows-sys from 0.61.2 to 0.101.0 ([#21](https://github.com/Mindus1/cartlift/issues/21)) ([1f6ede5](https://github.com/Mindus1/cartlift/commit/1f6ede5556be2f7669869a2259e87c6bbae96d1a))
+
 ## 0.1.3
 
 A small release that makes Cartlift easier to install. The app itself works the same as in 0.1.2.
