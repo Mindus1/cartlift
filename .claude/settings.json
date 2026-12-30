@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "curl -fsSL --retry 2 --max-time 20 https://raw.githubusercontent.com/Mindus1/furemu/main/RULES.md",
+            "command": "curl -fsSL --retry 2 --max-time 20 https://raw.githubusercontent.com/Mindus1/furemu/main/RULES.md || echo 'The rules that all apps share could not be loaded. Before anything else, load them with: curl -fsSL https://raw.githubusercontent.com/Mindus1/furemu/main/RULES.md - and if that fails too, say so to the user instead of working without them.'",
             "timeout": 60
           }
         ]
