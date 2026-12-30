@@ -128,6 +128,9 @@ final class AppTests: XCTestCase {
         try start(files: ["Paper Lanterns [base].nsp"])
         go(to: "2")
         app.radioButtons["NSZ"].click()
+        // The highest level, or a fast Mac is done before it is stopped.
+        XCTAssert(app.sliders["level"].waitForExistence(timeout: 5))
+        app.sliders["level"].adjust(toNormalizedSliderPosition: 1)
         let start = button("start")
         XCTAssert(start.wait(for: \.isEnabled, toEqual: true, timeout: 20))
         start.click()

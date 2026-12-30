@@ -45,6 +45,9 @@ jobs:
           code=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- . ':!*.md' ':!docs' ':!.github/ISSUE_TEMPLATE' ':!.github/rulesets'; then code=false; fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+      - name: Follow Furēmu
+        # The design system and handbook of all apps, as it is now and not as it was once, so this isn't pinned.
+        run: curl -fsSL --retry 3 https://raw.githubusercontent.com/Mindus1/furemu/main/tools/follows.py | python3 -
       - name: Install Rust as rust-toolchain.toml says
         run: rustup show active-toolchain || rustup toolchain install
       - name: Format

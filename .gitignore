@@ -12,7 +12,8 @@
 *.nx
 *.tik
 *.cert
-.claude/
+.claude/*
+!.claude/settings.json
 .superpowers/
 # made by mac/prepare.sh
 /mac/build/
