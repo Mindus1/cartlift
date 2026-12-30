@@ -70,7 +70,7 @@ impl App {
     }
 
     fn go_to(&self, page: &'static str, cx: &mut TestAppContext) {
-        let menu = if page == "page-settings" { "settings-menu" } else { "0" };
+        let menu = if page == "page-settings" { "settings-menu" } else { "pages-menu" };
         let item = ElementId::NamedChild(ElementId::from(page).into(), menu.into());
         self.click(item, cx);
     }
