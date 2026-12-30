@@ -3,32 +3,61 @@
   <channel>
     <title>Cartlift</title>
     <item>
-      <title>Cartlift 0.1.3</title>
-      <link>https://github.com/Mindus1/cartlift/releases/tag/v0.1.3</link>
-      <pubDate>Thu, 24 Dec 2026 03:51:39 +0000</pubDate>
-      <sparkle:version>0.1.3</sparkle:version>
-      <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+      <title>Cartlift 0.2.0</title>
+      <link>https://github.com/Mindus1/cartlift/releases/tag/v0.2.0</link>
+      <pubDate>Wed, 30 Dec 2026 02:35:10 +0000</pubDate>
+      <sparkle:version>0.2.0</sparkle:version>
+      <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <description sparkle:format="markdown"><![CDATA[
-A small release that makes Cartlift easier to install. The app itself works the same as in 0.1.2.
+## [0.2.0](https://github.com/Mindus1/cartlift/compare/v0.1.3...v0.2.0) (2026-12-30)
 
-### An installer for Windows
+Cartlift for Windows and Linux looks calmer and forgives more. On the Mac everything works as before.
 
-- Run `Cartlift-v0.1.3-windows-x64-setup.exe`, and Cartlift is in your start menu. It speaks the same five languages as the app and needs no administrator.
-- Cartlift still updates itself with one click.
-- If you uninstall it, your settings stay, and so do files that you put into its folder.
-- The installer isn't signed, so Windows may warn you when you start it.
+### Undo
 
-You don't have to change anything: the ZIP file is still there, and the Cartlift you have updates itself as before. If you want to switch, run the installer and delete your old `Cartlift.exe`. If your key files are beside it, leave them there. Cartlift remembers where they are.
+- If you remove a file from the list, or all of them, a line at the bottom offers **Undo** for a few seconds. Ctrl+Z does the same. Files that you added in the meantime stay.
 
-### A package for Arch Linux
+### With the keyboard
 
-- Download `cartlift-0.1.3-1-x86_64.pkg.tar.zst` and install it with `sudo pacman -U <file>`. Cartlift is then in your menu, and in the terminal as `cartlift`.
-- This package doesn't update itself. Cartlift tells you when there is a newer version, and you install that one with pacman.
+- Ctrl+O chooses files, Ctrl+1, 2 and 3 open the pages, and Ctrl+comma opens the settings. The tooltips name these keys.
+- When you move with Tab and the arrow keys, you can always see where you are.
+
+### Easier to read
+
+- Cartlift follows the text size that you have set in Windows.
+- The colors are new, in light and dark, and all pages are built the same way.
+- A button that can't be pressed says why.
+- You can switch off animations in the settings. At first Cartlift does what your system does.
+
+### Safer on Linux
+
+- A library that Cartlift uses to talk to the desktop had weaknesses. Another program on the same computer could cut Cartlift off from the desktop or make it use up the memory. If you use Cartlift on Linux, please update.
+
+The window is at least 880 pixels wide now, instead of 760. Your settings stay as they are, and Cartlift updates itself with one click. The package for Arch Linux is updated with pacman, as before.
 
 Lowering the firmware still hasn't been tried on a real console.
+
+
+### Added
+
+* undo, shortcuts and larger text, in a calmer window ([#24](https://github.com/Mindus1/cartlift/issues/24)) ([b64996d](https://github.com/Mindus1/cartlift/commit/b64996d40f657bc8bfc7d646ec284deeb3889963))
+
+
+### Fixed
+
+* no library with a known weakness is in the app on Linux ([f4b9e0f](https://github.com/Mindus1/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
+* on Linux, another program can no longer cut Cartlift off from the desktop ([f337463](https://github.com/Mindus1/cartlift/commit/f3374630d3d3c5d1e10d752b245ea8fa8b32acc0))
+* what is under the pointer no longer looks chosen, and large text has room ([f4b9e0f](https://github.com/Mindus1/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
+* with the keyboard one sees where one is in the sidebar ([#27](https://github.com/Mindus1/cartlift/issues/27)) ([b583bd8](https://github.com/Mindus1/cartlift/commit/b583bd850b76e175daf59899fca20c97572c530b))
+
+
+### Dependencies
+
+* bump sha2 from 0.10.9 to 0.11.3 ([#20](https://github.com/Mindus1/cartlift/issues/20)) ([dac6122](https://github.com/Mindus1/cartlift/commit/dac612287f3c27d59e0b75109637215e4d32ede4))
+* bump windows-sys from 0.61.2 to 0.101.0 ([#21](https://github.com/Mindus1/cartlift/issues/21)) ([1f6ede5](https://github.com/Mindus1/cartlift/commit/1f6ede5556be2f7669869a2259e87c6bbae96d1a))
 ]]></description>
-      <enclosure url="https://github.com/Mindus1/cartlift/releases/download/v0.1.3/Cartlift-v0.1.3-macos-universal.dmg" length="11437374" type="application/octet-stream" sparkle:edSignature="fs4JMkIs2xjdV4xhM/ZY2e6ES36qcQn67ViFToZ5+NsK2OzkNe7SdpLJnc2VkWSl1zc9zz8yq8sLuY9IKy9iBQ=="/>
+      <enclosure url="https://github.com/Mindus1/cartlift/releases/download/v0.2.0/Cartlift-v0.2.0-macos-universal.dmg" length="11465129" type="application/octet-stream" sparkle:edSignature="Cukh0pzS6p1UWzZXwoeIk6DqU3UUEV96HnWOw3ko58XpGlmFb2/yuyZ0VHkciwELBHeqntqmQMaruKrCz9+kCg=="/>
     </item>
   </channel>
 </rss>
