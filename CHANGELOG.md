@@ -2,6 +2,13 @@
 
 Written for the people who use Cartlift. Since 0.1.3 it is made from the titles of the pull requests; the releases on GitHub say more.
 
+## [0.2.1](https://github.com/Mindus1/cartlift/compare/v0.2.0...v0.2.1) (2026-12-30)
+
+
+### Dependencies
+
+* update rsa to 0.10, which fixes a known weakness ([#29](https://github.com/Mindus1/cartlift/issues/29)) ([3b9e7eb](https://github.com/Mindus1/cartlift/commit/3b9e7eba0dc3227e74dce736a0f488af8cd6a282))
+
 ## [0.2.0](https://github.com/Mindus1/cartlift/compare/v0.1.3...v0.2.0) (2026-12-30)
 
 
