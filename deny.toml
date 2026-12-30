@@ -9,9 +9,6 @@ targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
 yanked = "deny"
 # A crate that nobody looks after is only a problem if we chose it ourselves.
 unmaintained = "workspace"
-ignore = [
-  { id = "RUSTSEC-2023-0071", reason = "rsa, through libhac: needs somebody who can time many answers. Cartlift works on the user's own files and answers nobody. There is no fixed version." },
-]
 
 [licenses]
 # THIRD-PARTY.md has their texts. A new license here needs its text there.
@@ -50,4 +47,4 @@ wildcards = "allow"
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/fab918/nxformat"]
+allow-git = ["https://github.com/fab918/nxformat", "https://github.com/Mindus1/libhac"]
