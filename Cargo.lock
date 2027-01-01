@@ -1075,7 +1075,7 @@ dependencies = [
  "gpui-kit",
  "libc",
  "libhac",
- "lz4_flex",
+ "lz4_flex 1.0.0",
  "miniz_oxide 0.9.1",
  "nxformat-packer",
  "objc2-foundation 0.3.2",
@@ -4397,7 +4397,7 @@ source = "git+https://github.com/ferrichrome/libhac?rev=95615a3288962633c3a36b08
 dependencies = [
  "aes",
  "hex",
- "lz4_flex",
+ "lz4_flex 0.14.2",
  "rsa",
  "sha2 0.11.3",
  "thiserror 2.0.21",
@@ -4536,6 +4536,12 @@ name = "lz4_flex"
 version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+
+[[package]]
+name = "lz4_flex"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd299669dda1653203f6964918007a601ac97198f71d3db01c6037f32f0c15db"
 dependencies = [
  "twox-hash",
 ]
@@ -7565,7 +7571,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -8905,7 +8911,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
