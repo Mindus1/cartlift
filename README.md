@@ -34,7 +34,7 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
 > Cartlift is meant for games that you own, with the keys of your own console. It comes without keys or games.
 
 > [!NOTE]
-> Cartlift was built entirely with AI. A person had the idea and set the direction, and AI wrote the code and its tests, the translations and this page. It has been checked thoroughly, but it can still have mistakes, so please keep a copy of the files you love. You use Cartlift at your own risk.
+> Cartlift was built entirely with AI. The idea and the direction are human, and AI wrote the code and its tests, the translations and this page. It has been checked thoroughly, but it can still have mistakes, so please keep a copy of the files you love. You use Cartlift at your own risk.
 
 ## Getting started
 

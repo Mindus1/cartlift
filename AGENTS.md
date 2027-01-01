@@ -2,7 +2,7 @@
 
 Cartlift is a desktop app for Windows, macOS and Linux that extracts and converts Nintendo Switch game packages and lowers the firmware they need. It is written in Rust, with GPUI Kit on Windows and Linux and SwiftUI on macOS. What it does is in `docs/spec.md`; read it first.
 
-**Before anything else, read the rules that all of Mindus' apps share, as they are now:**
+**Before anything else, read the rules that all of Ferrichrome's apps share, as they are now:**
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ferrichrome/furemu/main/RULES.md
