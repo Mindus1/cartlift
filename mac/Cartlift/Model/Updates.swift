@@ -11,6 +11,7 @@ final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     override init() {
         super.init()
+        Self.takeOver()
         // Tests don't want to be asked about updates, and without a key there are none.
         #if DEBUG
         let isTest = ProcessInfo.processInfo.environment["CARTLIFT_SETTINGS"] != nil
@@ -21,6 +22,14 @@ final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
         let starts = !isTest && Data(base64Encoded: key)?.count == 32
         controller = SPUStandardUpdaterController(startingUpdater: starts, updaterDelegate: self, userDriverDelegate: nil)
         controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheck)
+    }
+
+    /// Up to 0.2.1 the app had another ID. macOS keeps under it what Sparkle remembers, also that somebody wants no updates.
+    private static func takeOver() {
+        let before = "io.github.mindus1.cartlift"
+        guard let remembered = UserDefaults.standard.persistentDomain(forName: before) else { return }
+        for (key, value) in remembered { UserDefaults.standard.set(value, forKey: key) }
+        UserDefaults.standard.removePersistentDomain(forName: before)
     }
 
     var isAutomatic: Bool {

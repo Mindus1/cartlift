@@ -207,7 +207,7 @@ impl Render for Updater {
         let texts = self.session.read(cx).texts();
         let Some(version) = self.available(cx) else { return div().into_any_element() };
         let version = version.to_string();
-        let page = format!("https://github.com/Mindus1/cartlift/releases/tag/v{version}");
+        let page = format!("https://github.com/ferrichrome/cartlift/releases/tag/v{version}");
         let trouble = match &self.state {
             State::Failed(trouble) => Some(trouble_text(trouble, texts)),
             _ => self.program.is_none().then(|| texts.updates_no_access.to_owned()),

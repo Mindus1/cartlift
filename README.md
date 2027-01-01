@@ -8,14 +8,14 @@
 
 For Windows, macOS and Linux, without a command line. Your keys and games never leave your computer.
 
-[![Checks](https://github.com/Mindus1/cartlift/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/Mindus1/cartlift/actions/workflows/release.yml)
+[![Checks](https://github.com/ferrichrome/cartlift/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ferrichrome/cartlift/actions/workflows/release.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
 ![macOS 15 and newer](https://img.shields.io/badge/macOS-15%2B-2857C9)
 ![Linux x64](https://img.shields.io/badge/Linux-x64-2857C9)
 ![Rust](https://img.shields.io/badge/Rust-1.100-2857C9)
 [![MIT License](https://img.shields.io/badge/License-MIT-2857C9)](LICENSE)
 
-[Download](https://github.com/Mindus1/cartlift/releases/latest) · [Getting started](#getting-started) · [Build it yourself](#build-it-yourself)
+[Download](https://github.com/ferrichrome/cartlift/releases/latest) · [Getting started](#getting-started) · [Build it yourself](#build-it-yourself)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/extract-dark.png">
@@ -38,7 +38,7 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
 
 ## Getting started
 
-1. Download the file for your system from the [latest release](https://github.com/Mindus1/cartlift/releases/latest).
+1. Download the file for your system from the [latest release](https://github.com/ferrichrome/cartlift/releases/latest).
    - **Windows** 10 or 11, 64-bit: run the installer (`-setup.exe`), which needs no administrator, or unpack the ZIP file and start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
    - **macOS** 15 or newer, Apple or Intel: open the disk image and drag Cartlift to your applications. See [the first start on a Mac](#the-first-start-on-a-mac).
    - **Linux**, 64-bit PC: allow the AppImage to run (in its properties, or with `chmod +x`) and start it. It runs on Ubuntu 22.04, Debian 12 and anything newer.
@@ -75,7 +75,7 @@ brew install --cask mindus1/cartlift/cartlift
 From 0.1.2 on, GitHub keeps a signed record of how each file of a release was built. With the [GitHub CLI](https://cli.github.com):
 
 ```
-gh attestation verify <file> --repo Mindus1/cartlift
+gh attestation verify <file> --repo ferrichrome/cartlift
 ```
 
 </details>

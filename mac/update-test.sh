@@ -8,6 +8,9 @@ OPENSSL=${OPENSSL:-$(brew --prefix openssl@3)/bin/openssl}
 export OPENSSL
 work=$(mktemp -d)
 app=/Applications/Cartlift.app
+# Up to 0.2.1 the app had another ID, so here the one that updates itself has that.
+id=io.github.ferrichrome.cartlift
+id_before=io.github.mindus1.cartlift
 [ ! -e "$app" ] || { echo "$app is there already, and this test would replace it." >&2; exit 1; }
 server=
 cleanup() {
@@ -34,6 +37,7 @@ for version in 0.0.1 0.0.2; do
   set_value SUAutomaticallyUpdate bool true
   set_value NSAppTransportSecurity dict ""
   /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist"
+  [ "$version" != 0.0.1 ] || set_value CFBundleIdentifier string "$id_before"
   codesign --force --sign - "$work/$version/Cartlift.app"
 done
 hdiutil detach -quiet "$work/mounted"
@@ -52,7 +56,7 @@ quit() {
 }
 run_and_quit() {
   # As if the last check was long ago.
-  defaults delete io.github.mindus1.cartlift SULastCheckTime 2> /dev/null || true
+  defaults delete "$id_before" SULastCheckTime 2> /dev/null || true
   local before
   before=$(grep -c "GET /Cartlift.dmg" "$work/server.log" || true)
   open "$app"
@@ -70,7 +74,7 @@ ditto "$work/0.0.1/Cartlift.app" "$app"
 cp "$work/web/Cartlift.dmg" "$work/good.dmg"
 printf 'x' | dd of="$work/web/Cartlift.dmg" bs=1 seek=100000 conv=notrunc 2> /dev/null
 # Sparkle doesn't look for updates when an app is started for the first time.
-defaults delete io.github.mindus1.cartlift 2> /dev/null || true
+defaults delete "$id_before" 2> /dev/null || true
 open "$app"
 sleep 5
 quit
@@ -83,7 +87,12 @@ run_and_quit
 cat "$work/server.log"
 [ "$(installed)" = 0.0.2 ] || { echo "It is still $(installed)." >&2; exit 1; }
 codesign --verify --deep --strict "$app"
+[ "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" = "$id" ]
+# Somebody who wants no updates gets none under the new ID either.
+defaults delete "$id" 2> /dev/null || true
+defaults write "$id_before" SUEnableAutomaticChecks -bool false
 open "$app"
 sleep 5
 pgrep -x Cartlift > /dev/null || { echo "The new version doesn't start." >&2; exit 1; }
+[ "$(defaults read "$id" SUEnableAutomaticChecks)" = 0 ] || { echo "It forgot what was set before." >&2; exit 1; }
 echo "Updated from 0.0.1 to 0.0.2."

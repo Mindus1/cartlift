@@ -6,7 +6,7 @@ pkgver=${_version/-/}
 pkgrel=1
 pkgdesc='Extracts and converts Nintendo Switch game packages'
 arch=(x86_64)
-url=https://github.com/Mindus1/cartlift
+url=https://github.com/ferrichrome/cartlift
 license=(MIT)
 # Wayland, Vulkan and the portal are only looked for while it runs, so namcap doesn't see them.
 depends=(fontconfig glibc hicolor-icon-theme libgcc libxcb libxkbcommon libxkbcommon-x11 vulkan-driver vulkan-icd-loader wayland
@@ -30,7 +30,7 @@ build() {
 
 package() {
   cd "$pkgname-$_version"
-  local id=io.github.mindus1.cartlift
+  local id=io.github.ferrichrome.cartlift
   install -Dm755 target/release/Cartlift "$pkgdir/usr/bin/cartlift"
   install -Dm644 "linux/$id.desktop" -t "$pkgdir/usr/share/applications/"
   sed -i 's/^Exec=.*/Exec=cartlift/' "$pkgdir/usr/share/applications/$id.desktop"

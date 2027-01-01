@@ -1,6 +1,6 @@
 # Cartlift for Homebrew
 
-[Cartlift](https://github.com/Mindus1/cartlift) takes Nintendo Switch game packages apart, converts them, and makes copies for older firmware. This is its Homebrew tap for macOS 15 and newer.
+[Cartlift](https://github.com/ferrichrome/cartlift) takes Nintendo Switch game packages apart, converts them, and makes copies for older firmware. This is its Homebrew tap for macOS 15 and newer.
 
 ```
 brew install --cask mindus1/cartlift/cartlift
@@ -14,4 +14,4 @@ To remove it with its settings:
 brew uninstall --cask --zap cartlift
 ```
 
-A workflow writes the cask after each release from [mac/homebrew/cartlift.rb](https://github.com/Mindus1/cartlift/blob/main/mac/homebrew/cartlift.rb). Please report problems [there](https://github.com/Mindus1/cartlift/issues), too.
+A workflow writes the cask after each release from [mac/homebrew/cartlift.rb](https://github.com/ferrichrome/cartlift/blob/main/mac/homebrew/cartlift.rb). Please report problems [there](https://github.com/ferrichrome/cartlift/issues), too.

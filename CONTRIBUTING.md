@@ -1,6 +1,6 @@
 # Contributing
 
-- **Something doesn't work, or you have an idea:** [open an issue](https://github.com/Mindus1/cartlift/issues/new/choose).
+- **Something doesn't work, or you have an idea:** [open an issue](https://github.com/ferrichrome/cartlift/issues/new/choose).
 - **A security problem:** report it privately, see [SECURITY.md](SECURITY.md).
 - **Games and keys** are never part of an issue, a pull request, a test or a picture. Not as files, not as links, not as names.
 - **A larger change:** open an issue first, so the direction is clear before you put work into it.

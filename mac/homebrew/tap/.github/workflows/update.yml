@@ -23,7 +23,7 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          FROM: Mindus1/cartlift
+          FROM: ferrichrome/cartlift
         run: |
           tag=$(gh api "repos/$FROM/releases/latest" --jq .tag_name)
           version=${tag#v}
