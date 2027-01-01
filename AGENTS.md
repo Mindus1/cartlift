@@ -5,10 +5,10 @@ Cartlift is a desktop app for Windows, macOS and Linux that extracts and convert
 **Before anything else, read the rules that all of Mindus' apps share, as they are now:**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Mindus1/furemu/main/RULES.md
+curl -fsSL https://raw.githubusercontent.com/ferrichrome/furemu/main/RULES.md
 ```
 
-They are the short version of [Furēmu](https://github.com/Mindus1/furemu): design, code, tests, repository, releases. They change, so they come from GitHub each time, never from memory, a copy or a checkout on this computer. Claude Code loads them by itself when a session starts (`.claude/settings.json`). Every other agent runs the command, and so does a subagent that doesn't have them. A check compares each pull request with them.
+They are the short version of [Furēmu](https://github.com/ferrichrome/furemu): design, code, tests, repository, releases. They change, so they come from GitHub each time, never from memory, a copy or a checkout on this computer. Claude Code loads them by itself when a session starts (`.claude/settings.json`). Every other agent runs the command, and so does a subagent that doesn't have them. A check compares each pull request with them.
 
 This file has only what is Cartlift's own. Where the two differ, this one counts.
 

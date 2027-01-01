@@ -49,7 +49,7 @@ jobs:
         # The design system and handbook of all apps, as it is now and not as it was once, so this isn't pinned.
         # Not through a pipe, or a download that fails would look like an app that follows.
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/follows.py" https://raw.githubusercontent.com/Mindus1/furemu/main/tools/follows.py
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/follows.py" https://raw.githubusercontent.com/ferrichrome/furemu/main/tools/follows.py
           python3 "$RUNNER_TEMP/follows.py"
       - name: Install Rust as rust-toolchain.toml says
         run: rustup show active-toolchain || rustup toolchain install

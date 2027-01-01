@@ -42,8 +42,7 @@ $work = New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) "cart
 try {
   $before, $chosen = "$work\setup.exe", "$work\My programs\Cartlift"
   $ProgressPreference = 'SilentlyContinue'
-  # From the address that 0.2.1 itself asks for updates, so this also finds out if GitHub no longer sends it on.
-  Invoke-WebRequest 'https://github.com/Mindus1/cartlift/releases/download/v0.2.1/Cartlift-v0.2.1-windows-x64-setup.exe' -OutFile $before
+  Invoke-WebRequest 'https://github.com/ferrichrome/cartlift/releases/download/v0.2.1/Cartlift-v0.2.1-windows-x64-setup.exe' -OutFile $before
   if ((Get-FileHash $before).Hash -ne 'ca3349f9a5c01db5d24c76328da7141738b3b0c6db6988a4a740e86231e2ad70') { throw 'This is not the installer of 0.2.1' }
   $code = Invoke-Silently $before "/DIR=`"$chosen`""
   if ($code -ne 0 -or -not (Test-Path $entryBefore)) { throw "The installer of 0.2.1 ended with $code" }

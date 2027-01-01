@@ -23,7 +23,7 @@ Cartlift is a clean-room project. Everything in it is written from [docs/spec.md
 git config core.hooksPath .githooks
 ```
 
-Cartlift follows [Furēmu](https://github.com/Mindus1/furemu), the design system and handbook it shares with its siblings, as it is on GitHub now. [Its rules in short](https://github.com/Mindus1/furemu/blob/main/RULES.md) are worth reading first, for people and for agents. A check in every pull request compares the two and says how to take over what has changed.
+Cartlift follows [Furēmu](https://github.com/ferrichrome/furemu), the design system and handbook it shares with its siblings, as it is on GitHub now. [Its rules in short](https://github.com/ferrichrome/furemu/blob/main/RULES.md) are worth reading first, for people and for agents. A check in every pull request compares the two and says how to take over what has changed.
 
 ## Pull requests
 
