@@ -4393,7 +4393,7 @@ dependencies = [
 [[package]]
 name = "libhac"
 version = "0.1.3"
-source = "git+https://github.com/Mindus1/libhac?rev=95615a3288962633c3a36b081872426dc5758376#95615a3288962633c3a36b081872426dc5758376"
+source = "git+https://github.com/ferrichrome/libhac?rev=95615a3288962633c3a36b081872426dc5758376#95615a3288962633c3a36b081872426dc5758376"
 dependencies = [
  "aes",
  "hex",

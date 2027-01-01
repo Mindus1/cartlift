@@ -47,4 +47,4 @@ wildcards = "allow"
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/fab918/nxformat", "https://github.com/Mindus1/libhac"]
+allow-git = ["https://github.com/fab918/nxformat", "https://github.com/ferrichrome/libhac"]

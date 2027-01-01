@@ -96,7 +96,7 @@ A test version of 0.1.2, for people who want to try the Mac app, the Linux versi
 ### New on the Mac
 
 - Cartlift is now a Mac app for macOS 15 and newer, on Apple and Intel processors. It has everything that the Windows version has.
-- macOS refuses to open it until you allow it once. [How that works](https://github.com/ferrichrome/cartlift/tree/dev#the-first-start-on-a-mac).
+- macOS refuses to open it until you allow it once. [How that works](https://github.com/ferrichrome/cartlift#the-first-start-on-a-mac).
 
 ### New on Linux
 
