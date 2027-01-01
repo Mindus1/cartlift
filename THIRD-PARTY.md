@@ -740,9 +740,9 @@ This list is for the builds for Windows, Linux and macOS. A check finds a librar
 | zocket | 0.3.0 | MIT |
 | zoter | 0.3.1 | MIT |
 | zruntime | 0.3.1 | MIT |
-| zvariant | 5.15.1 | MIT |
+| zvariant | 5.15.2 | MIT |
 | zvariant_derive | 5.15.1 | MIT |
-| zvariant_utils | 4.2.0 | MIT |
+| zvariant_utils | 4.2.1 | MIT |
 
 `option-ext` is used as it is. Its source is at <https://crates.io/crates/option-ext>.
 
@@ -1983,7 +1983,7 @@ zoter 0.3.1
 zruntime 0.3.1
   Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
   Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
-zvariant 5.15.1
+zvariant 5.15.2
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zvariant_derive 5.15.1
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
