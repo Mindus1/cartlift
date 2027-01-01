@@ -72,7 +72,7 @@ brew install --cask ferrichrome/cartlift/cartlift
 <details>
 <summary>Check that a file really comes from this source</summary>
 
-From 0.1.2 on, GitHub keeps a signed record of how each file of a release was built. With the [GitHub CLI](https://cli.github.com):
+From 0.2.2 on, GitHub keeps a signed record of how each file of a release was built. With the [GitHub CLI](https://cli.github.com):
 
 ```
 gh attestation verify <file> --repo ferrichrome/cartlift
