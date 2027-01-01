@@ -2,6 +2,13 @@
 
 Written for the people who use Cartlift. Since 0.1.3 it is made from the titles of the pull requests; the releases on GitHub say more.
 
+## [0.2.2](https://github.com/ferrichrome/cartlift/compare/v0.2.1...v0.2.2) (2027-01-01)
+
+
+### Fixed
+
+* Cartlift looks for updates at its new home ([#31](https://github.com/ferrichrome/cartlift/issues/31)) ([52ebe4d](https://github.com/ferrichrome/cartlift/commit/52ebe4d3378b8dfac1150c1808252fdee663fc74))
+
 ## [0.2.1](https://github.com/ferrichrome/cartlift/compare/v0.2.0...v0.2.1) (2026-12-30)
 
 
