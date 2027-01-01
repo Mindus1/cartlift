@@ -4,7 +4,7 @@
 set -euo pipefail
 version=$1 image=$2 key=$3 notes=$4
 name=$(basename "$image")
-address=${5:-https://github.com/Mindus1/cartlift/releases/download/v$version/$name}
+address=${5:-https://github.com/ferrichrome/cartlift/releases/download/v$version/$name}
 openssl=${OPENSSL:-openssl}
 signature=$("$openssl" pkeyutl -sign -rawin -inkey "$key" -in "$image" | base64 | tr -d '\n')
 size=$(wc -c < "$image" | tr -d ' ')
@@ -17,7 +17,7 @@ cat <<XML
     <title>Cartlift</title>
     <item>
       <title>Cartlift $version</title>
-      <link>https://github.com/Mindus1/cartlift/releases/tag/v$version</link>
+      <link>https://github.com/ferrichrome/cartlift/releases/tag/v$version</link>
       <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
       <sparkle:version>${version/-beta./b}</sparkle:version>
       <sparkle:shortVersionString>$version</sparkle:shortVersionString>

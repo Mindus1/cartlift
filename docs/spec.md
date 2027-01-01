@@ -8,7 +8,7 @@ This document says what the app does and which facts about file formats it needs
 
 This is a clean-room project. Everything is written new from this document and public documentation.
 
-- Look only at this folder, at the public sources named here, and at the source of the libraries that are used (`~/.cargo/registry`). Do not open any other project on this computer except [Furēmu](https://github.com/Mindus1/furemu), which knows nothing about games, and do not search the web or the disk for existing programs that do the same.
+- Look only at this folder, at the public sources named here, and at the source of the libraries that are used (`~/.cargo/registry`). Do not open any other project on this computer except [Furēmu](https://github.com/ferrichrome/furemu), which knows nothing about games, and do not search the web or the disk for existing programs that do the same.
 - Libraries are used as dependencies, not copied from.
 - Texts, comments and documentation are your own words.
 
@@ -136,7 +136,7 @@ On the first start the app looks beside the program and where the table below sa
 
 ## The window
 
-It follows [Furēmu](https://github.com/Mindus1/furemu), the design system of the author's apps: its look, behavior and words. This section says what is Cartlift's own, and the sizes that a test holds up.
+It follows [Furēmu](https://github.com/ferrichrome/furemu), the design system of Ferrichrome's apps: its look, behavior and words. This section says what is Cartlift's own, and the sizes that a test holds up.
 
 980 × 680, at least 880 × 560 (more if the text size of the system is larger). GPUI Kit's title bar with the icon (`assets/title.png`) and the name is one frame with the sidebar, which has Extract, Convert, Firmware, and Settings at the bottom. The page is a sheet that lies on this frame, with a round corner at the top left. At its foot, on every page, is the running or last job.
 

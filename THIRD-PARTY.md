@@ -715,14 +715,14 @@ This list is for the builds for Windows, Linux and macOS. A check finds a librar
 | yazi | 0.2.2 | Apache-2.0 OR MIT |
 | yeslogic-fontconfig-sys | 6.0.2 | MIT |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
-| zbus | 5.19.2 | MIT |
-| zbus | 6.10.0 | MIT |
+| zbus | 5.19.3 | MIT |
+| zbus | 6.12.0 | MIT |
 | zbus-lockstep | 0.5.2 | MIT |
 | zbus-lockstep-macros | 0.5.2 | MIT |
-| zbus_macros | 5.19.2 | MIT |
-| zbus_macros | 6.11.0 | MIT |
+| zbus_macros | 5.19.3 | MIT |
+| zbus_macros | 6.12.0 | MIT |
 | zbus_names | 4.3.5 | MIT |
-| zbus_utils | 6.2.1 | MIT |
+| zbus_utils | 6.3.0 | MIT |
 | zbus_xml | 5.2.1 | MIT |
 | zcheapstr | 1.4.0 | MIT |
 | zed-font-kit | 0.14.1-zed | MIT OR Apache-2.0 |
@@ -735,15 +735,14 @@ This list is for the builds for Windows, Linux and macOS. A check finds a librar
 | zerofrom-derive | 0.1.8 | Unicode-3.0 |
 | zeroize_derive | 1.5.0 | Apache-2.0 OR MIT |
 | zerovec-derive | 0.11.7 | Unicode-3.0 |
-| zgvariant | 2.0.0 | MIT |
-| zgvariant_derive | 2.0.0 | MIT |
-| zocket | 0.2.1 | MIT |
+| zgvariant | 2.1.0 | MIT |
+| zgvariant_derive | 2.1.0 | MIT |
 | zocket | 0.3.0 | MIT |
-| zoter | 0.3.0 | MIT |
+| zoter | 0.3.1 | MIT |
 | zruntime | 0.3.1 | MIT |
-| zvariant | 5.15.1 | MIT |
+| zvariant | 5.15.2 | MIT |
 | zvariant_derive | 5.15.1 | MIT |
-| zvariant_utils | 4.2.0 | MIT |
+| zvariant_utils | 4.2.1 | MIT |
 
 `option-ext` is used as it is. Its source is at <https://crates.io/crates/option-ext>.
 
@@ -1944,17 +1943,17 @@ yeslogic-fontconfig-sys 6.0.2
   Copyright 2013 The Servo Project Developers.
 yoke-derive 0.8.4
   Copyright © 2020-2024 Unicode, Inc.
-zbus 5.19.2
+zbus 5.19.3
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus 6.10.0
+zbus 6.12.0
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus_macros 5.19.2
+zbus_macros 5.19.3
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus_macros 6.11.0
+zbus_macros 6.12.0
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zbus_names 4.3.5
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
-zbus_utils 6.2.1
+zbus_utils 6.3.0
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zbus_xml 5.2.1
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -1973,20 +1972,18 @@ zeroize_derive 1.5.0
   Copyright (c) 2019-2026 The RustCrypto Project Developers
 zerovec-derive 0.11.7
   Copyright © 2020-2024 Unicode, Inc.
-zgvariant 2.0.0
+zgvariant 2.1.0
   Copyright (c) 2026 Zeeshan Ali Khan & zgvariant contributors
-zgvariant_derive 2.0.0
+zgvariant_derive 2.1.0
   Copyright (c) 2026 Zeeshan Ali Khan & zgvariant contributors
-zocket 0.2.1
-  Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
 zocket 0.3.0
   Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
-zoter 0.3.0
+zoter 0.3.1
   Copyright (c) 2026 Zeeshan Ali Khan & zoter contributors
 zruntime 0.3.1
   Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
   Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
-zvariant 5.15.1
+zvariant 5.15.2
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 zvariant_derive 5.15.1
   Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors

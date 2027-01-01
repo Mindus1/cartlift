@@ -24,9 +24,9 @@ cargo run --profile "$profile" --locked -p cartlift-bridge --features bindgen --
 # Betas have a feed of their own. Apple wants "0.1.2b1" where we say "0.1.2-beta.1".
 export CARTLIFT_VERSION=$version CARTLIFT_BUILD=${version/-beta./b}
 if [[ $version == *-* ]]; then
-  export CARTLIFT_FEED=${CARTLIFT_FEED:-https://raw.githubusercontent.com/Mindus1/cartlift/updates/beta/appcast.xml}
+  export CARTLIFT_FEED=${CARTLIFT_FEED:-https://raw.githubusercontent.com/ferrichrome/cartlift/updates/beta/appcast.xml}
 else
-  export CARTLIFT_FEED=${CARTLIFT_FEED:-https://github.com/Mindus1/cartlift/releases/latest/download/appcast.xml}
+  export CARTLIFT_FEED=${CARTLIFT_FEED:-https://github.com/ferrichrome/cartlift/releases/latest/download/appcast.xml}
 fi
 # Sparkle wants the same key in Base64.
 key=$(tr -d '[:space:]' < "${CARTLIFT_KEY_FILE:-../assets/update-key.txt}")

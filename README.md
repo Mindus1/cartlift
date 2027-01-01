@@ -8,14 +8,14 @@
 
 For Windows, macOS and Linux, without a command line. Your keys and games never leave your computer.
 
-[![Checks](https://github.com/Mindus1/cartlift/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/Mindus1/cartlift/actions/workflows/release.yml)
+[![Checks](https://github.com/ferrichrome/cartlift/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ferrichrome/cartlift/actions/workflows/release.yml)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2857C9)
 ![macOS 15 and newer](https://img.shields.io/badge/macOS-15%2B-2857C9)
 ![Linux x64](https://img.shields.io/badge/Linux-x64-2857C9)
 ![Rust](https://img.shields.io/badge/Rust-1.100-2857C9)
 [![MIT License](https://img.shields.io/badge/License-MIT-2857C9)](LICENSE)
 
-[Download](https://github.com/Mindus1/cartlift/releases/latest) · [Getting started](#getting-started) · [Build it yourself](#build-it-yourself)
+[Download](https://github.com/ferrichrome/cartlift/releases/latest) · [Getting started](#getting-started) · [Build it yourself](#build-it-yourself)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/extract-dark.png">
@@ -34,11 +34,11 @@ Cartlift reports damaged files, and reads compressed ones again to compare them.
 > Cartlift is meant for games that you own, with the keys of your own console. It comes without keys or games.
 
 > [!NOTE]
-> Cartlift was built entirely with AI. A person had the idea and set the direction, and AI wrote the code and its tests, the translations and this page. It has been checked thoroughly, but it can still have mistakes, so please keep a copy of the files you love. You use Cartlift at your own risk.
+> Cartlift was built entirely with AI. The idea and the direction are human, and AI wrote the code and its tests, the translations and this page. It has been checked thoroughly, but it can still have mistakes, so please keep a copy of the files you love. You use Cartlift at your own risk.
 
 ## Getting started
 
-1. Download the file for your system from the [latest release](https://github.com/Mindus1/cartlift/releases/latest).
+1. Download the file for your system from the [latest release](https://github.com/ferrichrome/cartlift/releases/latest).
    - **Windows** 10 or 11, 64-bit: run the installer (`-setup.exe`), which needs no administrator, or unpack the ZIP file and start `Cartlift.exe`. The program isn't signed, so Windows may warn you the first time.
    - **macOS** 15 or newer, Apple or Intel: open the disk image and drag Cartlift to your applications. See [the first start on a Mac](#the-first-start-on-a-mac).
    - **Linux**, 64-bit PC: allow the AppImage to run (in its properties, or with `chmod +x`) and start it. It runs on Ubuntu 22.04, Debian 12 and anything newer.
@@ -66,16 +66,16 @@ You only do this once. After an update, macOS may ask you again for access to yo
 You can also install Cartlift with [Homebrew](https://brew.sh). The first start is the same:
 
 ```
-brew install --cask mindus1/cartlift/cartlift
+brew install --cask ferrichrome/cartlift/cartlift
 ```
 
 <details>
 <summary>Check that a file really comes from this source</summary>
 
-From 0.1.2 on, GitHub keeps a signed record of how each file of a release was built. With the [GitHub CLI](https://cli.github.com):
+From 0.2.2 on, GitHub keeps a signed record of how each file of a release was built. With the [GitHub CLI](https://cli.github.com):
 
 ```
-gh attestation verify <file> --repo Mindus1/cartlift
+gh attestation verify <file> --repo ferrichrome/cartlift
 ```
 
 </details>
@@ -175,7 +175,7 @@ cargo build --release
 
 The program is then in `target/release`. On Windows, `windows/build.sh <version> <folder>` then packs the installer, in Git Bash. On Arch Linux, `linux/arch/build.sh <version> <folder>` makes the package. The Mac app is made by `mac/build.sh <version> <folder>`, which needs Rust and Xcode 26 or 27. `./check.sh` runs all checks and needs [cargo-nextest](https://nexte.st). The tests use tiny invented packages and need no keys.
 
-How a change gets in and how versions and releases are made is in [CONTRIBUTING.md](CONTRIBUTING.md) and [Furēmu](https://github.com/Mindus1/furemu).
+How a change gets in and how versions and releases are made is in [CONTRIBUTING.md](CONTRIBUTING.md) and [Furēmu](https://github.com/ferrichrome/furemu).
 
 ## License
 

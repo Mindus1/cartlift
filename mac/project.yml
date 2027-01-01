@@ -1,7 +1,7 @@
 # For XcodeGen, which mac/build.sh runs. The Xcode project itself isn't in Git.
 name: Cartlift
 options:
-  bundleIdPrefix: io.github.mindus1
+  bundleIdPrefix: io.github.ferrichrome
   developmentLanguage: en
   deploymentTarget:
     macOS: "15.0"
@@ -37,7 +37,7 @@ targets:
         group: Resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.mindus1.cartlift
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.ferrichrome.cartlift
         INFOPLIST_FILE: Cartlift/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The C side of the bridge.
@@ -54,7 +54,7 @@ targets:
     sources: [Tests]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.mindus1.cartlift.tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.ferrichrome.cartlift.tests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Cartlift
     dependencies:

@@ -62,7 +62,7 @@ private struct MainCommands: Commands {
         }
         SidebarCommands()
         CommandGroup(replacing: .help) {
-            Link(labels.help, destination: URL(string: "https://github.com/Mindus1/cartlift#readme")!)
+            Link(labels.help, destination: URL(string: "https://github.com/ferrichrome/cartlift#readme")!)
         }
     }
 }

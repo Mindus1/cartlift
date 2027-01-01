@@ -97,7 +97,7 @@ pub fn run() {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, FIRST_SIZE.max(&smallest), cx))),
             window_min_size: Some(smallest),
             // A Linux desktop finds name and icon with it.
-            app_id: Some("io.github.mindus1.cartlift".into()),
+            app_id: Some("io.github.ferrichrome.cartlift".into()),
             ..TitleBar::window_options()
         };
         gpui_kit::open_window(options, cx, move |window, cx| {

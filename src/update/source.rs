@@ -32,13 +32,13 @@ pub struct Source {
 impl Source {
     pub fn github() -> Self {
         let list = if Version::own().is_beta() {
-            "https://raw.githubusercontent.com/Mindus1/cartlift/updates/beta/update.txt"
+            "https://raw.githubusercontent.com/ferrichrome/cartlift/updates/beta/update.txt"
         } else {
-            "https://github.com/Mindus1/cartlift/releases/latest/download/update.txt"
+            "https://github.com/ferrichrome/cartlift/releases/latest/download/update.txt"
         };
         Self {
             list: list.into(),
-            packages: "https://github.com/Mindus1/cartlift/releases/download".into(),
+            packages: "https://github.com/ferrichrome/cartlift/releases/download".into(),
             key: from_hex(include_str!("../../assets/update-key.txt").trim()),
         }
     }
@@ -200,7 +200,7 @@ mod tests {
     #[ignore = "needs the internet"]
     fn github_answers() {
         let mut page = String::new();
-        let url = "https://github.com/Mindus1/cartlift/releases/download/v0.1.1/SHA256SUMS";
+        let url = "https://github.com/ferrichrome/cartlift/releases/download/v0.1.1/SHA256SUMS";
         Source::github().get(url, PATIENCE_FOR_THE_LIST).unwrap().read_to_string(&mut page).unwrap();
         assert!(page.contains("Cartlift-v0.1.1-windows-x64.zip"));
     }

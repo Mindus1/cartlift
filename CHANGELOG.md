@@ -2,33 +2,33 @@
 
 Written for the people who use Cartlift. Since 0.1.3 it is made from the titles of the pull requests; the releases on GitHub say more.
 
-## [0.2.1](https://github.com/Mindus1/cartlift/compare/v0.2.0...v0.2.1) (2026-12-30)
+## [0.2.1](https://github.com/ferrichrome/cartlift/compare/v0.2.0...v0.2.1) (2026-12-30)
 
 
 ### Dependencies
 
-* update rsa to 0.10, which fixes a known weakness ([#29](https://github.com/Mindus1/cartlift/issues/29)) ([3b9e7eb](https://github.com/Mindus1/cartlift/commit/3b9e7eba0dc3227e74dce736a0f488af8cd6a282))
+* update rsa to 0.10, which fixes a known weakness ([#29](https://github.com/ferrichrome/cartlift/issues/29)) ([3b9e7eb](https://github.com/ferrichrome/cartlift/commit/3b9e7eba0dc3227e74dce736a0f488af8cd6a282))
 
-## [0.2.0](https://github.com/Mindus1/cartlift/compare/v0.1.3...v0.2.0) (2026-12-30)
+## [0.2.0](https://github.com/ferrichrome/cartlift/compare/v0.1.3...v0.2.0) (2026-12-30)
 
 
 ### Added
 
-* undo, shortcuts and larger text, in a calmer window ([#24](https://github.com/Mindus1/cartlift/issues/24)) ([b64996d](https://github.com/Mindus1/cartlift/commit/b64996d40f657bc8bfc7d646ec284deeb3889963))
+* undo, shortcuts and larger text, in a calmer window ([#24](https://github.com/ferrichrome/cartlift/issues/24)) ([b64996d](https://github.com/ferrichrome/cartlift/commit/b64996d40f657bc8bfc7d646ec284deeb3889963))
 
 
 ### Fixed
 
-* no library with a known weakness is in the app on Linux ([f4b9e0f](https://github.com/Mindus1/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
-* on Linux, another program can no longer cut Cartlift off from the desktop ([f337463](https://github.com/Mindus1/cartlift/commit/f3374630d3d3c5d1e10d752b245ea8fa8b32acc0))
-* what is under the pointer no longer looks chosen, and large text has room ([f4b9e0f](https://github.com/Mindus1/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
-* with the keyboard one sees where one is in the sidebar ([#27](https://github.com/Mindus1/cartlift/issues/27)) ([b583bd8](https://github.com/Mindus1/cartlift/commit/b583bd850b76e175daf59899fca20c97572c530b))
+* no library with a known weakness is in the app on Linux ([f4b9e0f](https://github.com/ferrichrome/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
+* on Linux, another program can no longer cut Cartlift off from the desktop ([f337463](https://github.com/ferrichrome/cartlift/commit/f3374630d3d3c5d1e10d752b245ea8fa8b32acc0))
+* what is under the pointer no longer looks chosen, and large text has room ([f4b9e0f](https://github.com/ferrichrome/cartlift/commit/f4b9e0fe8a6fb666f1441281e501bf3e35bc69ee))
+* with the keyboard one sees where one is in the sidebar ([#27](https://github.com/ferrichrome/cartlift/issues/27)) ([b583bd8](https://github.com/ferrichrome/cartlift/commit/b583bd850b76e175daf59899fca20c97572c530b))
 
 
 ### Dependencies
 
-* bump sha2 from 0.10.9 to 0.11.3 ([#20](https://github.com/Mindus1/cartlift/issues/20)) ([dac6122](https://github.com/Mindus1/cartlift/commit/dac612287f3c27d59e0b75109637215e4d32ede4))
-* bump windows-sys from 0.61.2 to 0.101.0 ([#21](https://github.com/Mindus1/cartlift/issues/21)) ([1f6ede5](https://github.com/Mindus1/cartlift/commit/1f6ede5556be2f7669869a2259e87c6bbae96d1a))
+* bump sha2 from 0.10.9 to 0.11.3 ([#20](https://github.com/ferrichrome/cartlift/issues/20)) ([dac6122](https://github.com/ferrichrome/cartlift/commit/dac612287f3c27d59e0b75109637215e4d32ede4))
+* bump windows-sys from 0.61.2 to 0.101.0 ([#21](https://github.com/ferrichrome/cartlift/issues/21)) ([1f6ede5](https://github.com/ferrichrome/cartlift/commit/1f6ede5556be2f7669869a2259e87c6bbae96d1a))
 
 ## 0.1.3
 
@@ -58,8 +58,8 @@ Cartlift comes to the Mac and to Linux, and from now on it can update itself.
 
 - A real Mac app for macOS 15 and newer, on Apple and Intel processors, with everything that the Windows version has.
 - Drop files on the window or on the icon in the Dock, which also shows how far a job is.
-- macOS refuses to open Cartlift until you allow it once. [How that works](https://github.com/Mindus1/cartlift#the-first-start-on-a-mac).
-- You can also install it with Homebrew: `brew install --cask mindus1/cartlift/cartlift`
+- macOS refuses to open Cartlift until you allow it once. [How that works](https://github.com/ferrichrome/cartlift#the-first-start-on-a-mac).
+- You can also install it with Homebrew: `brew install --cask ferrichrome/cartlift/cartlift`
 
 ### Cartlift for Linux
 
@@ -85,18 +85,18 @@ Lowering the firmware still hasn't been tried on a real console.
 
 This beta is there to try out the update itself. The app works the same as in beta.1.
 
-If you have beta.1, open the settings and look for updates, or wait until Cartlift tells you. Your settings stay. If the update doesn't work, please [report it](https://github.com/Mindus1/cartlift/issues) and say which system you use.
+If you have beta.1, open the settings and look for updates, or wait until Cartlift tells you. Your settings stay. If the update doesn't work, please [report it](https://github.com/ferrichrome/cartlift/issues) and say which system you use.
 
 On a Mac, macOS may ask you again for access to your folders.
 
 ## 0.1.2-beta.1
 
-A test version of 0.1.2, for people who want to try the Mac app, the Linux version and the updates before everybody else. If something doesn't work, please [report it](https://github.com/Mindus1/cartlift/issues).
+A test version of 0.1.2, for people who want to try the Mac app, the Linux version and the updates before everybody else. If something doesn't work, please [report it](https://github.com/ferrichrome/cartlift/issues).
 
 ### New on the Mac
 
 - Cartlift is now a Mac app for macOS 15 and newer, on Apple and Intel processors. It has everything that the Windows version has.
-- macOS refuses to open it until you allow it once. [How that works](https://github.com/Mindus1/cartlift/tree/dev#the-first-start-on-a-mac).
+- macOS refuses to open it until you allow it once. [How that works](https://github.com/ferrichrome/cartlift/tree/dev#the-first-start-on-a-mac).
 
 ### New on Linux
 
