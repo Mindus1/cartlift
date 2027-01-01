@@ -59,7 +59,7 @@ Cartlift comes to the Mac and to Linux, and from now on it can update itself.
 - A real Mac app for macOS 15 and newer, on Apple and Intel processors, with everything that the Windows version has.
 - Drop files on the window or on the icon in the Dock, which also shows how far a job is.
 - macOS refuses to open Cartlift until you allow it once. [How that works](https://github.com/ferrichrome/cartlift#the-first-start-on-a-mac).
-- You can also install it with Homebrew: `brew install --cask mindus1/cartlift/cartlift`
+- You can also install it with Homebrew: `brew install --cask ferrichrome/cartlift/cartlift`
 
 ### Cartlift for Linux
 

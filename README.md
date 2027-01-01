@@ -66,7 +66,7 @@ You only do this once. After an update, macOS may ask you again for access to yo
 You can also install Cartlift with [Homebrew](https://brew.sh). The first start is the same:
 
 ```
-brew install --cask mindus1/cartlift/cartlift
+brew install --cask ferrichrome/cartlift/cartlift
 ```
 
 <details>

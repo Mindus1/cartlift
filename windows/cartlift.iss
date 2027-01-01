@@ -4,7 +4,7 @@
 AppId=io.github.ferrichrome.cartlift
 AppName=Cartlift
 AppVersion={#Version}
-AppPublisher=Mindus1
+AppPublisher=Ferrichrome
 AppPublisherURL=https://github.com/ferrichrome/cartlift
 UninstallDisplayName=Cartlift
 UninstallDisplayIcon={app}\Cartlift.exe
