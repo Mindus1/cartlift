@@ -3,31 +3,39 @@
   <channel>
     <title>Cartlift</title>
     <item>
-      <title>Cartlift 0.2.1</title>
-      <link>https://github.com/Mindus1/cartlift/releases/tag/v0.2.1</link>
-      <pubDate>Wed, 30 Dec 2026 05:02:08 +0000</pubDate>
-      <sparkle:version>0.2.1</sparkle:version>
-      <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
+      <title>Cartlift 0.2.2</title>
+      <link>https://github.com/ferrichrome/cartlift/releases/tag/v0.2.2</link>
+      <pubDate>Sat, 02 Jan 2027 01:11:50 +0000</pubDate>
+      <sparkle:version>0.2.2</sparkle:version>
+      <sparkle:shortVersionString>0.2.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <description sparkle:format="markdown"><![CDATA[
-## [0.2.1](https://github.com/Mindus1/cartlift/compare/v0.2.0...v0.2.1) (2026-12-30)
+## [0.2.2](https://github.com/ferrichrome/cartlift/compare/v0.2.1...v0.2.2) (2027-01-01)
 
-This version updates one library, on all systems. Nothing looks or works differently.
+Cartlift has a new home. Nothing looks or works differently, and you don't have to do anything: it updates itself with one click, as before.
 
-### Safer
+### A new home
 
-- Some games come with a ticket that belongs to one console. The library that opens these tickets had a known weakness: somebody who could measure very often how long that takes might have worked out the console's key. Cartlift only works with files on your own computer, so it is very unlikely that anybody could use this. The new version of the library fixes it.
+- Cartlift comes from Ferrichrome now and is at [github.com/ferrichrome/cartlift](https://github.com/ferrichrome/cartlift). From this version on it looks for updates there.
+- Its app ID is new, too, so your system may take it for another program. If you have pinned Cartlift, you may have to pin it again.
+- **Windows:** the installer puts this version in the place of the one you have, also in a folder of your own choice. The list of installed apps names Ferrichrome as the publisher.
+- **macOS:** whether Cartlift looks for updates by itself stays as you set it. macOS may ask you again for access to your folders.
+- **Homebrew:** the command is `brew install --cask ferrichrome/cartlift/cartlift` now. If you installed Cartlift that way before, you can leave it as it is.
 
-Your settings stay as they are, and Cartlift updates itself with one click. The package for Arch Linux is updated with pacman, as before.
+### Safer on Linux
+
+- Two libraries that Cartlift uses to talk to the desktop had weaknesses. Another program on the same computer could use them to make an app hang or use up the memory. The new versions fix that.
+
+Your settings stay as they are. The package for Arch Linux is updated with pacman, as before.
 
 Lowering the firmware still hasn't been tried on a real console.
 
 
-### Dependencies
+### Fixed
 
-* update rsa to 0.10, which fixes a known weakness ([#29](https://github.com/Mindus1/cartlift/issues/29)) ([3b9e7eb](https://github.com/Mindus1/cartlift/commit/3b9e7eba0dc3227e74dce736a0f488af8cd6a282))
+* Cartlift looks for updates at its new home ([#31](https://github.com/ferrichrome/cartlift/issues/31)) ([52ebe4d](https://github.com/ferrichrome/cartlift/commit/52ebe4d3378b8dfac1150c1808252fdee663fc74))
 ]]></description>
-      <enclosure url="https://github.com/Mindus1/cartlift/releases/download/v0.2.1/Cartlift-v0.2.1-macos-universal.dmg" length="11587312" type="application/octet-stream" sparkle:edSignature="cHQxsSVl7o0XxEBeQY85ygPsqf0E72xlwHokXcXXrLn3WPbd1MdNdb6tRiSQ1pL049/SEaWNlBLsA0NMWs8lCQ=="/>
+      <enclosure url="https://github.com/ferrichrome/cartlift/releases/download/v0.2.2/Cartlift-v0.2.2-macos-universal.dmg" length="12270997" type="application/octet-stream" sparkle:edSignature="lkX8CYkpusoj5fwy5yPZivEDdxlsxwHODW1E0OSTbdFgSE17F7JLGqruN+5Z4338rcvnxWK8lS09uJBWJopaDw=="/>
     </item>
   </channel>
 </rss>
